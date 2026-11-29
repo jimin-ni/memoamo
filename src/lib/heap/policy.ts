@@ -7,7 +7,7 @@ export const HEAP_POLICY = {
   pieceNoteMaxChars: 60,
 
   // 방 사진 (방 이동 창의 방 카드 그림, 0017). 꾸미기를 저장하고 방으로 돌아오면 이 시간대 빛으로 찍는다.
-  roomShotTime: "noon",
+  roomShotTime: "dusk", // 저녁 (설정 화면의 Evening)
   // 찍은 그림의 가로 px 과 한 장의 최대 바이트
   roomShotWidth: 720,
   roomShotMaxBytes: 300_000,

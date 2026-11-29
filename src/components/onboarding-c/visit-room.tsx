@@ -63,6 +63,8 @@ export function VisitRoom({
           signedIn={signedIn}
           homeHref={HOME_HREF}
           chatRoom={roomId}
+          together={signedIn && !!process.env.NEXT_PUBLIC_PRESENCE_URL}
+          isOwner={canEdit}
         />
       </div>
       <LoadingScreen leaving={ready} />

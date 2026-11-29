@@ -43,7 +43,6 @@ import { AlbumBook, type Album } from "./album-book";
 import { SetupChecklist, setupFlags, type ChecklistAction } from "./setup-checklist";
 import { ShareButton } from "./share-button";
 import { createPresenceClient, createPresenceHub, type PresenceClient, type PresenceHub } from "./presence-client";
-import { setPrefs, type NameShow } from "@/lib/settings/prefs";
 import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
 import "./heap-room.css";
 import "../settings/clipboard.css";
@@ -296,7 +295,7 @@ export function HeapRoom({
     rootRef.current?.dispatchEvent(new CustomEvent("heap:reels", { detail: data.reels }));
   }, [data]);
   // 방 사진 (방 이동 창의 방 카드 그림, engine/loop.js 의 heap:shot): 꾸미기를 저장한 뒤 꾸미기를 닫고 방 모드로 돌아오면
-  // 잠시 기다렸다가(가구와 썸네일이 자리 잡게) 점심 빛으로 한 장 찍어 서버에 올린다. 방 모드가 아니어서 못 찍었으면 다음에 방 모드로 돌아올 때 다시 한다.
+  // 잠시 기다렸다가(가구와 썸네일이 자리 잡게) 저녁 빛으로 한 장 찍어 서버에 올린다. 방 모드가 아니어서 못 찍었으면 다음에 방 모드로 돌아올 때 다시 한다.
   useEffect(() => {
     if (!ready || editing || mode !== "room" || shotRoom === null || shotRoom !== data.roomUuid) return;
     const roomUuid = shotRoom;
@@ -588,7 +587,6 @@ export function HeapRoom({
               </button>
             )}
             {ready && !editing && <ShareButton rootRef={rootRef} roomId={roomId} />}
-            {presenceOn && ready && !editing && <PresenceControls hub={presenceHub} isOwner={canEdit} />}
           </div>
         </div>
         {/* 쪽지 트리 모드에서 쪽지가 나와 있을 때만 (tree.js). 화면 양옆에 뜬다. */}
@@ -1163,69 +1161,5 @@ function PresenceDebug({ hub }: { hub: PresenceHub }) {
       <br />
       {view.peers || "다른 사람 없음"}
     </p>
-  );
-}
-
-// 방 함께 있기 설정: 지금 남에게 어떻게 보이는지, 나 숨기기, 다른 사람 숨기기, 이름 공개 규칙.
-// 설정은 이 브라우저에 남는다 (settings/prefs.ts). 이름 규칙을 바꾸면 새 입장권으로 다시 들어온다.
-const SHOW_LABEL: Record<NameShow, { ko: string; en: string }> = {
-  hidden: { ko: "가리기", en: "Hidden" },
-  creators: { ko: "방 주인에게만", en: "Room owner only" },
-  followers: { ko: "팔로워에게", en: "Followers" },
-};
-
-function PresenceControls({ hub, isOwner }: { hub: PresenceHub; isOwner: boolean }) {
-  const [open, setOpen] = useState(false);
-  const pref = usePrefs().presence;
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    const sync = () => setCount(hub.peers().length);
-    const offMsg = hub.on(sync);
-    const offStatus = hub.onStatus(sync);
-    return () => {
-      offMsg();
-      offStatus();
-    };
-  }, [hub]);
-  const patch = (p: Partial<typeof pref>) => setPrefs({ presence: { ...pref, ...p } });
-  const lang = useLanguage();
-  const t = (ko: string, en: string) => (lang === "en" ? en : ko);
-  const seenAs = pref.hideMe
-    ? t("지금은 아무에게도 보이지 않아요. 다른 사람도 보이지 않아요", "No one can see you right now, and you can’t see others")
-    : isOwner
-      ? t("방 주인으로, 이름과 함께 보여요", "You appear as the room owner, with your name")
-      : pref.show === "followers"
-        ? t("이 방의 다른 방문자에게 이름이 보여요", "Other visitors in this room see your name")
-        : pref.show === "creators"
-          ? t("방 주인에게만 이름이 보이고, 다른 방문자에게는 '방문자'로 보여요", "Only the room owner sees your name; others see you as 'Visitor'")
-          : t("다른 방문자에게 '방문자'로 보여요", "Other visitors see you as 'Visitor'");
-  return (
-    <div className="presence-ctl">
-      <button type="button" className="btn ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {t("함께 있기", "Together")}{!pref.hideMe && !pref.hideOthers && count > 0 ? ` ${count}` : ""}
-      </button>
-      {open && (
-        <div className="presence-panel" role="group" aria-label={t("함께 있기 설정", "Together settings")}>
-          <p className="presence-seen">{seenAs}</p>
-          <label>
-            <input type="checkbox" checked={pref.hideMe} onChange={(e) => patch({ hideMe: e.target.checked })} /> {t("나 숨기기", "Hide me")}
-          </label>
-          <label>
-            <input type="checkbox" checked={pref.hideOthers} disabled={pref.hideMe} onChange={(e) => patch({ hideOthers: e.target.checked })} />{" "}
-            {t("다른 사람 숨기기 (연결이 느릴 때)", "Hide others (for slow connections)")}
-          </label>
-          {!isOwner && (
-            <fieldset disabled={pref.hideMe}>
-              <legend>{t("내 이름", "My name")}</legend>
-              {(Object.keys(SHOW_LABEL) as NameShow[]).map((v) => (
-                <label key={v}>
-                  <input type="radio" name="presence-show" checked={pref.show === v} onChange={() => patch({ show: v })} /> {SHOW_LABEL[v][lang]}
-                </label>
-              ))}
-            </fieldset>
-          )}
-        </div>
-      )}
-    </div>
   );
 }

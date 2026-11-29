@@ -620,6 +620,68 @@
   cursor: pointer;
 }
 
+/* 8. 함께 있기 팝업 (together-popup.tsx): 로그인 팝업과 같은 종이에, 이름·설명과 켬/끔 단추 한 줄씩 */
+.oc-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px dashed var(--color-ash);
+}
+.oc-switch-row:last-child { padding-bottom: 2px; }
+/* 방문자의 이름 공개 규칙: 가입 쪽 예/아니오와 같은 세 칸 */
+.oc-name-rule {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--color-ash);
+}
+.oc-name-rule .oc-toggle button { font-size: 13px; }
+.oc-name-rule:disabled { opacity: 0.5; }
+.oc-name-rule:disabled button { cursor: default; }
+.oc-switch-row[aria-disabled="true"] .oc-switch-text { opacity: 0.5; }
+.oc-switch-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.oc-switch-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.oc-switch-text small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ash);
+}
+/* 켬은 ink 바탕, 끔은 흰 바탕 (가입 쪽 예/아니오 단추와 같은 말투) */
+.oc-switch {
+  flex: none;
+  min-width: 56px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-ash);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.oc-switch[aria-checked="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #ffffff;
+}
+.oc-switch:disabled { opacity: 0.5; cursor: default; }
+.oc-switch:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
 /* 좁은 화면: 글은 방 위쪽에 */
 @media (max-width: 760px) {
   .oc-caption,

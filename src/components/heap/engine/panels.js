@@ -170,7 +170,7 @@ export function setupPanels(ctx) {
   };
 
   // 방 목록: 문 앞에서 다른 방을 보여 준다. 이동은 화면을 어둡게 한 뒤 고른 id 를 opts.onNavigate 에 넘긴다.
-  // 방 카드 (Figma "방 이동" 템플릿): 위쪽에 방 사진(점심 빛, r.shot), 방 이름, 소개, 단추(지금 있는 방 = CURRENT ROOM, 다른 방 = ENTER).
+  // 방 카드 (Figma "방 이동" 템플릿): 위쪽에 방 사진(저녁 빛, r.shot), 방 이름, 소개, 단추(지금 있는 방 = CURRENT ROOM, 다른 방 = ENTER).
   // 방 이름과 소개는 크리에이터가 쓴 그대로 두고, 단추 글만 고른 언어로 쓴다
   function openRooms() {
     const list = $('roomlist'); list.innerHTML = '';

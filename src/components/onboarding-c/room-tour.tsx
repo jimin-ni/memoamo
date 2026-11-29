@@ -10,6 +10,7 @@ import { MODE_SPOT, NAV_AFTER, PANEL_IDS, PANEL_SPOT, SPOTS, spotsFor, type Spot
 import { Paper } from "./paper";
 import { MenuIcon } from "./menu-icons";
 import { LoginPopup } from "./login-popup";
+import { TogetherPopup } from "./together-popup";
 import { CHAT_DOCK_OPEN, ChatDock } from "@/components/bubble/chat-dock";
 import { SettingsBook } from "@/components/settings/settings-book";
 import { MyPageSheet } from "@/components/mypage/my-page-sheet";
@@ -31,7 +32,7 @@ const REASON_KO: Record<string, string> = {
 };
 // 설정 버튼과 이름 버튼은 지금 있는 방 위에 클립보드를 띄운다 (settings-book.tsx, mypage/my-page-sheet.tsx).
 // 방은 그대로 뒤에 남아 있으므로, 다른 방으로 옮겨 간 뒤에 열면 그 방이 배경이다.
-type Sheet = "settings" | "mypage";
+type Sheet = "settings" | "mypage" | "together";
 // 가운데 안내 팝업이 아래로 내려가기까지
 const GUIDE_CENTER_MS = 3000;
 // 안내 팝업을 띄울지. 꺼도 둘러본 곳은 그대로 세고(내비게이션 바가 열린다) 팝업만 보이지 않는다
@@ -58,6 +59,8 @@ export function RoomTour({
   signedIn,
   homeHref,
   chatRoom,
+  together = false,
+  isOwner = false,
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
   live: boolean;
@@ -67,6 +70,9 @@ export function RoomTour({
   signedIn: boolean;
   homeHref?: string;
   chatRoom?: string;
+  // together: 메뉴 맨 오른쪽에 함께 있기 단추를 둘지 (방 함께 있기가 켜진 방에서 로그인했을 때). isOwner: 팝업의 안내 글에 쓴다
+  together?: boolean;
+  isOwner?: boolean;
 }) {
   const router = useRouter();
   const lang = useLanguage();
@@ -287,7 +293,20 @@ export function RoomTour({
         <button type="button" className="oc-menu-btn" onClick={() => setSheet("settings")} aria-label={tx("설정", "Settings")} title={tx("설정", "Settings")}>
           <MenuIcon name="setting" size={MENU_ICON} />
         </button>
+        {together && signedIn && (
+          <button
+            type="button"
+            className="oc-menu-btn"
+            onClick={() => setSheet("together")}
+            aria-label={tx("함께 있기", "Together")}
+            title={tx("함께 있기", "Together")}
+          >
+            <MenuIcon name="together" size={MENU_ICON} />
+          </button>
+        )}
       </nav>
+
+      {sheet === "together" && together && signedIn && <TogetherPopup isOwner={isOwner} onClose={closeSheet} />}
 
       {chatRoom && navOpen && (
         <ChatDock
