@@ -8,3 +8,9 @@ export function useLocalize(): (text: string | null | undefined) => string {
   const lang = useLanguage();
   return (text) => localize(text, lang);
 }
+
+// 두 언어를 같이 적고 고른 언어를 쓰는 함수: const tx = useTx(); tx("저장", "Save")
+export function useTx(): (ko: string, en: string) => string {
+  const lang = useLanguage();
+  return (ko, en) => (lang === "en" ? en : ko);
+}

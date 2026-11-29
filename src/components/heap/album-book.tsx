@@ -5,6 +5,7 @@
 // 한 쪽에 영상 PER_PAGE 개 (2 x 2). 영상을 누르면 원본이 새 탭에서 열린다.
 import { Book, BookPage } from "@/components/settings/book";
 import "./album-book.css";
+import { useTx } from "@/lib/i18n/use-localize";
 
 export type AlbumVideo = { title: string; href: string; thumb: string | null };
 export type Album = { name: string; items: AlbumVideo[] };
@@ -12,10 +13,11 @@ export type Album = { name: string; items: AlbumVideo[] };
 const PER_PAGE = 4;
 
 export function AlbumBook({ album, onClose }: { album: Album; onClose: () => void }) {
+  const tx = useTx();
   const { name, items } = album;
   const pageCount = Math.max(1, Math.ceil(items.length / PER_PAGE));
   return (
-    <Book heading={name} closeLabel="앨범 닫기" onClose={onClose}>
+    <Book heading={name} closeLabel={tx("앨범 닫기", "Close album")} onClose={onClose}>
       {Array.from({ length: pageCount }, (_, p) => {
         const chunk = items.slice(p * PER_PAGE, (p + 1) * PER_PAGE);
         const first = p * PER_PAGE + 1;
@@ -38,7 +40,7 @@ export function AlbumBook({ album, onClose }: { album: Album; onClose: () => voi
                 ))}
               </ul>
             ) : (
-              <p className="sb-note">아직 비어 있어요.</p>
+              <p className="sb-note">{tx("아직 비어 있어요.", "Nothing here yet.")}</p>
             )}
           </BookPage>
         );

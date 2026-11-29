@@ -126,6 +126,40 @@ const EXACT: Record<string, string> = {
   "커뮤니티 가이드라인을 어기는 닉네임은 제한될 수 있어요.": "Nicknames that break the community guidelines may be restricted.",
 };
 
+// 검사 결과의 뒷부분 ("items[3].fn: 링크는 http(s) 주소여야 해요." 의 ": " 뒤). 앞의 위치는 그대로 둔다
+const DETAIL: Record<string, string> = {
+  "객체가 아니에요.": "must be an object.",
+  "객체여야 해요.": "must be an object.",
+  "비어 있어요.": "is empty.",
+  "알 수 없는 기능 종류": "unknown function type",
+  "earlyModeration은 true/false여야 해요.": "earlyModeration must be true/false.",
+  "날짜는 YYYY-MM-DD 형식의 실제 날짜여야 해요.": "dates must be real dates in YYYY-MM-DD format.",
+  "링크는 http(s) 주소여야 해요.": "links must be http(s) addresses.",
+  "유튜브 영상이나 재생목록 주소여야 해요.": "must be a YouTube video or playlist address.",
+  "이메일 주소가 올바르지 않아요.": "the email address isn’t valid.",
+  "제목과 url(또는 email) 하나만 있어야 해요.": "needs a title and exactly one url (or email).",
+  "주소는 http(s) 또는 mailto여야 해요.": "addresses must be http(s) or mailto.",
+  "모델 가구에만 쓸 수 있어요.": "only works on model furniture.",
+  "#RRGGBB 형식이어야 해요.": "must be in #RRGGBB format.",
+};
+const DETAIL_PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^알 수 없는 필드 (.+)$/, (f) => `unknown field ${f}`],
+  [/^알 수 없는 부분 (.+)$/, (p) => `unknown part ${p}`],
+  [/^이 모델에는 (.+) 부분이 없어요\.$/, (p) => `this model has no ${p} part.`],
+  [/^날짜는 (\d+)개까지예요\.$/, (n) => `up to ${n} dates.`],
+  [/^링크는 (\d+)개까지예요\.$/, (n) => `up to ${n} links.`],
+  [/^(설명|이름|제목)은 1~(\d+)자여야 해요\.$/, (w, n) => `${({ 설명: "descriptions", 이름: "names", 제목: "titles" } as Record<string, string>)[w]} must be 1–${n} characters.`],
+  [/^이 가구에는 (.+) 기능을 달 수 없어요\.$/, (k) => `this furniture can’t hold the ${k} function.`],
+];
+function detail(text: string): string | null {
+  if (DETAIL[text]) return DETAIL[text];
+  for (const [re, fn] of DETAIL_PATTERNS) {
+    const m = re.exec(text);
+    if (m) return fn(...m.slice(1));
+  }
+  return null;
+}
+
 // 숫자가 들어가는 글
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^(\d+)초 뒤에 다시 보낼 수 있어요\.$/, (s) => `You can send again in ${s} seconds.`],
@@ -162,6 +196,12 @@ export function localize(text: string | null | undefined, lang: Language): strin
   for (const [re, fn] of PATTERNS) {
     const m = re.exec(text);
     if (m) return fn(...m.slice(1));
+  }
+  // "위치: 내용" 꼴의 검사 결과
+  const colon = text.indexOf(": ");
+  if (colon > 0) {
+    const d = detail(text.slice(colon + 2));
+    if (d) return `${text.slice(0, colon)}: ${d}`;
   }
   return text;
 }

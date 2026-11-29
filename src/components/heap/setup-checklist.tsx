@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/lib/i18n/use-localize";
 import { useEffect, useState } from "react";
 import { HEAP_TEMPLATES } from "@/lib/heap/templates";
 
@@ -78,21 +79,23 @@ export function SetupChecklist({
   savedThisVisit: boolean;
   onAction: (action: ChecklistAction) => void;
 }) {
+  const tx = useTx();
   const [hidden, setHidden] = useState(() => readFlag(HIDE_KEY + roomUuid));
   const [open, setOpen] = useState(true);
 
   const url = `/room/${encodeURIComponent(roomId)}`;
   const decorated = savedThisVisit || !TEMPLATE_SIGS.has(signature(savedLayout));
-  // [이름, 찼는가, 단추 이름, 누르면]  단추가 없으면 null
-  const rows: [string, boolean, string | null, (() => void) | null][] = [
-    ["URL 정하기", true, null, null],
-    ["방 이름 짓기", name !== nickname, "하기", () => onAction("name")],
-    ["채널 연결", channels > 0, "하기", () => onAction("channel")],
-    ["링크 놓기", flags.pc, "하기", () => onAction("pc")],
-    ["기념품 놓기", flags.keepsake, "하기", () => onAction("keepsake")],
-    ["방 꾸미고 저장하기", decorated, "하기", () => onAction("palette")],
+  // [열쇠, 이름, 찼는가, 단추 이름, 누르면]  단추가 없으면 null
+  const go = tx("하기", "Do it");
+  const rows: [string, string, boolean, string | null, (() => void) | null][] = [
+    ["url", tx("URL 정하기", "Choose a URL"), true, null, null],
+    ["name", tx("방 이름 짓기", "Name the room"), name !== nickname, go, () => onAction("name")],
+    ["channel", tx("채널 연결", "Connect a channel"), channels > 0, go, () => onAction("channel")],
+    ["pc", tx("링크 놓기", "Add links"), flags.pc, go, () => onAction("pc")],
+    ["keepsake", tx("기념품 놓기", "Add a keepsake"), flags.keepsake, go, () => onAction("keepsake")],
+    ["palette", tx("방 꾸미고 저장하기", "Decorate and save"), decorated, go, () => onAction("palette")],
   ];
-  const done = rows.filter((r) => r[1]).length;
+  const done = rows.filter((r) => r[2]).length;
   const allDone = done === rows.length;
 
   // 모두 찬 순간을 렌더 중에 알아챈다 (이전 값과 견주는 React 권장 방식). 처음부터 모두 찼으면 gone 으로 시작한다.
@@ -122,32 +125,32 @@ export function SetupChecklist({
       <section
         className={`setup-check setup-done${phase === "leaving" ? " leaving" : ""}`}
         role="status"
-        aria-label="첫 방 열기 완료"
+        aria-label={tx("첫 방 열기 완료", "First room ready")}
       >
-        <h3>방 열기 완료</h3>
+        <h3>{tx("방 열기 완료", "Room ready")}</h3>
         <div className="setup-meter" aria-hidden="true">
           <i style={{ width: "100%" }} />
         </div>
-        <p>첫 방 꾸미기를 모두 마쳤어요. 저장한 뒤에는 공유 아이콘으로 방을 알릴 수 있어요.</p>
+        <p>{tx("첫 방 꾸미기를 모두 마쳤어요. 저장한 뒤에는 공유 아이콘으로 방을 알릴 수 있어요.", "Your first room is all set. After saving, share it with the share icon.")}</p>
       </section>
     );
   }
 
-  const title = `방 열기 ${done}/${rows.length}`;
+  const title = `${tx("방 열기", "Room setup")} ${done}/${rows.length}`;
   if (!open) {
     return (
-      <button type="button" className="setup-pill" onClick={() => setOpen(true)} title="체크리스트 펼치기">
+      <button type="button" className="setup-pill" onClick={() => setOpen(true)} title={tx("체크리스트 펼치기", "Expand checklist")}>
         {title}
         <i style={{ width: `${(done / rows.length) * 100}%` }} aria-hidden="true" />
       </button>
     );
   }
   return (
-    <section className="setup-check" aria-label="첫 방 열기 체크리스트">
+    <section className="setup-check" aria-label={tx("첫 방 열기 체크리스트", "First room checklist")}>
       <h3>
         {title}
         <button type="button" onClick={() => setOpen(false)}>
-          접기
+          {tx("접기", "Collapse")}
         </button>
         <button
           type="button"
@@ -155,23 +158,23 @@ export function SetupChecklist({
             writeFlag(HIDE_KEY + roomUuid);
             setHidden(true);
           }}
-          title="이 브라우저에서는 다시 보이지 않아요"
+          title={tx("이 브라우저에서는 다시 보이지 않아요", "It won’t show again in this browser")}
         >
-          숨기기
+          {tx("숨기기", "Hide")}
         </button>
       </h3>
       <div className="setup-meter" aria-hidden="true">
         <i style={{ width: `${(done / rows.length) * 100}%` }} />
       </div>
       <ol>
-        {rows.map(([label, ok, act, run]) => (
-          <li key={label} className={ok ? "done" : undefined}>
+        {rows.map(([key, label, ok, act, run]) => (
+          <li key={key} className={ok ? "done" : undefined}>
             <span className="setup-dot" aria-hidden="true">
               {ok ? "✓" : ""}
             </span>
             <span className="setup-label">
               {label}
-              {label === "URL 정하기" && <small>{url}</small>}
+              {key === "url" && <small>{url}</small>}
             </span>
             {act && run && !ok && (
               <button type="button" onClick={run}>
