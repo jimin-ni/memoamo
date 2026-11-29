@@ -21,6 +21,7 @@ const EXACT: Record<string, string> = {
   "이름은 1자 이상 12자 이하로 적어 주세요.": "Names must be 1–12 characters.",
   "오늘은 이미 남겼어요. 내일 다시 남길 수 있어요.": "You already signed today. You can sign again tomorrow.",
   "방 꾸미기 내용이 올바르지 않아요.": "The room layout isn’t valid.",
+  "방 사진을 올리지 못했어요.": "Couldn’t upload the room photo.",
   "크리에이터 계정만 할 수 있어요.": "Only creator accounts can do this.",
   "고를 수 없는 템플릿이에요.": "That template isn’t available.",
   "쓸 수 없는 주소예요.": "That address can’t be used.",

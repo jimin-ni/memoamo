@@ -1,0 +1,296 @@
+/* 방명록(#guestbook)과 방 이동(#rooms) 창. 틀(종이 916 × 1234 를 화면 가운데에, 글 칸, 제목·칸 제목·단추·안내 글의 글꼴과 여백)은
+   설정·마이페이지와 같은 settings/clipboard.css 를 쓴다. 여기에는 창마다 다른 배경 그림의 자리와, 이 두 창에만 있는 카드의 모양만 둔다.
+   - 배경 그림의 자리는 Figma 합성본(GUESTBOOK BACKGROUNG, EXPLORE ROOMS - BACKGROUND)에서 종이 왼쪽 위를 0 으로 옮기고 종이 가로 916 에 맞춘 값이다 (--u = --base).
+   - 카드는 글 칸(.cb-body, --u = --base × 1.1025) 안에 있다. 글 칸의 너비 732 를 세 칸으로 나눈다 (228 + 24 + 228 + 24 + 228). */
+
+/* 방 화면의 겹쳐 뜨는 창(.overlay) 규칙을 클립보드 틀로 덮는다 */
+.heap-room .overlay.cb-root:not([hidden]) {
+  display: flex;
+}
+.heap-room .overlay.cb-root {
+  padding: 0;
+  background: rgb(12 10 8 / 0.08);
+  color: var(--paper-text);
+  font-family: var(--font-text);
+  line-height: normal;
+}
+/* 음악 플레이어가 떠 있어도 종이는 화면 가운데 */
+.heap-room:has(#music:not([hidden])) .overlay.cb-root {
+  right: 0;
+}
+/* 방 화면은 content-box 가 기본이다 (heap-room.css). 클립보드 틀은 border-box 로 잰다 (설정·마이페이지와 같게) */
+.heap-room .cb-root,
+.heap-room .cb-root * {
+  box-sizing: border-box;
+}
+
+/* ─── 방명록 배경: 필름 두 줄, 집게 ─── */
+.cb-guestbook .gb-film {
+  left: calc(-228.1 * var(--u));
+  top: calc(-35.2 * var(--u));
+  width: calc(491.5 * var(--u));
+  height: calc(1506.3 * var(--u));
+}
+.cb-guestbook .gb-clip {
+  left: calc(41.2 * var(--u));
+  top: calc(-159.2 * var(--u));
+  width: calc(310.4 * var(--u));
+  height: calc(216.9 * var(--u));
+}
+
+/* ─── 방 이동 배경: 폴라로이드(이 방의 최근 쇼츠), 집게 ─── */
+.cb-explore .ex-clip {
+  left: calc(410.1 * var(--u));
+  top: calc(-146.5 * var(--u));
+  width: calc(325.8 * var(--u));
+  height: calc(186.7 * var(--u));
+}
+/* 폴라로이드: 340 × 654 (그림 px) 를 8.2° 돌린 흰 카드. 안의 자리는 그림의 사진 칸과 글 줄을 카드 기준으로 옮긴 값 */
+.cb-explore .ex-polaroid {
+  left: calc(-63 * var(--u));
+  top: calc(-102.2 * var(--u));
+  width: calc(682.5 * var(--u));
+  height: calc(1312.8 * var(--u));
+  margin: 0;
+  background: #fff;
+  transform: rotate(8.20351deg);
+  transform-origin: 0 0;
+  color: #6b4e37;
+}
+.cb-explore .ex-pol-pic {
+  position: absolute;
+  left: calc(42.2 * var(--u));
+  top: calc(40.1 * var(--u));
+  width: calc(600.2 * var(--u));
+  height: calc(1067.9 * var(--u));
+  background: #a6613c;
+  overflow: hidden;
+}
+.cb-explore .ex-pol-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cb-explore .ex-pol-title {
+  position: absolute;
+  left: calc(46.2 * var(--u));
+  top: calc(1146 * var(--u));
+  width: calc(590 * var(--u));
+  font: 600 calc(42 * var(--u)) / 1 var(--font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cb-explore .ex-pol-row {
+  position: absolute;
+  left: calc(42.2 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  height: calc(32 * var(--u));
+  font: 400 calc(28 * var(--u)) / 1 var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+.cb-explore .ex-pol-date {
+  top: calc(1208.5 * var(--u));
+}
+.cb-explore .ex-pol-views {
+  top: calc(1252.6 * var(--u));
+}
+.cb-explore .ex-pol-row svg {
+  flex: none;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  fill: currentColor;
+}
+
+/* ─── 안내 글 (로그인 안내, 남기기 결과, 바뀐 방 표시): 마이페이지의 cb-empty 와 같은 글꼴 ─── */
+.cb-root .gb-note {
+  margin-top: calc(12 * var(--u));
+}
+.cb-root .gb-note:empty {
+  display: none;
+}
+.cb-root .gb-note a,
+.cb-root .gb-note .link-btn {
+  font: inherit;
+  font-weight: 800;
+  color: var(--brown);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cb-root .dot {
+  display: inline-block;
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  border-radius: 50%;
+  background: var(--brown);
+  margin-left: calc(10 * var(--u));
+  vertical-align: middle;
+}
+.cb-root .gb-note .dot {
+  margin: 0 calc(8 * var(--u)) 0 0;
+}
+.cb-root .roomlist .cb-btn:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* ─── 방명록: 이름 칸 + 단추 한 줄, 카드 세 칸 ─── */
+.cb-root .gb-form {
+  display: flex;
+  gap: calc(24 * var(--u));
+  align-items: center;
+}
+.cb-root .gb-form input {
+  width: calc(476 * var(--u));
+  height: calc(41 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border: calc(1.5 * var(--u)) solid #786259;
+  border-radius: calc(5 * var(--u));
+  background: #fff;
+  color: var(--ink);
+  font: 400 max(13px, calc(22 * var(--u))) var(--font-oc-body), var(--font-text);
+}
+.cb-root .gb-form input::placeholder {
+  color: #9b8c85;
+}
+.cb-root .gb-form input:focus-visible {
+  outline: 2px solid var(--brown);
+  outline-offset: 1px;
+}
+.cb-root .gb-list {
+  display: grid;
+  grid-template-columns: repeat(3, calc(228 * var(--u)));
+  column-gap: calc(24 * var(--u));
+  row-gap: calc(12 * var(--u));
+}
+.cb-root .gb-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(91 * var(--u));
+  padding: calc(10 * var(--u)) calc(10 * var(--u)) calc(28 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--brown);
+  border-radius: calc(5 * var(--u));
+  background: #f2f2f2;
+  color: var(--brown);
+}
+.cb-root .gb-name {
+  font: 500 calc(27 * var(--u)) / 1.2 var(--font-display);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.cb-root .gb-date {
+  font: 400 max(11px, calc(20 * var(--u))) / 1.3 var(--font-oc-body), var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+.cb-root .gb-badge {
+  position: absolute;
+  right: calc(10 * var(--u));
+  bottom: calc(8 * var(--u));
+  font: 600 max(11px, calc(17 * var(--u))) / 1 var(--font-display);
+  text-transform: uppercase;
+}
+/* 0013: 내려간 이름(삭제 문구)과 판정에 걸려 쓴 사람에게만 보이는 이름 */
+.cb-root .gb-card.removed .gb-name {
+  font: 400 max(12px, calc(20 * var(--u))) / 1.4 var(--font-oc-body), var(--font-text);
+  text-transform: none;
+  color: #786259;
+}
+.cb-root .gb-card.mine-only .gb-name {
+  opacity: 0.55;
+}
+/* 신고·차단: 카드 왼쪽 아래 */
+.cb-root .gb-tools {
+  position: absolute;
+  left: calc(6 * var(--u));
+  bottom: calc(4 * var(--u));
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(4 * var(--u));
+}
+.cb-root .gb-tools em {
+  font: 400 max(11px, calc(16 * var(--u))) / 1.4 var(--font-text);
+  font-style: normal;
+  color: #786259;
+}
+.cb-root .gb-act {
+  border: 0;
+  background: none;
+  padding: calc(2 * var(--u)) calc(4 * var(--u));
+  font: 600 max(11px, calc(16 * var(--u))) / 1.4 var(--font-text);
+  color: #786259;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cb-root .gb-act:hover {
+  color: var(--brown);
+}
+.cb-root .gb-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 400 calc(25 * var(--u)) / calc(29 * var(--u)) var(--font-oc-body), var(--font-text);
+  color: #6b625b;
+}
+
+/* ─── 방 이동: 방 카드 세 칸. 위쪽은 방 사진(점심 빛) ─── */
+.cb-root .roomlist {
+  display: grid;
+  grid-template-columns: repeat(3, calc(228 * var(--u)));
+  column-gap: calc(24 * var(--u));
+  row-gap: calc(12 * var(--u));
+}
+.cb-root .room-card {
+  display: flex;
+  flex-direction: column;
+  height: calc(272 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--brown);
+  background: #fff;
+  color: var(--brown);
+  overflow: hidden;
+}
+/* 방 사진이 없으면 체크무늬 자리 (템플릿 그대로) */
+.cb-root .room-shot {
+  flex: none;
+  height: calc(73 * var(--u));
+  background-color: #f7f7f7;
+  background-image: conic-gradient(#e6eaec 25%, transparent 0 50%, #e6eaec 0 75%, transparent 0);
+  background-size: calc(29 * var(--u)) calc(29 * var(--u));
+}
+.cb-root .room-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+}
+.cb-root .room-name {
+  margin: calc(16 * var(--u)) calc(14 * var(--u)) 0 calc(18 * var(--u));
+  font: 500 calc(30 * var(--u)) / 1.2 var(--font-display);
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cb-root .room-blurb {
+  flex: 1;
+  margin: calc(9 * var(--u)) calc(18 * var(--u)) 0;
+  font: 400 max(11px, calc(18 * var(--u))) / 1.25 var(--font-oc-body), var(--font-text);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cb-root .room-card .cb-btn {
+  flex: none;
+  margin: 0 auto calc(16 * var(--u));
+}

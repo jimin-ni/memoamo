@@ -127,25 +127,6 @@
 .heap-room #guide-icon { display: flex; animation: guide-nudge 1.4s ease-in-out infinite; }
 @keyframes guide-nudge { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) { .heap-room #guide-icon { animation: none; } }
-/* 방명록: 가이드의 text-input 과 hairline-divider */
-.heap-room .gb-list { display: flex; flex-direction: column; border-top: 1px solid var(--cp-ink); }
-.heap-room .gb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--cp-hair); font: 400 16px/1.5 var(--cp-ui); }
-.heap-room .gb-row span:first-child { font-weight: 700; overflow-wrap: anywhere; }
-.heap-room .gb-row small { flex: none; font: 600 13px/1.4 var(--cp-ui); color: var(--cp-ash); font-variant-numeric: tabular-nums; }
-.heap-room .gb-row.owner small { color: var(--cp-ink); }
-/* 0013: 내려간 이름(삭제 문구)과 판정에 걸려 쓴 사람에게만 보이는 이름 */
-.heap-room .gb-row.removed span:first-child { font-weight: 400; color: var(--cp-ash); }
-.heap-room .gb-row.mine-only span:first-child { opacity: 0.55; }
-.heap-room .gb-row:has(.gb-tools) span:first-child { flex: 1; }
-.heap-room .gb-row .gb-tools { flex: none; display: inline-flex; align-items: baseline; gap: 6px; }
-.heap-room .gb-row .gb-tools em { font: 400 12px/1.4 var(--cp-ui); font-style: normal; color: var(--cp-ash); }
-.heap-room .gb-row .gb-act { border: 0; background: none; padding: 2px 4px; font: 600 12px/1.4 var(--cp-ui); color: var(--cp-ash); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.heap-room .gb-row .gb-act:hover { color: var(--cp-ink); }
-.heap-room .gb-form { display: flex; gap: 10px; }
-.heap-room .gb-form input { flex: 1; min-width: 0; height: 38px; font: 400 16px var(--cp-ui); padding: 0 16px; border-radius: 4px; border: 1px solid var(--cp-ash); background: var(--cp-white); color: var(--cp-ink); }
-.heap-room .gb-form input::placeholder { color: var(--cp-ash); }
-.heap-room .gb-form input:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 1px; }
-.heap-room .gb-form .btn { height: 38px; padding: 0 16px; }
 
 .heap-room .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(28, 10, 2, 0.5); }
 .heap-room .overlay[hidden] { display: none; }
@@ -237,16 +218,6 @@
 .heap-room .note { margin: 0; font: 600 13px/1.4 var(--cp-ui); color: var(--cp-ash); }
 .heap-room .note a { color: var(--cp-ink); font-weight: 800; }
 .heap-room .note .link-btn { font: inherit; font-weight: 800; color: var(--cp-ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
-/* 다른 방 목록: 가이드의 menu-category-tile. 방 이름은 24px 대문자 Oswald */
-.heap-room .roomlist { display: flex; flex-direction: column; gap: 10px; }
-.heap-room .roomlist button { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; font: 400 15px/1.5 var(--cp-ui); color: var(--cp-ink); background: var(--cp-white); border: 1px solid var(--cp-ink); border-radius: 4px; padding: 16px 20px; cursor: pointer; }
-.heap-room .roomlist button:hover:not(:disabled) { background: var(--cp-cream); }
-.heap-room .roomlist button:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
-.heap-room .roomlist button:disabled { border-color: var(--cp-hair); background: var(--cp-cream); cursor: default; }
-.heap-room .roomlist b { font: 500 24px/1.2 var(--cp-display); text-transform: uppercase; color: var(--cp-ink); }
-.heap-room .roomlist small { font: 600 13px/1.4 var(--cp-ui); color: var(--cp-ash); }
-.heap-room .roomlist button > small { flex: none; font-weight: 800; text-transform: uppercase; color: var(--cp-ink); }
-.heap-room .roomlist button:disabled > small { color: var(--cp-ash); }
 /* 다녀간 뒤 바뀐 방의 점 */
 .heap-room .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--cp-ink); margin-left: 8px; vertical-align: middle; }
 .heap-room .note .dot { margin: 0 6px 0 0; }

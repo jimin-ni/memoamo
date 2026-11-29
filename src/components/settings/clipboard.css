@@ -1,10 +1,12 @@
-/* 설정(/settings)과 마이페이지(/mypage)의 클립보드 (clipboard.tsx). Figma "6차" Home - Setting, MYPAGE.
-   모든 크기는 Figma 프레임(2880×1800)의 px 값에 --u 를 곱한다. --u 는 화면에 맞춘 1 Figma px 의 CSS 길이다.
-   배경 세 겹 (public/settings/): film(맨 뒤, 기울어진 필름 판) -> paper(종이) -> clip(집게). 자리는 Figma 합성본 기준이다.
-   --base 는 배경 그림과 글 칸의 자리에 쓴다. 글 칸 안(.cb-body)의 --u 는 --base 의 1.1025 배(1.05 를 두 번)라 글, 단추, 선이 그만큼 크다. */
+/* 클립보드 틀: 설정(/settings), 마이페이지(/mypage), 방명록, 방 이동(방 화면의 #guestbook, #rooms)이 함께 쓴다. Figma "6차".
+   네 창은 배경 그림만 다르고 나머지는 같다: 종이(글 칸이 들어가는 자리)의 크기와 화면 가운데 자리, 글 칸의 여백, 글꼴과 크기, 단추.
+   - 모든 크기는 Figma px 에 --u 를 곱한다. --base 는 화면에 맞춘 1 Figma px 의 CSS 길이다 (네 창이 같은 식).
+   - 종이는 916 × 1234 이고 화면 가운데에 놓인다. 배경 그림(필름, 집게, 폴라로이드)은 종이를 기준으로 둘레에 놓이며 화면 밖으로 넘칠 수 있다.
+   - 글 칸(.cb-body) 안의 --u 는 --base 의 1.1025 배(1.05 를 두 번)라 글, 단추, 선이 그만큼 크다.
+   - 창마다 다른 배경 그림의 자리는 이 파일 아래쪽(설정·마이페이지)과 heap/paper-sheet.css(방명록, 방 이동)에 있다. */
 
 .cb-root {
-  --base: min(calc(100vw / 1000), calc(100dvh / 1560));
+  --base: min(calc(100vw / 1000), calc(100dvh / 1700));
   --u: var(--base);
   --ink: #1d1b19;
   --brown: #4a1606;
@@ -14,7 +16,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  /* flex 가운데 맞춤: 좁은 화면에서 필름 판이 화면보다 넓어도 양쪽으로 똑같이 넘친다 */
+  /* flex 가운데 맞춤: 종이가 화면 가운데에 온다. 둘레 그림은 양쪽으로 넘친다 */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -22,21 +24,16 @@
   color: var(--paper-text);
   font-family: var(--font-text);
 }
-/* 방 위에 띄운 경우: 배경은 방이다. 위의 내비게이션 바 자리(약 150 Figma px)를 비우고 그 아래에 놓는다 */
-/* Figma 프레임은 1800 높이: 합성본 위쪽 262(내비게이션 바 자리), 아래쪽 107 을 비운다 */
+@media (min-width: 1000px) {
+  .cb-root {
+    --base: min(calc(100vw / 1600), calc(100dvh / 1700));
+  }
+}
+/* 방 위에 띄운 경우: 배경은 방이다 */
 .cb-root.cb-overlay {
-  --base: min(calc(100vw / 1000), calc(100dvh / 1800));
-  position: fixed;
   /* 방 안의 단추(최대 30)와 채팅 창(40) 위, 내비게이션 바 아래 (아래 :has 규칙) */
   z-index: 45;
   background: rgb(12 10 8 / 0.08);
-  align-items: flex-end;
-  padding-bottom: calc(107 * var(--u));
-}
-@media (min-width: 1000px) {
-  .cb-root.cb-overlay {
-    --base: min(calc(100vw / 1600), calc(100dvh / 1800));
-  }
 }
 /* 띄워 둔 동안에도 메뉴 단추는 위에 보이고 누를 수 있다 (Figma Home - Setting) */
 .cb-overlay ~ .oc-menu {
@@ -56,17 +53,12 @@
     animation: none;
   }
 }
-@media (min-width: 1000px) {
-  .cb-root {
-    --base: min(calc(100vw / 1600), calc(100dvh / 1560));
-  }
-}
 
-/* 합성본 크기 1379.5 × 1431 (Figma px) */
+/* 종이 자리 916 × 1234. 배경 그림은 이 상자를 기준으로 놓는다 */
 .cb-stage {
   position: relative;
-  width: calc(1379.5 * var(--u));
-  height: calc(1431 * var(--u));
+  width: calc(916 * var(--u));
+  height: calc(1234 * var(--u));
   flex: none;
 }
 .cb-layer {
@@ -75,33 +67,38 @@
   user-select: none;
   max-width: none;
 }
-.cb-film {
-  left: 0;
-  top: calc(46.1 * var(--u));
-  width: calc(1379.5 * var(--u));
-  height: calc(1384.9 * var(--u));
-}
 .cb-paper {
-  left: calc(232.2 * var(--u));
-  top: calc(122 * var(--u));
-  width: calc(916 * var(--u));
-  height: calc(1234 * var(--u));
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
   box-shadow: 0 calc(10 * var(--u)) calc(40 * var(--u)) rgb(0 0 0 / 0.25);
 }
 .cb-clip {
-  left: calc(540.2 * var(--u));
-  top: 0;
-  width: calc(297.2 * var(--u));
-  height: calc(159.9 * var(--u));
   z-index: 2;
 }
+/* 설정·마이페이지의 배경 (public/settings): 기울어진 필름 판과 갈색 집게. 자리는 Figma 합성본에서 종이 왼쪽 위를 0 으로 옮긴 값 */
+.cb-film {
+  left: calc(-232.2 * var(--u));
+  top: calc(-75.9 * var(--u));
+  width: calc(1379.5 * var(--u));
+  height: calc(1384.9 * var(--u));
+}
+.cb-clip.cb-settings-clip {
+  left: calc(308 * var(--u));
+  top: calc(-122 * var(--u));
+  width: calc(297.2 * var(--u));
+  height: calc(159.9 * var(--u));
+}
 
-/* 글이 들어가는 칸: 919 × 1098. 넘치면 스크롤하지만 스크롤바는 보이지 않는다 */
+/* 글이 들어가는 칸: 종이 위 69 부터 916 × 1098. 넘치면 스크롤하지만 스크롤바는 보이지 않는다 */
 .cb-scroll {
   position: absolute;
-  left: calc(232.2 * var(--u));
-  top: calc(191 * var(--u));
-  width: calc(919 * var(--u));
+  left: 0;
+  top: calc(69 * var(--u));
+  width: calc(916 * var(--u));
   height: calc(1098 * var(--u));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -112,7 +109,7 @@
 .cb-scroll::-webkit-scrollbar {
   display: none;
 }
-/* 글, 단추, 선은 1.05 배를 두 번 (1.1025). 칸 자체의 여백과 너비는 --base 그대로 */
+/* 글, 단추, 선은 1.05 배를 두 번 (1.1025). 칸 자체의 여백과 너비는 --base 그대로. 글 칸의 너비는 56 에서 863 까지 */
 .cb-body {
   --u: calc(var(--base) * 1.1025);
   padding: calc(25 * var(--base)) 0 calc(48 * var(--base)) calc(56 * var(--base));
@@ -170,11 +167,6 @@
 .cb-head.brown {
   border-bottom-color: #7a3c22;
 }
-.cb-settings .cb-head {
-  padding-bottom: calc(4 * var(--u));
-  margin-bottom: calc(8 * var(--u));
-}
-
 /* 이름/값 칸. 세 칸 (56, 333, 610) */
 .cb-fields {
   display: grid;
@@ -207,9 +199,9 @@
   row-gap: calc(12 * var(--u));
   margin-top: calc(12 * var(--u));
 }
+/* 설정: 두 칸씩 (Figma). 칸 너비와 위 여백은 다른 창과 같다 */
 .cb-settings .cb-buttons {
-  grid-template-columns: repeat(2, calc(255 * var(--u)));
-  margin-top: 0;
+  grid-template-columns: repeat(2, calc(277 * var(--u)));
 }
 .cb-value-link {
   color: inherit;

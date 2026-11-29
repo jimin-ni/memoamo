@@ -4,10 +4,12 @@ import {
   listChangedRoomSlugs,
   listOwnerReels,
   listRooms,
+  listRoomShotTimes,
   getRoomSnapshot,
   type HeapRoomSnapshot,
 } from "@/lib/heap/repo";
 import { classifyReel } from "@/lib/heap/caps";
+import { getFeaturedShort } from "@/lib/heap/featured-short";
 import { publicLayout } from "@/lib/heap/layout";
 import type { Viewer } from "@/lib/session";
 import type { HeapOwnerData, HeapRoomData } from "@/components/heap/heap-room";
@@ -40,6 +42,7 @@ function toRoomData(
   rooms: { slug: string; name: string; blurb: string }[],
   bubbleHref: string,
   changedSlugs: Set<string>,
+  shotTimes: Map<string, number>,
 ): HeapRoomData {
   return {
     bubbleHref,
@@ -51,6 +54,8 @@ function toRoomData(
       name: room.name,
       blurb: room.blurb,
       changed: changedSlugs.has(room.slug),
+      // 방 사진: 꾸미기 저장 뒤 찍은 것(DB)이 있으면 그것, 없으면 처음 일괄 촬영본 (api/heap/rooms/[roomId]/shot)
+      shot: `/api/heap/rooms/${encodeURIComponent(room.slug)}/shot${shotTimes.has(room.slug) ? `?v=${shotTimes.get(room.slug)}` : ""}`,
     })),
     // 힙에서 뺀 영상 목록(excludedReels)은 보내지 않는다 (layout.ts 의 publicLayout). 꾸미기의 저장은 이 값 없이 가고 서버가 DB의 목록을 남긴다.
     layout: publicLayout(snapshot.room.layout),
@@ -134,7 +139,11 @@ export async function loadRoomView(
   viewer: Viewer | null,
   { withOwner }: { withOwner: boolean },
 ): Promise<{ data: HeapRoomData; canEdit: boolean; owner: HeapOwnerData | null } | null> {
-  const [snapshot, rooms] = await Promise.all([getRoomSnapshot(roomId, viewer?.id ?? null), listRooms()]);
+  const [snapshot, rooms, shotTimes] = await Promise.all([
+    getRoomSnapshot(roomId, viewer?.id ?? null),
+    listRooms(),
+    listRoomShotTimes(),
+  ]);
   if (!snapshot) return null;
   // 휴대폰이 여는 버블: 방 주인이 연 대화방이 있으면 그 방, 없으면 버블 목록. 로그인과 참여는 버블 쪽이 확인한다.
   const bubbleRoomId = await getOpenBubbleRoomId(snapshot.room.creatorId);
@@ -147,5 +156,11 @@ export async function loadRoomView(
   // 꾸미기의 채널 탭이 읽는 연결한 채널과 이 방의 영상 전부(뺀 것 포함).
   const owner = canEdit ? toOwnerData(snapshot, await listOwnerReels(snapshot.room.id, snapshot.room.layout)) : null;
   const canModerate = viewer !== null && (viewer.role === "admin" || viewer.id === snapshot.room.creatorId);
-  return { data: { ...toRoomData(snapshot, rooms, bubbleHref, changedSlugs), canModerate }, canEdit, owner };
+  // 방 이동 창의 폴라로이드: 이 방의 가장 최근 쇼츠 (한 달에 한 번 다시 고른다)
+  const featuredShort = await getFeaturedShort(snapshot.room.id, snapshot.room.layout);
+  return {
+    data: { ...toRoomData(snapshot, rooms, bubbleHref, changedSlugs, shotTimes), canModerate, featuredShort },
+    canEdit,
+    owner,
+  };
 }

@@ -9,6 +9,7 @@ export const HEAP_MESSAGES = {
   "invalid-name": "이름은 1자 이상 12자 이하로 적어 주세요.",
   "rate-limited": "오늘은 이미 남겼어요. 내일 다시 남길 수 있어요.",
   "invalid-layout": "방 꾸미기 내용이 올바르지 않아요.",
+  "invalid-shot": "방 사진을 올리지 못했어요.",
   // 방 만들기
   "not-creator": "크리에이터 계정만 할 수 있어요.",
   "invalid-template": "고를 수 없는 템플릿이에요.",

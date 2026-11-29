@@ -1,7 +1,8 @@
 "use client";
 
 // 설정(/settings)과 마이페이지(/mypage)의 틀: 기울어진 필름 판 위에 종이를 집게로 집어 둔 모습 (Figma "6차").
-// 배경은 세 겹 그림이다 (public/settings/film, paper, clip). 글은 종이 위 919 × 1098 칸 안에 들어가고,
+// 방 화면의 방명록과 방 이동 창도 같은 틀(클래스)을 쓰고 배경 그림만 다르다 (heap-room.tsx, heap/paper-sheet.css).
+// 배경은 세 겹 그림이다 (public/settings/film, paper, clip). 종이(916 × 1234)는 화면 가운데에 놓이고, 글은 종이 위 916 × 1098 칸 안에 들어가고,
 // 넘치면 스크롤한다 (스크롤바는 숨긴다). 종이 바깥을 누르거나 Esc 를 누르면 홈(/home)으로 간다.
 // 단추 규칙: 흰 바탕은 고르지 않은 것, 갈색 바탕(.on)은 지금 상태다.
 import "./clipboard.css";
@@ -57,7 +58,7 @@ export function Clipboard({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="cb-layer cb-paper" src="/settings/paper.webp" alt="" draggable={false} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="cb-layer cb-clip" src="/settings/clip.webp" alt="" draggable={false} />
+        <img className="cb-layer cb-clip cb-settings-clip" src="/settings/clip.webp" alt="" draggable={false} />
         <section className="cb-scroll" aria-label={title}>
           <div className="cb-body">
             <h1 className="cb-title">{title}</h1>
