@@ -209,8 +209,6 @@
 .heap-room .pc-paper { --pc-ink: #1d1b19; --pc-brown: #4a1606; --pc-rule: #2b2a28; --pc-soft: #b9917a; width: min(460px, 100%); background: #fbf8f2; border-color: var(--pc-ink); }
 .heap-room .pc-paper .panel-head { background: none; border-bottom: 0; padding: 22px 24px 4px; }
 .heap-room .pc-paper .panel-head b { font: 500 34px/1.15 var(--font-display); letter-spacing: -0.01em; color: var(--pc-ink); }
-.heap-room .pc-paper .panel-head .btn { height: 28px; font: 700 12px/1 var(--font-nunito), var(--font-oc-body), sans-serif; color: var(--pc-brown); background: #fff; border: 1.5px solid #2a2422; }
-.heap-room .pc-paper .panel-head .btn:hover { background: #f3ebe4; }
 .heap-room .pc-paper .panel-body { padding: 18px 24px 26px; gap: 18px; }
 .heap-room .pc-head { margin: 0 0 4px; padding-bottom: 3px; border-bottom: 1.5px solid var(--pc-rule); font: 500 22px/1.25 var(--font-display); text-transform: uppercase; color: var(--pc-ink); }
 .heap-room .pc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label btn" "value btn"; align-items: center; column-gap: 12px; padding: 9px 0; border-bottom: 1.5px solid var(--pc-soft); }

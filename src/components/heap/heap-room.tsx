@@ -806,9 +806,6 @@ export function HeapRoom({
         <div className="panel pc-paper">
           <div className="panel-head">
             <b id="pc-title">링크 모음</b>
-            <button id="pc-close" className="btn ghost" type="button">
-              닫기
-            </button>
           </div>
           <div className="panel-body pc-list" id="pc-list" />
         </div>
@@ -855,9 +852,6 @@ export function HeapRoom({
         <div className="panel">
           <div className="panel-head">
             <b>방명록</b>
-            <button id="gb-close" className="btn ghost" type="button">
-              닫기
-            </button>
           </div>
           <div className="panel-body">
             {signedIn ? (

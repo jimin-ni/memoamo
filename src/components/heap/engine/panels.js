@@ -106,7 +106,7 @@ export function setupPanels(ctx) {
     } else list.appendChild(el('p', 'pc-empty', '아직 링크가 없어요.'));
     $('pc').hidden = false;
   }
-  bindOverlay(ctx, 'pc', 'pc-close', { backdrop: true });
+  bindOverlay(ctx, 'pc', null, { backdrop: true }); // 닫기 단추 없이 창 바깥을 누르면 닫힌다
   // 링크를 연 것으로 센다: 창 안의 바깥 링크를 누르거나 가운데 단추로 열 때
   const countLinkClicks = e => { const a = e.target.closest?.('a[href]'); if (a && opts.isWebLink(a.href)) ctx.countOpen?.('link', a.getAttribute('href')); };
   for (const id of ['pc-list', 'ks-body']) { const box = $(id); ctx.on(box, 'click', countLinkClicks); ctx.on(box, 'auxclick', e => { if (e.button === 1) countLinkClicks(e); }); }
