@@ -834,7 +834,7 @@ export function HeapRoom({
 
       {/* 책상 위 PC: 크리에이터의 링크 모음. 엔진이 pc-list를 채운다. */}
       <div id="pc" className="overlay" hidden>
-        <div className="panel">
+        <div className="panel pc-paper">
           <div className="panel-head">
             <b id="pc-title">링크 모음</b>
             <button id="pc-close" className="btn ghost" type="button">
