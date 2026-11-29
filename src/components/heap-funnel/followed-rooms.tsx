@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { T } from "@/components/t";
 
 // "따라가는 방" 줄의 틀. 업데이트 점을 켜고 끄는 스위치를 두고, 고른 값은 이 브라우저의 localStorage에 남긴다.
 // 점 자체는 서버가 그린 카드 안에 있고, 이 틀의 data-dots 값으로 숨긴다 (room-card.tsx).
@@ -43,7 +44,7 @@ export function FollowedRooms({
   hasDots,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   // 점이 찍힌 방이 하나라도 있는지. 없으면 스위치를 보여 주지 않는다.
   hasDots: boolean;
   children: React.ReactNode;
@@ -63,7 +64,7 @@ export function FollowedRooms({
             onClick={() => writeDotsOn(!dotsOn)}
             className="rounded-sm border border-ink bg-white px-3 py-1 text-xs font-bold uppercase text-ink hover:bg-cream"
           >
-            새 소식 점 {dotsOn ? "끄기" : "켜기"}
+            {dotsOn ? <T ko="새 소식 점 끄기" en="Hide update dots" /> : <T ko="새 소식 점 켜기" en="Show update dots" />}
           </button>
         )}
       </div>
