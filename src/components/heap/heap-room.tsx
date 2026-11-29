@@ -522,6 +522,7 @@ export function HeapRoom({
           <span className="name" id="cname" />
           <span className="meta" id="meta" />
           <span className="meta" id="visit" hidden />
+          <span className="meta" id="reels" hidden />
         </header>
         <div className="bottom">
           <div className="row" id="albumrow" hidden />

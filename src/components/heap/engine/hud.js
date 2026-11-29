@@ -18,17 +18,18 @@ export function setupHud(ctx) {
   ctx.visits = { today: DATA.visits.today, total: DATA.visits.total };
   // 새 쪽지: 방 주인에게만 센다 (opts.unreadNotes 는 서버가 주인에게만 0 이 아닌 값을 준다). live.js 의 폴링이 바꾼다.
   ctx.unreadNotes = opts.isOwner && Number.isFinite(opts.unreadNotes) ? opts.unreadNotes : 0;
+  // 왼쪽 위 이름 밑 글줄: TODAY·TOTAL, 그 밑에 크리에이터의 마지막 방문, 사진 더미를 보는 동안(sit)만 그 밑에 쇼츠·롱폼 수.
   // 영상 수는 그릴 때마다 센다: 채널 탭이 영상을 넣고 빼면 reels 가 바뀐다 (live.js 의 replaceReels)
   function renderMeta() {
-    const nShorts = reels.filter(r => !r.wide).length, nWide = reels.length - nShorts;
-    const metaBase = nWide ? `쇼츠 ${nShorts} · 영상 ${nWide}` : `쇼츠 ${nShorts}`;
-    const unread = opts.isOwner && ctx.unreadNotes > 0 ? ` · 새 쪽지 ${ctx.unreadNotes}` : '';
-    $('meta').textContent = `${metaBase} · TODAY ${ctx.visits.today} · TOTAL ${ctx.visits.total.toLocaleString('ko-KR')}${unread}` + (opts.viewerName ? ` · ${opts.viewerName}` : '');
+    $('meta').textContent = `TODAY ${ctx.visits.today} · TOTAL ${ctx.visits.total.toLocaleString('ko-KR')}`;
+    const nShorts = reels.filter(r => !r.wide).length;
+    $('reels').textContent = `쇼츠 ${nShorts} · 롱폼 ${reels.length - nShorts}`;
   }
   renderMeta();
   // 다녀감: the day the creator last came by, "2026.11.12" (Asia/Seoul), or null. From heap_rooms.creator_visited_at.
   ctx.creatorDay = typeof DATA.creatorVisit === 'string' && /^\d{4}\.\d{1,2}\.\d{1,2}$/.test(DATA.creatorVisit) ? DATA.creatorVisit : null;
-  function renderCreatorVisit() { if (ctx.creatorDay) { $('visit').textContent = `주인 다녀감 ${ctx.creatorDay.split('.').slice(1).join('.')}`; $('visit').hidden = false; } }
+  // 월.일.년 으로 쓴다 (creatorDay 는 "2026.11.12")
+  function renderCreatorVisit() { if (ctx.creatorDay) { const [y, m, d] = ctx.creatorDay.split('.'); $('visit').textContent = `크리에이터의 마지막 방문: ${m}.${d}.${y}`; $('visit').hidden = false; } }
   renderCreatorVisit();
 
   const hint = $('hint');
@@ -82,6 +83,7 @@ export function setupHud(ctx) {
 
   function syncUI() {
     if (guideKey && GUIDES[guideKey].mode !== ctx.mode) hideGuide();
+    $('reels').hidden = ctx.mode !== 'sit'; // 쇼츠·롱폼 수는 사진 더미를 보는 동안만
     $('flip').hidden = !(ctx.mode === 'sit' && ctx.held);
     const isFan = c => c?.userData.reel.kind === 'fan';
     $('srclink').hidden = !(ctx.mode === 'sit' && ctx.held) || isFan(ctx.held);
