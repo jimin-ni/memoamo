@@ -32,26 +32,40 @@ export function setupHud(ctx) {
   function renderCreatorVisit() { if (ctx.creatorDay) { const [y, m, d] = ctx.creatorDay.split('.'); $('visit').textContent = `크리에이터의 마지막 방문: ${m}.${d}.${y}`; $('visit').hidden = false; } }
   renderCreatorVisit();
 
+  // 안내 글: 끌기 안내(#guide)와 같은 모양의 쪽지로 화면 가운데에 띄운다 (바닥의 단추 같은 줄은 쓰지 않는다).
+  // 안내마다 이 방문에서 한 번만 띄우고, 누르거나 키를 누르면(꾹 누르고 있는 반복은 빼고) 지운다.
+  // 줄바꿈(\n)은 CSS 의 white-space: pre-line 이 줄로 보여 준다. 빈 글이면 띄우지 않는다.
   const hint = $('hint');
   const HINTS = {
-    room: '방향키·WASD 또는 바닥을 눌러 걷기 · 사진 더미, 책장, 문을 눌러 보세요',
-    near: 'E 또는 사진 더미를 눌러 보기',
-    nearShelf: 'E 또는 책장을 눌러 앨범 정리하기',
+    room: '방향키·WASD 또는 바닥을 눌러 걸어 보세요',
+    near: 'E 또는 사진 더미를 눌러 보세요',
+    nearShelf: 'E 또는 책장을 눌러 보세요',
     nearDoor: 'E 또는 문을 눌러 다른 방으로',
-    sit: '', // 사진 더미 앞에서는 안내 줄을 띄우지 않는다 (빈 글이면 CSS 가 감춘다)
-    held: '사진을 눌러 뒤집기 · 두 번 눌러 영상 보기 · 바깥을 눌러 내려놓기',
-    drag: '원하는 곳에 놓으세요',
-    shelf: '앨범을 눌러 안을 보기 · 바깥을 누르거나 Esc로 물러나기',
-    nearTree: 'E 또는 트리를 눌러 쪽지 보기',
-    tree: '장식을 눌러 쪽지 읽기 · 바깥을 누르거나 Esc로 물러나기',
-    treeNote: '‹ › 로 다른 쪽지 · 바깥을 누르거나 Esc로 접기',
-    globe: '글로브를 누르면 출처 · 바깥을 누르거나 Esc로 물러나기',
-    perch: '방향키·WASD 또는 바닥을 눌러 일어나기 · Esc로도 일어나요',
+    sit: '', // 사진 더미 앞에서는 끌기 안내만 띄운다
+    held: '사진을 눌러 뒤집기\n두 번 눌러 영상 보기',
+    drag: '',
+    shelf: '앨범을 눌러 안을 보세요',
+    nearTree: 'E 또는 트리를 눌러 보세요',
+    tree: '장식을 눌러 쪽지를 읽어 보세요',
+    treeNote: '',
+    globe: '', // 글로브는 끌기 안내만 띄운다
+    perch: '',
   };
   // 트리 모드 안내에는 쪽지함의 개수가 붙는다 (자리가 없는 쪽지: tree.js 의 ctx.boxedNotes)
-  const hintText = k => HINTS[k] + (k === 'tree' && ctx.boxedNotes > 0 ? ` · 쪽지함 ${ctx.boxedNotes}장은 상자를 눌러 열기` : '');
-  const setHint = k => { const t = hintText(k); if (hint.dataset.k !== k || hint.textContent !== t) { hint.dataset.k = k; hint.textContent = t; } };
+  const hintText = k => (HINTS[k] ?? '') + (k === 'tree' && ctx.boxedNotes > 0 ? `\n쪽지함 ${ctx.boxedNotes}장은 상자를 눌러 열기` : '');
+  const seenHints = new Set();
+  const setHint = k => {
+    const t = hintText(k);
+    if (hint.dataset.k === k && hint.textContent === t) return;
+    const fresh = hint.dataset.k !== k;
+    hint.dataset.k = k; hint.textContent = t;
+    if (fresh) hint.classList.toggle('on', !!t && !seenHints.has(k));
+    if (t && fresh) seenHints.add(k);
+  };
   const refreshHint = () => { if (hint.dataset.k) setHint(hint.dataset.k); };
+  const dismissHint = () => hint.classList.remove('on');
+  ctx.on(root, 'pointerdown', dismissHint, { capture: true });
+  ctx.on(window, 'keydown', e => { if (!e.repeat) dismissHint(); });
 
   // 끌기 안내: 화면 가운데에 아이콘과 글을 띄우고, 그 동작을 할 때까지(doneGuide) 둔다. 그 모드에 다시 들어오면 다시 띄운다.
   // 안내마다 모드가 있어, 그 모드를 떠나도 지운다 (syncUI). 끌기 안내는 바닥 안내 줄(HINTS)에 다시 쓰지 않는다.

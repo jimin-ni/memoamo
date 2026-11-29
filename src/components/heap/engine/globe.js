@@ -1,7 +1,7 @@
 // 스노우 글로브 모드. 글로브 소품(fixtures.js 의 BUILD.globe)을 누르면 글로브가 제자리에서 떠올라
 // 지금 카메라 앞 화면 가운데로 다가온다. 카메라는 그대로라 뒤로 방이 보이고, 화면에는 출처 목록이 뜬다 (heap-room.tsx).
 // 방은 어두워지고 집 창문의 불빛이 번진다. 끌면 카메라가 아니라 글로브가 돈다. 돌리는 동안에도 눈은 세상의 아래로 내린다.
-// 들어올 때, 돌릴 때 3초 동안 눈이 내린다 (내리는 중에 다시 하면 3초를 새로 잰다).
+// 들어올 때, 돌릴 때 3초 동안 눈이 내린다 (내리는 중에 다시 하면 3초를 새로 잰다). 화면에 따로 알리는 글은 없다.
 // 글로브를 한 번 누르면 root 에 heap:credits 를 보내 출처 목록을 띄운다 (heap-room.tsx). 글로브 바깥을 누르면 물러난다.
 // Esc 나 글로브 바깥 누르기로 물러나면 글로브가 제자리로 돌아가고, 들어오기 전 모드(방 또는 앉기)로 돌아간다.
 import * as THREE from 'three';
@@ -13,23 +13,17 @@ const FLOAT_S = 0.9; // 떠오르기와 돌아가기 시간 (초)
 const DARK = 0.62; // 글로브 모드에서 방 노출을 줄이는 몫
 
 export function setupGlobe(ctx) {
-  const { renderer, camera, controls, scene, $, onDispose, Yv } = ctx;
+  const { renderer, camera, controls, scene, Yv } = ctx;
   const G = () => ctx.build.globe;
-  let dim = 0, snowTimer = 0;
+  let dim = 0;
   // 떠오르기: lift 0 (탁자 위) ~ 1 (카메라 앞). held 는 지금 떠 있는(또는 돌아가는) 글로브
   let lift = 0, held = null, spinYaw = 0, spinPitch = 0;
   const floatPos = new THREE.Vector3(), camPos = new THREE.Vector3(), camRight = new THREE.Vector3(), baseYaw = { v: 0 };
   const homeM = new THREE.Matrix4(), homePos = new THREE.Vector3(), homeQ = new THREE.Quaternion(), homeS = new THREE.Vector3();
   const worldM = new THREE.Matrix4(), floatQ = new THREE.Quaternion(), qB = new THREE.Quaternion(), down = new THREE.Vector3(), invQ = new THREE.Quaternion();
   ctx.globeFrom = null;
-  onDispose(() => clearTimeout(snowTimer));
 
-  function snow() {
-    G()?.snow.start(SNOW_MS);
-    $('globe-snow').classList.add('on');
-    clearTimeout(snowTimer);
-    snowTimer = setTimeout(() => $('globe-snow').classList.remove('on'), SNOW_MS);
-  }
+  const snow = () => G()?.snow.start(SNOW_MS);
 
   // 카메라 앞 자리: 카메라가 가는 구도(camGoal, 없으면 지금 카메라)의 시선 위, 글로브 높이가 화면의 SCREEN_H 가 되는 거리.
   // 방 모드의 카메라(loop.js 의 roomCam)는 controls.target 을 쓰지 않으므로 지금 카메라의 시선을 읽는다
@@ -64,7 +58,6 @@ export function setupGlobe(ctx) {
 
   function exitGlobe() {
     if (ctx.mode !== 'globe') return;
-    clearTimeout(snowTimer); $('globe-snow').classList.remove('on');
     const back = ctx.globeFrom ?? 'room';
     ctx.mode = back; ctx.globeFrom = null;
     if (!ctx.camGoal) controls.enabled = back === 'sit' && !ctx.held;

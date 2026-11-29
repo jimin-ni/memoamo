@@ -61,6 +61,9 @@
 .oc-room-host:not(.live) .heap-room .hud,
 .oc-room-host:not(.live) .heap-room #toast { visibility: hidden; }
 .oc-room-host[data-mode="room"] .heap-room .hud .bottom { visibility: hidden; }
+/* 가운데 안내 글(#hint)도 스크롤하는 동안과 방을 걷는 동안에는 띄우지 않는다 (예전 바닥 안내 줄과 같다) */
+.oc-room-host:not(.live) .heap-room #hint,
+.oc-room-host[data-mode="room"] .heap-room #hint { display: none; }
 /* 방 주인의 꾸미기 단추(#edit-open)만은 방 안에서 보인다. 스크롤하는 동안(.live 전)과 체크리스트도 감춘다. */
 .oc-room-host.live[data-mode="room"] .heap-room .hud .bottom #edit-open { visibility: visible; }
 .oc-room-host:not(.live) .heap-room .setup-check,
@@ -359,10 +362,11 @@
   background: transparent;
   color: #eee7e4; /* 받은 SVG 의 색. 바탕이 없어 어두운 방 위에 바로 놓인다 */
   cursor: pointer;
-  transition: opacity 0.15s;
+  opacity: 1; /* 늘 완전히 불투명하게. 마우스를 올리면 흐려지는 대신 흰색이 된다 */
+  transition: color 0.15s;
 }
 .oc-menu-btn:hover {
-  opacity: 0.7;
+  color: #ffffff;
 }
 .oc-menu-btn:focus-visible {
   outline: 2px solid #ffffff;

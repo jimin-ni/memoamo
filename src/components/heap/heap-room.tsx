@@ -176,7 +176,7 @@ export function HeapRoom({
   signInHere?: boolean;
   // 방 함께 있기를 켤지. /room 페이지만 true 를 넘긴다 (온보딩 방은 끈다)
   presence?: boolean;
-  // 오른쪽 아래 채팅 창(bubble/chat-dock.tsx)이 있는 화면: 휴대폰의 "버블 열기"가 버블 화면으로 가지 않고 채팅 창을 편다.
+  // 오른쪽 아래 채팅 창(bubble/chat-dock.tsx)이 있는 화면: 휴대폰을 누르면 휴대폰 화면 없이 채팅 창을 바로 편다.
   chatDock?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -418,12 +418,9 @@ export function HeapRoom({
         presence: presenceOn ? presenceHub : undefined,
         pollMs: HEAP_POLICY.pollIntervalMs,
         bubbleHref: data.bubbleHref,
-        navigate: (href: string) => {
-          if (chatDock && href === mountData.bubbleHref) {
-            root.querySelector<HTMLButtonElement>("#phone-close")?.click();
-            window.dispatchEvent(new Event(CHAT_DOCK_OPEN));
-          } else router.push(href);
-        },
+        navigate: (href: string) => router.push(href),
+        // 오른쪽 아래 채팅 창이 있는 화면: 휴대폰을 누르면 휴대폰 화면 대신 채팅 창을 바로 편다 (engine/panels.js 의 openPhone)
+        openChat: chatDock ? () => window.dispatchEvent(new Event(CHAT_DOCK_OPEN)) : undefined,
         askSignIn: signInHere ? () => root.dispatchEvent(new CustomEvent("heap:signin", { detail: "chat" })) : undefined,
         // 기념품 링크가 유튜브 게시물인지 알아보는 데 쓴다 (엔진이 썸네일 주소를 만든다)
         parseLink: parsePieceUrl,
@@ -550,7 +547,6 @@ export function HeapRoom({
             {ready && !editing && <ShareButton rootRef={rootRef} roomId={roomId} />}
             {presenceOn && ready && !editing && <PresenceControls hub={presenceHub} isOwner={canEdit} />}
           </div>
-          <p className="hint" id="hint" />
         </div>
         {/* 쪽지 트리 모드에서 쪽지가 나와 있을 때만 (tree.js). 화면 양옆에 뜬다. */}
         <button id="tree-prev" className="tree-step prev" type="button" aria-label="이전 쪽지" hidden>
@@ -602,13 +598,11 @@ export function HeapRoom({
         <span id="guide-icon" />
         <span id="guide-text" />
       </div>
+      {/* 안내 글 (engine/hud.js 의 setHint): 끌기 안내와 같은 모양으로 가운데에 한 번 띄우고, 누르거나 키를 누르면 지운다 */}
+      <p className="hint" id="hint" aria-live="polite" />
       {/* 스노우 글로브 모드(engine/globe.js)에서 글로브를 누르면 뜨는 출처 표기 창 (snow-globe/credits-sheet.tsx).
           방은 container-type 이라 fixed 가 방 안에 갇히므로 body 로 옮겨 화면 가운데에 띄운다 */}
       {mode === "globe" && credits && createPortal(<CreditsSheet onClose={closeCredits} className={CARD_FONTS} />, document.body)}
-      {/* 스노우 글로브 모드에서 눈이 내리는 3초 동안 보인다 (engine/globe.js) */}
-      <p id="globe-snow" aria-live="polite">
-        ❄ 눈이 내리는 중
-      </p>
       {/* 쪽지 쓰기 (tree-write.js): 3D 종이 위에 겹치는 글상자, 아래 조작 줄, 접은 쪽지를 끌어 걸 때의 안내 줄, 내 쪽지 지우기와 확인창 */}
       <div id="tree-sheet" hidden>
         <textarea
