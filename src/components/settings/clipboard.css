@@ -334,3 +334,13 @@
   font-size: calc(22 * var(--u));
   color: #a3261b;
 }
+/* 금색 단추: 새로 시작하는 동작 (마이페이지 public 의 CREATE MY ROOM, Figma "MYPAGE - public") */
+.cb-btn.gold {
+  background: #b68207;
+  border: calc(1 * var(--u)) solid #000;
+  border-radius: 0;
+  color: #fff;
+}
+.cb-btn.gold:hover {
+  background: #9e7106;
+}
