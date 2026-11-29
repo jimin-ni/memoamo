@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteAvatarAction, saveAvatarAction, type AvatarResult } from "@/lib/creator/actions";
 import { Avatar } from "@/components/avatar";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 
 // 크리에이터 프로필 사진 등록. 서버에서 크리에이터인지, 파일 형식과 크기를 다시 확인한다.
 export function AvatarForm({
@@ -31,6 +32,8 @@ export function AvatarForm({
     return result;
   }
   const [state, formAction, pending] = useActionState(submitAction, null);
+  const tx = useTx();
+  const localize = useLocalize();
 
   // 고른 파일 미리보기 주소는 다 쓰면 정리한다.
   useEffect(() => () => {
@@ -42,7 +45,7 @@ export function AvatarForm({
       <Avatar name={name} url={preview ?? currentUrl} size={72} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <label className="text-sm">
-          <span className="sr-only">프로필 사진 파일</span>
+          <span className="sr-only">{tx("프로필 사진 파일", "Profile photo file")}</span>
           <input
             name="avatar"
             type="file"
@@ -61,7 +64,7 @@ export function AvatarForm({
             disabled={pending || !preview || tooLarge}
             className="inline-flex h-[35px] items-center justify-center rounded-sm border border-black bg-ink px-3 text-sm font-bold uppercase text-white hover:bg-ink-soft disabled:opacity-60"
           >
-            {pending ? "올리는 중..." : "사진 저장"}
+            {pending ? tx("올리는 중...", "Uploading…") : tx("사진 저장", "Save photo")}
           </button>
           {currentUrl && (
             <button
@@ -76,19 +79,22 @@ export function AvatarForm({
               }
               className="text-sm text-ash underline"
             >
-              사진 지우기
+              {tx("사진 지우기", "Remove photo")}
             </button>
           )}
         </div>
         <p className="text-xs text-ash">
-          PNG, JPEG, WebP, GIF · {Math.round(maxBytes / 1024)}KB 이하. 다른 크리에이터와 구독자에게 보여요.
+          PNG, JPEG, WebP, GIF · {Math.round(maxBytes / 1024)}KB{" "}
+          {tx("이하. 다른 크리에이터와 구독자에게 보여요.", "max. Other creators and subscribers can see it.")}
         </p>
         {tooLarge && (
-          <p className="text-sm text-red-700">사진은 {Math.round(maxBytes / 1024)}KB까지 올릴 수 있어요.</p>
+          <p className="text-sm text-red-700">
+            {tx(`사진은 ${Math.round(maxBytes / 1024)}KB까지 올릴 수 있어요.`, `Photos can be up to ${Math.round(maxBytes / 1024)} KB.`)}
+          </p>
         )}
-        {state?.ok && <p className="text-sm text-ash">저장했어요.</p>}
-        {state && !state.ok && <p className="text-sm text-red-700">{state.error}</p>}
-        {deleteError && <p className="text-sm text-red-700">{deleteError}</p>}
+        {state?.ok && <p className="text-sm text-ash">{tx("저장했어요.", "Saved.")}</p>}
+        {state && !state.ok && <p className="text-sm text-red-700">{localize(state.error)}</p>}
+        {deleteError && <p className="text-sm text-red-700">{localize(deleteError)}</p>}
       </div>
     </form>
   );

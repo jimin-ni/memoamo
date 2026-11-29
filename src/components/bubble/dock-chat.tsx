@@ -11,6 +11,7 @@ import { RemovedText, WriteBlockedPanel } from "@/components/moderation/chat-mod
 import { Composer } from "./composer";
 import { DockAvatar } from "./dock-parts";
 import { useMessageSync, type SyncMeta } from "./use-message-sync";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 
 const READ_KEY = "memoamo.chat.read.";
 // 지난 메시지가 위에 더 있을 때 목록 위쪽 끝: 잘린 메시지가 흐려지며 사라진다
@@ -52,6 +53,7 @@ export function DockChat({
   onUnread: (count: number) => void;
   onReload: () => void;
 }) {
+  const tx = useTx();
   const { roomId, viewerId, moderator } = chat;
   const writeBlockKey = JSON.stringify(chat.writeBlock);
   // 방이 닫히거나 쓰기 차단이 바뀌면 창의 처음 값을 다시 읽는다.
@@ -121,7 +123,7 @@ export function DockChat({
         <ul className="flex flex-col">
           {messages.length === 0 && (
             <li className="py-6 text-center font-[family-name:var(--font-text)] text-[12px] text-[#9b8c85]">
-              아직 메시지가 없어요.
+              {tx("아직 메시지가 없어요.", "No messages yet.")}
             </li>
           )}
           {messages.map((message, index) => {
@@ -184,7 +186,7 @@ export function DockChat({
         />
       ) : (
         <p className="px-2.5 py-3 text-center font-[family-name:var(--font-text)] text-[12px] text-[#9b8c85]">
-          이 대화방에서는 메시지를 보낼 수 없어요.
+          {tx("이 대화방에서는 메시지를 보낼 수 없어요.", "You can’t send messages in this chat room.")}
         </p>
       )}
     </>
@@ -192,10 +194,11 @@ export function DockChat({
 }
 
 function NewMessageDivider() {
+  const tx = useTx();
   return (
     <div className="-mx-2.5 mb-[15px] flex items-center gap-[5px]" role="separator">
       <span className="h-px flex-1 bg-brand-gold" />
-      <span className="font-[family-name:var(--font-text)] text-[10px] leading-[13.5px] text-brand-gold">New Message</span>
+      <span className="font-[family-name:var(--font-text)] text-[10px] leading-[13.5px] text-brand-gold">{tx("새 메시지", "New Message")}</span>
       <span className="h-px flex-1 bg-brand-gold" />
     </div>
   );
@@ -222,6 +225,7 @@ function Message({
   moderator: boolean;
   onClick?: () => void;
 }) {
+  const tx = useTx();
   const deleted = Boolean(message.deleted_at);
   const tone = mine
     ? "bg-ink text-white"
@@ -239,11 +243,11 @@ function Message({
             mine ? "border-white/60 text-white/70" : "border-[#9b8c85] text-[#9b8c85]"
           }`}
         >
-          {message.reply.sender_name}: {message.reply.body ?? "삭제된 메시지"}
+          {message.reply.sender_name}: {message.reply.body ?? tx("삭제된 메시지", "Deleted message")}
         </span>
       )}
       {deleted ? (
-        "deleted message"
+        tx("삭제된 메시지", "deleted message")
       ) : message.removed ? (
         <RemovedText messageId={message.id} canReveal={moderator} />
       ) : (
@@ -320,13 +324,15 @@ function MessageActions({
   onDone: () => void;
 }) {
   const [pending, start] = useTransition();
+  const tx = useTx();
+  const localize = useLocalize();
   const [error, setError] = useState<string | null>(null);
   const run = (confirmText: string, action: () => Promise<{ ok: boolean; error?: string }>) => {
     if (!window.confirm(confirmText)) return;
     start(async () => {
       const r = await action();
       if (r.ok) onDone();
-      else setError(r.error ?? "처리하지 못했어요.");
+      else setError(r.error ?? tx("처리하지 못했어요.", "Something went wrong."));
     });
   };
   const btn = "px-[17px] py-[7px] font-[family-name:var(--font-text)] text-[6px] leading-[8px] font-bold";
@@ -340,7 +346,7 @@ function MessageActions({
               disabled={pending}
               className={`${btn} border-[0.5px] border-rewards-red bg-rewards-red text-white`}
               onClick={() =>
-                run("이 메시지를 신고해서 내릴까요? 작성자에게 경고 1회가 쌓여요.", () => reportMessageAction(messageId))
+                run(tx("이 메시지를 신고해서 내릴까요? 작성자에게 경고 1회가 쌓여요.", "Report and take down this message? The writer gets one warning."), () => reportMessageAction(messageId))
               }
             >
               Report
@@ -355,13 +361,13 @@ function MessageActions({
             type="button"
             disabled={pending}
             className={`${btn} border-[0.5px] border-ink bg-white text-ink`}
-            onClick={() => run("이 메시지를 지울까요?", () => deleteMessageAction(messageId))}
+            onClick={() => run(tx("이 메시지를 지울까요?", "Delete this message?"), () => deleteMessageAction(messageId))}
           >
             Delete
           </button>
         )}
       </div>
-      {error && <span className="mt-1 text-[10px] text-red-700">{error}</span>}
+      {error && <span className="mt-1 text-[10px] text-red-700">{localize(error)}</span>}
     </div>
   );
 }

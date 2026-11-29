@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { startChatAction, type StartChatResult } from "@/lib/bubble/talk-actions";
 import type { CreatorCard } from "@/lib/bubble/talk-repo";
 import { Avatar } from "@/components/avatar";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 
 // 크리에이터 프로필 카드 목록(사진과 닉네임만). 한 명을 고르면 1:1 대화, 여러 명을 고르면 그룹 대화를 연다.
 export function CreatorPicker({ creators, maxPick }: { creators: CreatorCard[]; maxPick: number }) {
   const router = useRouter();
+  const tx = useTx();
+  const localize = useLocalize();
   const [picked, setPicked] = useState<string[]>([]);
 
   // 대화가 열리면 그 자리에서 한 번만 이동한다. effect로 이동하면 목록 화면 상태가 보존되어
@@ -30,7 +33,7 @@ export function CreatorPicker({ creators, maxPick }: { creators: CreatorCard[]; 
   }
 
   if (creators.length === 0) {
-    return <p className="px-5 py-6 text-sm text-ash">찾는 크리에이터가 없어요.</p>;
+    return <p className="px-5 py-6 text-sm text-ash">{tx("찾는 크리에이터가 없어요.", "No creators found.")}</p>;
   }
 
   return (
@@ -57,7 +60,7 @@ export function CreatorPicker({ creators, maxPick }: { creators: CreatorCard[]; 
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="truncate font-medium text-ink">{creator.name}</span>
                   <span className="shrink-0 rounded-sm border border-ash px-1.5 py-0.5 text-[10px] font-bold uppercase text-ash">
-                    크리에이터
+                    {tx("크리에이터", "Creator")}
                   </span>
                 </span>
                 <span
@@ -77,27 +80,27 @@ export function CreatorPicker({ creators, maxPick }: { creators: CreatorCard[]; 
           <input
             name="title"
             maxLength={50}
-            placeholder="그룹 대화 이름 (선택)"
+            placeholder={tx("그룹 대화 이름 (선택)", "Group name (optional)")}
             className="rounded-sm border border-ash px-3 py-2 text-sm"
           />
         )}
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm text-ash">
             {picked.length === 0
-              ? "대화할 크리에이터를 골라 주세요."
+              ? tx("대화할 크리에이터를 골라 주세요.", "Choose creators to talk with.")
               : picked.length === 1
-                ? "1:1 대화"
-                : `그룹 대화 · 나 포함 ${picked.length + 1}명`}
+                ? tx("1:1 대화", "1:1 chat")
+                : tx(`그룹 대화 · 나 포함 ${picked.length + 1}명`, `Group chat · ${picked.length + 1} people including you`)}
           </span>
           <button
             type="submit"
             disabled={pending || picked.length === 0}
             className="inline-flex h-[35px] items-center justify-center rounded-sm border border-black bg-ink px-3 text-sm font-bold uppercase text-white hover:bg-ink-soft disabled:opacity-50"
           >
-            {pending ? "여는 중..." : "대화 시작"}
+            {pending ? tx("여는 중...", "Opening…") : tx("대화 시작", "Start chat")}
           </button>
         </div>
-        {state && !state.ok && <p className="text-sm text-red-700">{state.error}</p>}
+        {state && !state.ok && <p className="text-sm text-red-700">{localize(state.error)}</p>}
       </div>
     </form>
   );

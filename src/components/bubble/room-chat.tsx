@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatar";
 import { ModeratorTools, RemovedText, WriteBlockedPanel } from "@/components/moderation/chat-moderation";
 import type { WriteBlock } from "@/lib/moderation/repo";
 import { useMessageSync, type SyncMeta } from "./use-message-sync";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 
 // 버블 대화방과 크리에이터 톡이 함께 쓰는 대화 화면. 읽기 주소와 쓰기 동작만 다르다.
 type Props = {
@@ -39,6 +40,8 @@ export function RoomChat(props: Props) {
   const { pollUrl, viewerId, isOpen, memberCount, moderation } = props;
   const writeBlockKey = JSON.stringify(moderation?.writeBlock ?? null);
   const router = useRouter();
+  const tx = useTx();
+  const localize = useLocalize();
   // 방이 닫히거나 참여 인원이 바뀌면 머리글과 입력창을 서버에서 다시 그린다.
   // 쓰기 차단 상태가 바뀌어도 입력창을 다시 그린다.
   const onMeta = useCallback(
@@ -63,7 +66,7 @@ export function RoomChat(props: Props) {
       <div className="flex flex-1 flex-col-reverse overflow-y-auto px-3 py-2">
         <ul className="flex flex-col gap-1">
           {messages.length === 0 && (
-            <li className="py-6 text-center text-sm text-ash">아직 메시지가 없어요.</li>
+            <li className="py-6 text-center text-sm text-ash">{tx("아직 메시지가 없어요.", "No messages yet.")}</li>
           )}
           {messages.map((message, index) => {
             const mine = message.sender_id === viewerId;
@@ -76,7 +79,7 @@ export function RoomChat(props: Props) {
                 } ${message.deleted_at ? (mine ? "italic text-white/70" : "italic text-ash") : mine ? "text-white" : "text-ink"}`}
               >
                 {message.deleted_at ? (
-                  "삭제된 메시지입니다."
+                  tx("삭제된 메시지입니다.", "This message was deleted.")
                 ) : message.removed ? (
                   <RemovedText messageId={message.id} canReveal={Boolean(moderation?.moderator)} />
                 ) : (
@@ -155,7 +158,7 @@ export function RoomChat(props: Props) {
         />
       ) : (
         <p className="bg-white px-4 py-3 text-center text-sm text-ash">
-          {props.closedNotice}
+          {localize(props.closedNotice)}
         </p>
       )}
     </>

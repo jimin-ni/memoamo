@@ -2,6 +2,7 @@
 import { el, bindOverlay } from './dom.js';
 import { fmtDay, reelKey } from './format.js';
 import { toEngineNote } from './tree-ids.js';
+import { tr, msg } from './lang.js';
 
 export function setupLive(ctx) {
   const {
@@ -64,7 +65,7 @@ export function setupLive(ctx) {
     c.userData.place = clampPlace({ x: H.x + gauss() * 0.15, z: H.z + gauss() * 0.1, yaw: gauss() * 0.5, faceUp: true });
     settle();
     startAnim(c, 'drop'); Object.assign(c.userData.anim, { dur: 1.1, arc: 0.35 });
-    toast(`${p.by}님의 팬 작품이 더미 위에 올라왔어요`);
+    toast(tr(`${p.by}님의 팬 작품이 더미 위에 올라왔어요`, `${p.by}’s fan work landed on the pile`));
   }
 
   // 방명록: 이름과 날짜만. 줄은 DB 행 { id, name, createdAt(ISO) } 이고 최신이 먼저이며, 페이지, 폴링, 방문자 자신의 제출에서 id 로 합친다.
@@ -77,21 +78,21 @@ export function setupLive(ctx) {
   function gbTools(e) {
     const box = el('span', 'gb-tools');
     if (gbAsk?.id === e.id) {
-      box.appendChild(el('em', null, gbAsk.kind === 'report' ? '신고할까요?' : canModerate ? '쓰기를 막을까요?' : '나에게서 가릴까요?'));
-      const yes = el('button', 'gb-act', '예'); yes.type = 'button';
-      const no = el('button', 'gb-act', '아니요'); no.type = 'button';
+      box.appendChild(el('em', null, gbAsk.kind === 'report' ? tr('신고할까요?', 'Report?') : canModerate ? tr('쓰기를 막을까요?', 'Block from writing?') : tr('나에게서 가릴까요?', 'Hide from me?')));
+      const yes = el('button', 'gb-act', tr('예', 'Yes')); yes.type = 'button';
+      const no = el('button', 'gb-act', tr('아니요', 'No')); no.type = 'button';
       yes.onclick = () => gbConfirm(e.id, gbAsk.kind);
       no.onclick = () => { gbAsk = null; renderGuestbook(); };
       box.append(yes, no);
       return box;
     }
     if (canModerate && e.screen !== 'removed' && opts.reportPost) {
-      const b = el('button', 'gb-act', '신고'); b.type = 'button';
+      const b = el('button', 'gb-act', tr('신고', 'Report')); b.type = 'button';
       b.onclick = () => { gbAsk = { id: e.id, kind: 'report' }; renderGuestbook(); };
       box.appendChild(b);
     }
     if (canModerate ? opts.blockAuthor : opts.hidePerson) {
-      const b = el('button', 'gb-act', '차단'); b.type = 'button';
+      const b = el('button', 'gb-act', tr('차단', 'Block')); b.type = 'button';
       b.onclick = () => { gbAsk = { id: e.id, kind: 'block' }; renderGuestbook(); };
       box.appendChild(b);
     }
@@ -104,21 +105,21 @@ export function setupLive(ctx) {
     try {
       res = kind === 'report' ? await opts.reportPost('guestbook', id)
         : canModerate ? await opts.blockAuthor('guestbook', id) : await opts.hidePerson('guestbook', id);
-    } catch { res = { ok: false, error: '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }; }
+    } catch { res = { ok: false, error: tr('처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Something went wrong. Please try again in a moment.') }; }
     gbGuardBusy = false;
     if (ctx.disposed) return;
-    if (!res?.ok) { $('gb-msg').textContent = res?.error ?? '처리하지 못했어요.'; renderGuestbook(); return; }
+    if (!res?.ok) { $('gb-msg').textContent = res?.error ? msg(res.error) : tr('처리하지 못했어요.', 'Something went wrong.'); renderGuestbook(); return; }
     if (kind === 'report') {
       const r = gbRows.get(id);
       if (r) gbRows.set(id, { ...r, name: opts.removedText ?? '', screen: 'removed' });
-      $('gb-msg').textContent = '신고했어요. 이름을 내렸어요';
+      $('gb-msg').textContent = tr('신고했어요. 이름을 내렸어요', 'Reported. The entry was taken down');
     } else if (canModerate) {
-      $('gb-msg').textContent = '차단했어요';
+      $('gb-msg').textContent = tr('차단했어요', 'Blocked');
     } else {
       hideGuestbookRows(res.hiddenGuestbookIds ?? []);
       ctx.mergeTreeNotes?.([], res.hiddenNoteIds ?? []);
       opts.refreshBlocked?.();
-      $('gb-msg').textContent = '차단했어요. 이제 보이지 않아요';
+      $('gb-msg').textContent = tr('차단했어요. 이제 보이지 않아요', 'Blocked. You won’t see them anymore');
     }
     renderGuestbook();
   }
@@ -134,13 +135,13 @@ export function setupLive(ctx) {
     if (ctx.creatorDay) { // 다녀감: the creator's own row comes first
       const row = el('div', 'gb-row owner');
       row.appendChild(el('span', null, creator.name));
-      row.appendChild(el('small', null, `주인 · ${ctx.creatorDay}`));
+      row.appendChild(el('small', null, `${tr('주인', 'Owner')} · ${ctx.creatorDay}`));
       list.appendChild(row);
     }
     for (const e of gbSorted()) {
       const row = el('div', e.screen ? `gb-row ${e.screen === 'removed' ? 'removed' : 'mine-only'}` : 'gb-row');
-      row.appendChild(el('span', null, e.name));
-      row.appendChild(el('small', null, e.screen === 'blocked' || e.screen === 'held' ? `나에게만 보여요 · ${fmtDay(e.createdAt)}` : fmtDay(e.createdAt)));
+      row.appendChild(el('span', null, e.screen === 'removed' ? msg(e.name) : e.name)); // 내려간 줄은 이름 대신 삭제 안내(서버 원문)
+      row.appendChild(el('small', null, e.screen === 'blocked' || e.screen === 'held' ? `${tr('나에게만 보여요', 'Only visible to you')} · ${fmtDay(e.createdAt)}` : fmtDay(e.createdAt)));
       if (opts.signedIn && !e.mine && !e.screen?.match(/^(blocked|held)$/)) row.appendChild(gbTools(e));
       list.appendChild(row);
     }
@@ -153,7 +154,7 @@ export function setupLive(ctx) {
   const gbNew = () => (opts.isOwner ? [...gbRows.values()].filter(e => e.createdAt > gbSeen).length : 0);
   function paintGbChips() {
     const n = ctx.mode === 'edit' ? 0 : gbNew();
-    for (const c of ctx.build?.gbChips ?? []) c.paint(n > 0 ? `새 방명록 ${n}` : '');
+    for (const c of ctx.build?.gbChips ?? []) c.paint(n > 0 ? tr(`새 방명록 ${n}`, `New guestbook ${n}`) : '');
   }
   // 열린 방명록에 보이는 이름은 모두 본 것이다. 기준은 가장 최근 이름의 시각 (기기 시계와 상관없게)
   function markGbSeen() {
@@ -190,14 +191,14 @@ export function setupLive(ctx) {
         gbRows.set(res.entry.id, gbRow(hiddenEntry ? { ...res.entry, screen: 'blocked' } : res.entry));
         $('gb-name').value = '';
         renderGuestbook();
-        if (hiddenEntry) $('gb-msg').textContent = res.notice.text;
-        else toast(`${res.entry.name}님, 다녀가셨어요`);
-      } else $('gb-msg').textContent = res.message;
+        if (hiddenEntry) $('gb-msg').textContent = msg(res.notice.text);
+        else toast(tr(`${res.entry.name}님, 다녀가셨어요`, `Thanks for visiting, ${res.entry.name}`));
+      } else $('gb-msg').textContent = msg(res.message);
     } catch {
-      if (!ctx.disposed) $('gb-msg').textContent = '지금은 남기지 못했어요. 잠시 뒤에 다시 시도해 주세요.';
+      if (!ctx.disposed) $('gb-msg').textContent = tr('지금은 남기지 못했어요. 잠시 뒤에 다시 시도해 주세요.', 'Couldn’t sign right now. Please try again in a moment.');
     } finally { gbBusy = false; if (!ctx.disposed) $('gb-submit').disabled = false; }
   });
-  bindOverlay(ctx, 'guestbook', 'gb-close', { backdrop: true }); // 창 바깥을 누르면 닫힌다 (PC 와 같다)
+  bindOverlay(ctx, 'guestbook', null, { backdrop: true }); // 닫기 단추 없이 창 바깥을 누르면 닫힌다 (PC 와 같다)
 
   // polling: what others changed (guestbook rows, visit counts, 다녀감, landed pieces) every opts.pollMs while the tab is visible.
   // 첫 기준점은 스냅샷의 serverTime 이고, 답마다 다음 기준점이 온다. 겹치는 줄은 id 로 합친다.
@@ -226,7 +227,7 @@ export function setupLive(ctx) {
       // 작품: 새로 올라온 것은 더미로 떨어진다. 더미에 있는 카드는 그 작품이 내려져도 남는다 (팬 작품 화면이 생기기 전까지)
       for (const p of d.pieces || []) {
         if (p.status !== 'landed' || fanReels.some(f => f.id === p.id)) continue;
-        const fan = fanReelOf({ id: p.id, by: p.submitterName ?? '알 수 없음', date: fmtDay(p.landedAt ?? p.createdAt), caption: p.title || p.note || '팬 작품' }, fanReels.length);
+        const fan = fanReelOf({ id: p.id, by: p.submitterName ?? tr('알 수 없음', 'Unknown'), date: fmtDay(p.landedAt ?? p.createdAt), caption: p.title || p.note || tr('팬 작품', 'Fan work') }, fanReels.length);
         fanReels.push(fan);
         landPiece(fan);
       }

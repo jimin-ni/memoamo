@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { HeapRoomCard } from "@/lib/heap/repo";
+import { T } from "@/components/t";
 
 // 방 카드 위쪽 색. 방 주소로 하나를 고른다 (시참 목록의 섬네일 대역처럼 이미지 없이 색으로 구분한다).
 const GRADIENTS: readonly [string, string][] = [
@@ -17,13 +18,14 @@ function gradientFor(slug: string): string {
 }
 
 // 방이 바뀌었을 때 카드 모서리에 찍는 점. 상위의 group/dots가 data-dots="off"이면 숨는다 (followed-rooms.tsx).
+// 서버 컴포넌트라 읽어 주는 이름은 숨긴 글(<T>)로 둔다
 function UpdateDot() {
   return (
-    <span
-      role="img"
-      aria-label="새 소식"
-      className="absolute top-1.5 right-1.5 h-3 w-3 rounded-full bg-ink ring-2 ring-white group-data-[dots=off]/dots:hidden"
-    />
+    <span className="absolute top-1.5 right-1.5 h-3 w-3 rounded-full bg-ink ring-2 ring-white group-data-[dots=off]/dots:hidden">
+      <span className="sr-only">
+        <T ko="새 소식" en="Updated" />
+      </span>
+    </span>
   );
 }
 

@@ -2,6 +2,7 @@
 import { thumbUrl } from './util.js';
 import { el, link, shortUrl, bindOverlay } from './dom.js';
 import { srcUrl, ksDay, seoulDay } from './format.js';
+import { tr } from './lang.js';
 
 export function setupPanels(ctx) {
   const { opts, creator, $, keepsakeLook, newestReel, toast, openMusic, ROOMS, roomId } = ctx;
@@ -14,10 +15,10 @@ export function setupPanels(ctx) {
     if (L.email) {
       b.appendChild(el('small', null, L.title));
       const em = el('span', 'email', L.email); b.appendChild(em);
-      const cp = el('button', 'copy', '주소 복사'); cp.type = 'button';
+      const cp = el('button', 'copy', tr('주소 복사', 'Copy address')); cp.type = 'button';
       cp.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(L.email); cp.textContent = '복사했어요'; }
-        catch { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(em); s.removeAllRanges(); s.addRange(rg); cp.textContent = '주소를 선택했어요'; }
+        try { await navigator.clipboard.writeText(L.email); cp.textContent = tr('복사했어요', 'Copied'); }
+        catch { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(em); s.removeAllRanges(); s.addRange(rg); cp.textContent = tr('주소를 선택했어요', 'Address selected'); }
       });
       b.appendChild(cp);
     } else if (safeHref(L.url)) {
@@ -30,7 +31,7 @@ export function setupPanels(ctx) {
   function legacyLinks(into) {
     if (creator.linksNote) into.appendChild(el('span', 'chip', creator.linksNote));
     for (const L of creator.links) into.appendChild(linkBubble(L));
-    if (creator.linktree) { const lt = el('div', 'bubble'); lt.appendChild(link(`${creator.linktree.replace(/^https:\/\//, '')} 전체 보기 ↗`, creator.linktree)); into.appendChild(lt); }
+    if (creator.linktree) { const lt = el('div', 'bubble'); lt.appendChild(link(`${creator.linktree.replace(/^https:\/\//, '')} ${tr('전체 보기', 'View all')} ↗`, creator.linktree)); into.appendChild(lt); }
   }
   const hasPc = () => ctx.build.items.some(it => it.fn?.kind === 'pc');
   ctx.phonePic = null; // { card, im }: 휴대폰이 그림을 보여 주는 카드. 나중에 더 선명한 단계가 오면 휴대폰에도 닿게 한다
@@ -44,8 +45,8 @@ export function setupPanels(ctx) {
     if (opts.openChat) { if (!opts.signedIn && opts.askSignIn) opts.askSignIn(); else opts.openChat(); return; }
     const feedEl = $('phone-feed'); feedEl.replaceChildren();
     const bb = el('div', 'bubble');
-    bb.appendChild(el('small', null, '크리에이터와 1:1 대화'));
-    const open = el('a', null, '버블 열기 →'); open.href = opts.bubbleHref;
+    bb.appendChild(el('small', null, tr('크리에이터와 1:1 대화', '1:1 chat with the creator')));
+    const open = el('a', null, tr('버블 열기 →', 'Open Bubble →')); open.href = opts.bubbleHref;
     open.addEventListener('click', e => {
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
@@ -58,11 +59,11 @@ export function setupPanels(ctx) {
     ctx.phonePic = null;
     if (cur) {
       const b = el('div', 'bubble');
-      b.appendChild(el('small', null, cur.kind === 'fan' ? `지금 보고 있는 팬 작품 · ${cur.by}` : '지금 보고 있는 사진'));
+      b.appendChild(el('small', null, cur.kind === 'fan' ? `${tr('지금 보고 있는 팬 작품', 'Fan work you’re viewing')} · ${cur.by}` : tr('지금 보고 있는 사진', 'Photo you’re viewing')));
       const im = el('img'); im.crossOrigin = 'anonymous'; im.alt = ''; b.appendChild(im);
       ctx.phonePic = { card: curCard, im }; showPhonePic();
       b.appendChild(el('span', null, cur.title));
-      if (cur.kind !== 'fan') b.appendChild(link('원본 보기 ↗', srcUrl(cur)));
+      if (cur.kind !== 'fan') b.appendChild(link(tr('원본 보기 ↗', 'View original ↗'), srcUrl(cur)));
       feedEl.appendChild(b);
     }
     if (!hasPc()) legacyLinks(feedEl);
@@ -73,10 +74,10 @@ export function setupPanels(ctx) {
   // PC (fn.kind "pc" 가 달린 책상, 모니터, 노트북): 크리에이터의 링크. fn.links 가 주인의 목록이고, 없으면 creator.json 링크가 대신한다.
   // 마이페이지(settings/clipboard.css)와 같은 양식: 칸 제목과 굵은 밑줄, 그 아래 한 줄씩 이름(대문자) / 주소 / 흰 단추
   function pcCopyBtn(L, em) {
-    const cp = el('button', 'pc-btn', '주소 복사'); cp.type = 'button';
+    const cp = el('button', 'pc-btn', tr('주소 복사', 'Copy address')); cp.type = 'button';
     cp.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(L.email); cp.textContent = '복사했어요'; }
-      catch { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(em); s.removeAllRanges(); s.addRange(rg); cp.textContent = '선택했어요'; }
+      try { await navigator.clipboard.writeText(L.email); cp.textContent = tr('복사했어요', 'Copied'); }
+      catch { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(em); s.removeAllRanges(); s.addRange(rg); cp.textContent = tr('선택했어요', 'Selected'); }
     });
     return cp;
   }
@@ -88,7 +89,7 @@ export function setupPanels(ctx) {
       row.appendChild(pcCopyBtn(L, em));
     } else if (safeHref(L.url)) {
       row.appendChild(el('span', 'pc-value', shortUrl(L.url)));
-      const a = link('열기 ↗', L.url); a.className = 'pc-btn'; row.appendChild(a);
+      const a = link(tr('열기 ↗', 'Open ↗'), L.url); a.className = 'pc-btn'; row.appendChild(a);
     }
     return row;
   }
@@ -101,12 +102,12 @@ export function setupPanels(ctx) {
       const sec = el('section', 'pc-section');
       sec.appendChild(el('h2', 'pc-head', 'LINKS'));
       for (const L of links) sec.appendChild(pcRow(L));
-      if (legacy && creator.linktree) sec.appendChild(pcRow({ title: '전체 목록', url: creator.linktree }));
+      if (legacy && creator.linktree) sec.appendChild(pcRow({ title: tr('전체 목록', 'All links'), url: creator.linktree }));
       list.appendChild(sec);
-    } else list.appendChild(el('p', 'pc-empty', '아직 링크가 없어요.'));
+    } else list.appendChild(el('p', 'pc-empty', tr('아직 링크가 없어요.', 'No links yet.')));
     $('pc').hidden = false;
   }
-  bindOverlay(ctx, 'pc', 'pc-close', { backdrop: true });
+  bindOverlay(ctx, 'pc', null, { backdrop: true }); // 닫기 단추 없이 창 바깥을 누르면 닫힌다
   // 링크를 연 것으로 센다: 창 안의 바깥 링크를 누르거나 가운데 단추로 열 때
   const countLinkClicks = e => { const a = e.target.closest?.('a[href]'); if (a && opts.isWebLink(a.href)) ctx.countOpen?.('link', a.getAttribute('href')); };
   for (const id of ['pc-list', 'ks-body']) { const box = $(id); ctx.on(box, 'click', countLinkClicks); ctx.on(box, 'auxclick', e => { if (e.button === 1) countLinkClicks(e); }); }
@@ -129,7 +130,7 @@ export function setupPanels(ctx) {
     if (fn.caption) body.appendChild(el('p', 'ks-caption', fn.caption));
     if (fn.link && opts.isWebLink(fn.link)) {
       if (!look.id && look.host) body.appendChild(el('div', 'ks-meta', look.host));
-      const a = link('원본 보기', fn.link); a.className = 'btn'; body.appendChild(a);
+      const a = link(tr('원본 보기', 'View original'), fn.link); a.className = 'btn'; body.appendChild(a);
     }
     $('keepsake').hidden = false;
   }
@@ -143,10 +144,10 @@ export function setupPanels(ctx) {
       const n = Math.round((asDay(e.date) - asDay(today)) / 864e5), row = el('div', 'cal-row');
       row.appendChild(el('b', null, ksDay(e.date)));
       row.appendChild(el('span', null, e.label));
-      row.appendChild(el('small', null, n === 0 ? '오늘' : n === 1 ? '내일' : `${n}일 뒤`));
+      row.appendChild(el('small', null, n === 0 ? tr('오늘', 'Today') : n === 1 ? tr('내일', 'Tomorrow') : tr(`${n}일 뒤`, `In ${n} days`)));
       body.appendChild(row);
     }
-    if (!up.length) body.appendChild(el('p', 'note', '예정된 날짜가 없어요.'));
+    if (!up.length) body.appendChild(el('p', 'note', tr('예정된 날짜가 없어요.', 'No upcoming dates.')));
     $('calendar').hidden = false;
   }
   bindOverlay(ctx, 'calendar', 'cal-close', { backdrop: true });
@@ -155,7 +156,7 @@ export function setupPanels(ctx) {
   function watchLatest() {
     if (ctx.mode !== 'room') return;
     const reel = newestReel();
-    if (!reel) { toast('아직 올라온 영상이 없어요'); return; }
+    if (!reel) { toast(tr('아직 올라온 영상이 없어요', 'No videos yet')); return; }
     ctx.openPlayer(reel);
   }
   const openSlot = slot => {
@@ -176,10 +177,10 @@ export function setupPanels(ctx) {
       const b = el('button'); b.type = 'button'; b.disabled = r.id === roomId;
       const left = el('span'); left.appendChild(el('b', null, r.name));
       if (r.changed === true && r.id !== roomId) { // 방문자가 마지막으로 다녀간 뒤 바뀐 방 (heap/repo.ts listChangedRoomSlugs). 로그인한 사람에게만 페이지가 보낸다
-        const dot = el('span', 'dot'); dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', '다녀간 뒤 바뀐 방'); left.appendChild(dot); anyChanged = true;
+        const dot = el('span', 'dot'); dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', tr('다녀간 뒤 바뀐 방', 'Changed since your last visit')); left.appendChild(dot); anyChanged = true;
       }
       left.appendChild(el('br')); left.appendChild(el('small', null, r.blurb || ''));
-      b.appendChild(left); b.appendChild(el('small', null, r.id === roomId ? '지금 있는 방' : '들어가기 →'));
+      b.appendChild(left); b.appendChild(el('small', null, r.id === roomId ? tr('지금 있는 방', 'You are here') : tr('들어가기 →', 'Enter →')));
       b.addEventListener('click', () => jump(r.id));
       list.appendChild(b);
     }

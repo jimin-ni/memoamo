@@ -9,6 +9,7 @@ import type { DockData } from "@/lib/bubble/dock";
 import { joinRoomAction } from "@/lib/bubble/actions";
 import { DockChat } from "./dock-chat";
 import { Badge, CHAT_DOCK_OPEN, DockAvatar } from "./dock-parts";
+import { useTx } from "@/lib/i18n/use-localize";
 
 export { CHAT_DOCK_OPEN } from "./dock-parts";
 
@@ -18,6 +19,7 @@ const BANNER_PX = 29;
 const ZOOM = 1.25;
 
 export function ChatDock({ room, signedIn, onAskSignIn }: { room: string; signedIn: boolean; onAskSignIn: () => void }) {
+  const tx = useTx();
   const [data, setData] = useState<DockData | null>(null);
   const [expanded, setExpanded] = useState(false);
   // 접힌 배너에 띄우는 안 읽은 수 (DockChat 이 계산해서 알려 준다)
@@ -94,7 +96,7 @@ export function ChatDock({ room, signedIn, onAskSignIn }: { room: string; signed
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        aria-label={expanded ? "채팅 접기" : "채팅 펼치기"}
+        aria-label={expanded ? tx("채팅 접기", "Collapse chat") : tx("채팅 펼치기", "Expand chat")}
         className="relative flex h-[29px] shrink-0 items-center rounded-t-[6px] bg-ink px-[11.5px] text-left font-[family-name:var(--font-display)] text-[13px] leading-[19.5px] font-bold text-white"
       >
         {expanded ? data.ownerName : data.label}
@@ -141,6 +143,7 @@ function StatusCard({
   showBadge: boolean;
   onClick?: () => void;
 }) {
+  const tx = useTx();
   const body = (
     <>
       <span className="relative">
@@ -149,7 +152,7 @@ function StatusCard({
         {open && showBadge && <Badge count={1} className="absolute top-[72.5px] left-[68px]" />}
       </span>
       <span className="mt-[8.5px] font-[family-name:var(--font-display)] text-[24px] leading-[36px] font-normal text-ink">
-        {open ? "Chat Open" : "Chat Close"}
+        {open ? tx("채팅 열림", "Chat Open") : tx("채팅 닫힘", "Chat Close")}
       </span>
     </>
   );

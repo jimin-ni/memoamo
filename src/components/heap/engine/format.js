@@ -1,4 +1,5 @@
 // 날짜, 원본 주소, 조회수 같은 값을 글자로 바꾸는 순수 함수.
+import { tr } from './lang.js';
 
 // 한국 시간 날짜: seoulDay.format(date) 는 "2026-11-12", fmtDay(iso) 는 "2026.11.12" (읽을 수 없으면 '')
 export const seoulDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -11,7 +12,7 @@ export const ksDay = d => (typeof d === 'string' ? d.replace(/-/g, '.') : '');
 export const ytUrl = r => r.wide ? `https://www.youtube.com/watch?v=${r.id}` : `https://www.youtube.com/shorts/${r.id}`;
 
 // 화면에 쓰는 플랫폼 이름. src/lib/heap/messages.ts 의 HEAP_PLATFORM_NAME 과 같아야 한다.
-export const PLATFORM_NAME = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', x: 'X', chzzk: '치지직', twitch: 'Twitch', soop: 'SOOP' };
+export const PLATFORM_NAME = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', x: 'X', get chzzk() { return tr('치지직', 'CHZZK'); }, twitch: 'Twitch', soop: 'SOOP' };
 // 카드의 플랫폼. 플랫폼을 적지 않은 줄(팬 작품, 옛 데이터)은 유튜브로 본다.
 export const platformOf = r => (r && PLATFORM_NAME[r.platform] ? r.platform : 'youtube');
 // 카드가 가리키는 공식 원본 주소. 서버가 준 정규 주소를 쓰고, 없으면 유튜브 주소로 만든다.

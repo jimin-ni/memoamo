@@ -7,6 +7,7 @@
 import { useState, useTransition } from "react";
 import { Fold } from "@/components/settings/clipboard";
 import { unblockAction } from "@/lib/heap/moderation-actions";
+import { useLocalize } from "@/lib/i18n/use-localize";
 import { useLanguage, type Language } from "@/lib/settings/prefs";
 
 export type MyBlock = {
@@ -50,6 +51,7 @@ export function BlockList({ blocks }: { blocks: MyBlock[] }) {
   const [pending, start] = useTransition();
   const language = useLanguage();
   const t = TEXT[language];
+  const localize = useLocalize();
 
   const unblock = (b: MyBlock) =>
     start(async () => {
@@ -74,7 +76,7 @@ export function BlockList({ blocks }: { blocks: MyBlock[] }) {
                 <div key={`${b.kind}:${b.id}`} className="cb-item">
                   <p className="cb-date">{formatDate(b.createdAt, language)}</p>
                   <div className="cb-item-row">
-                    <p className="cb-value">{b.label}</p>
+                    <p className="cb-value">{localize(b.label)}</p>
                     <p className="cb-value" title={b.excerpt}>
                       {b.excerpt || "—"}
                     </p>
@@ -90,7 +92,7 @@ export function BlockList({ blocks }: { blocks: MyBlock[] }) {
       })}
       {error && (
         <p className="cb-error" role="status">
-          {error}
+          {localize(error)}
         </p>
       )}
     </>

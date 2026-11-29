@@ -1,5 +1,6 @@
 // 방의 껍데기: 벽, 창, 햇빛, 먼지, 문.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone } from './palette.js';
 import { DEBUG_ON, SHADOW_TEST } from './debug-flags.js';
@@ -168,7 +169,7 @@ export function setupShell(ctx) {
     const st = canvasTexture(sign);
     // 문패: 종이 색 바탕에 잉크 색 글씨. 팔레트가 바뀌면 recolour.js 가 다시 그린다
     const paintSign = () => {
-      const sgc = sign.getContext('2d'); sgc.fillStyle = C.paper; sgc.fillRect(0, 0, 256, 96); sgc.fillStyle = C.ink; sgc.font = '44px "Nanum Pen Script", cursive'; sgc.textAlign = 'center'; sgc.textBaseline = 'middle'; sgc.fillText('다른 방', 128, 50);
+      const sgc = sign.getContext('2d'); sgc.fillStyle = C.paper; sgc.fillRect(0, 0, 256, 96); sgc.fillStyle = C.ink; sgc.font = '44px "Nanum Pen Script", cursive'; sgc.textAlign = 'center'; sgc.textBaseline = 'middle'; sgc.fillText(tr('다른 방', 'Other rooms'), 128, 50);
       st.needsUpdate = true;
     };
     paintSign();

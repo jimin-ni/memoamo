@@ -16,7 +16,8 @@
 import * as THREE from 'three';
 import { fitReply, replySizeRange, replyTextBox, loadNoteFonts, setReplyRise, REPLY_DIM, REPLY_FONT, SHEET } from './tree-note.js';
 import { REPLY_FONT_VALUES } from './tree-ids.js';
-import { clampBody, countBody, FONT_LABEL } from './tree-write.js';
+import { clampBody, countBody, fontLabel, fontSample } from './tree-write.js';
+import { tr } from './lang.js';
 
 const PLACEHOLDER = '​'; // 답장 종이를 펴 두기 위한 빈 글 (글상자가 그 위에 있다)
 const SAMPLE = '가나다라마바사아자차';
@@ -61,7 +62,7 @@ export function setupTreeOwner(ctx, T, W) {
   function setSt(next) { st = next; ui(); }
   function paintCount() {
     const { chars } = countBody(ta.value);
-    countEl.textContent = `${chars}/${maxChars}자`;
+    countEl.textContent = tr(`${chars}/${maxChars}자`, `${chars}/${maxChars} chars`);
     countEl.classList.toggle('full', chars >= maxChars);
   }
 
@@ -71,11 +72,11 @@ export function setupTreeOwner(ctx, T, W) {
     if (fontsEl.childElementCount) return;
     for (const key of Object.keys(REPLY_FONT_VALUES)) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.key = key;
-      const label = FONT_LABEL[key] ?? key;
+      const label = fontLabel(key);
       b.style.fontFamily = `"${REPLY_FONT_VALUES[key]}", system-ui, sans-serif`; b.textContent = label; b.title = label;
       fontsEl.append(b);
     }
-    loadNoteFonts(Object.keys(REPLY_FONT_VALUES).map(k => ({ font: REPLY_FONT_VALUES[k], text: FONT_LABEL[k] ?? k })));
+    loadNoteFonts(Object.keys(REPLY_FONT_VALUES).map(k => ({ font: REPLY_FONT_VALUES[k], text: fontSample(k) })));
   }
   function syncChips() { for (const b of fontsEl.children) b.setAttribute('aria-pressed', String(b.dataset.key === cur?.font)); }
   // 글자 크기의 범위는 [하한, 지금 글이 종이에 드는 가장 큰 크기]다. 고른 값(cur.size)은 늘 그 안으로 맞춘다. null 이면 자동 맞춤(가장 큰 크기).
@@ -138,7 +139,7 @@ export function setupTreeOwner(ctx, T, W) {
   function startReply() {
     const o = T.opened();
     if (!isOwner || st !== 'idle' || !settled(o) || W.active() || W.confirming() || hideBusy) return;
-    if (T.sealedNow()) { toast('공개일 이후에 답장할 수 있어요'); return; }
+    if (T.sealedNow()) { toast(tr('공개일 이후에 답장할 수 있어요', 'You can reply after the reveal date')); return; }
     const orig = T.noteById(o.id);
     if (!orig) return;
     cur = { id: o.id, orig, font: fontIdOf(orig.replyFont), size: Number.isFinite(orig.replySize) ? orig.replySize : null };
@@ -178,12 +179,12 @@ export function setupTreeOwner(ctx, T, W) {
     const changed = ta.value.trim() !== (cur.orig.reply ?? '').trim();
     if (!changed) { leave(true); return; }
     ta.blur();
-    W.ask('쓰던 답장을 버릴까요?', '버리기', '계속 쓰기', () => leave(true), () => { if (st === 'writing') ta.focus({ preventScroll: true }); });
+    W.ask(tr('쓰던 답장을 버릴까요?', 'Discard this reply?'), tr('버리기', 'Discard'), tr('계속 쓰기', 'Keep writing'), () => leave(true), () => { if (st === 'writing') ta.focus({ preventScroll: true }); });
   }
   async function save() {
     if (st !== 'writing') return;
     const body = ta.value.trim();
-    if (!body) { toast('답장을 써 주세요'); ta.focus(); return; }
+    if (!body) { toast(tr('답장을 써 주세요', 'Please write a reply')); ta.focus(); return; }
     const id = cur.id;
     // 고른 크기가 없으면 null(자동). 있으면 글에 맞게 줄어든 값을 보낸다 (서버도 범위로 맞춘다).
     let fontSize = null;
@@ -195,7 +196,7 @@ export function setupTreeOwner(ctx, T, W) {
     setSt('sending'); ta.blur();
     let res;
     try { res = await opts.replyNote(id, { body, font: cur.font, fontSize }); }
-    catch { res = { ok: false, message: '답장을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.' }; }
+    catch { res = { ok: false, message: tr('답장을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t send the reply. Please try again in a moment.') }; }
     if (ctx.disposed) return;
     if (res?.ok && res.note) {
       ctx.mergeTreeNotes([res.note], []);
@@ -203,10 +204,10 @@ export function setupTreeOwner(ctx, T, W) {
       setSt('idle');
       // 답장이 든 모습으로 끝까지 펼쳐 다시 짓고 접는다: 답장 종이가 접혀 쪽지 안으로 들어가고 쪽지가 접힌다
       if (c && T.opened()?.id === id) { T.reviseOpened(res.note, res.note, true); T.dismissNote(); }
-      toast('답장을 달았어요');
+      toast(tr('답장을 달았어요', 'Reply sent'));
       return;
     }
-    toast(res?.message ?? '답장을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    toast(res?.message ?? tr('답장을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t send the reply. Please try again in a moment.'));
     if (st === 'sending') { setSt('writing'); ta.focus({ preventScroll: true }); }
   }
 
@@ -216,10 +217,10 @@ export function setupTreeOwner(ctx, T, W) {
     hideBusy = true;
     let res;
     try { res = await opts.setHidden(id, hide); }
-    catch { res = { ok: false, message: '지금은 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.' }; }
+    catch { res = { ok: false, message: tr('지금은 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t change it right now. Please try again in a moment.') }; }
     hideBusy = false;
     if (ctx.disposed) return;
-    if (!res?.ok) { toast(res?.message ?? '지금은 바꾸지 못했어요.'); return; }
+    if (!res?.ok) { toast(res?.message ?? tr('지금은 바꾸지 못했어요.', 'Couldn’t change it right now.')); return; }
     const was = T.noteById(id);
     if (was) {
       const next = { ...was, hidden: hide };
@@ -227,7 +228,7 @@ export function setupTreeOwner(ctx, T, W) {
       // 열려 있으면 같은 자리에서 숨김 딱지를 달거나 뗀다
       if (T.opened()?.id === id && st === 'idle') T.reviseOpened(next, next);
     }
-    toast(hide ? '쪽지를 숨겼어요' : '쪽지를 다시 보이게 했어요');
+    toast(hide ? tr('쪽지를 숨겼어요', 'Letter hidden') : tr('쪽지를 다시 보이게 했어요', 'Letter shown again'));
   }
   on(hideBtn, 'click', () => {
     if (isOff(hideBtn)) return;
@@ -235,15 +236,15 @@ export function setupTreeOwner(ctx, T, W) {
     if (!isOwner || !o || st !== 'idle') return;
     if (o.data.hidden) { doHide(o.id, false); return; }
     const id = o.id;
-    W.ask('이 쪽지를 숨길까요? 다른 사람에게는 보이지 않아요.', '숨기기', '취소', () => doHide(id, true));
+    W.ask(tr('이 쪽지를 숨길까요? 다른 사람에게는 보이지 않아요.', 'Hide this letter? Others won’t see it.'), tr('숨기기', 'Hide'), tr('취소', 'Cancel'), () => doHide(id, true));
   });
   async function guard(run, okText) {
     guardBusy = true;
     let res;
-    try { res = await run(); } catch { res = { ok: false, error: '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }; }
+    try { res = await run(); } catch { res = { ok: false, error: tr('처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Something went wrong. Please try again in a moment.') }; }
     guardBusy = false;
     if (ctx.disposed) return null;
-    toast(res?.ok ? okText : res?.error ?? '처리하지 못했어요.');
+    toast(res?.ok ? okText : res?.error ?? tr('처리하지 못했어요.', 'Something went wrong.'));
     return res?.ok ? res : null;
   }
   // 내린 쪽지는 자리를 지키고 삭제 문구로 바뀐다 (서버와 같은 모양. 다음 폴링이 같은 값을 다시 준다)
@@ -252,8 +253,8 @@ export function setupTreeOwner(ctx, T, W) {
     const o = T.opened();
     if (isOff(reportBtn) || !o || !opts.reportPost) return;
     const id = o.id;
-    W.ask('이 쪽지를 신고할까요? 쪽지가 내려가고 쓴 사람에게 경고가 1회 쌓여요.', '신고', '취소', async () => {
-      if (!(await guard(() => opts.reportPost('note', id), '신고했어요. 쪽지를 내렸어요'))) return;
+    W.ask(tr('이 쪽지를 신고할까요? 쪽지가 내려가고 쓴 사람에게 경고가 1회 쌓여요.', 'Report this letter? It will be taken down and the writer gets one warning.'), tr('신고', 'Report'), tr('취소', 'Cancel'), async () => {
+      if (!(await guard(() => opts.reportPost('note', id), tr('신고했어요. 쪽지를 내렸어요', 'Reported. The letter was taken down')))) return;
       const d = T.noteById(id);
       if (d) { const next = asRemoved(d); ctx.mergeTreeNotes([next], []); if (T.opened()?.id === id && st === 'idle') T.reviseOpened(next, next); }
     });
@@ -263,13 +264,13 @@ export function setupTreeOwner(ctx, T, W) {
     if (isOff(blockBtn) || !o) return;
     const id = o.id;
     if (canModerate) {
-      W.ask('이 사람이 글을 쓸 수 없게 차단할까요? 이 사람이 쓴 글도 모두 내려가요.', '차단', '취소', async () => {
-        await guard(() => opts.blockAuthor('note', id), '차단했어요');
+      W.ask(tr('이 사람이 글을 쓸 수 없게 차단할까요? 이 사람이 쓴 글도 모두 내려가요.', 'Block this person from writing? Everything they wrote will be taken down too.'), tr('차단', 'Block'), tr('취소', 'Cancel'), async () => {
+        await guard(() => opts.blockAuthor('note', id), tr('차단했어요', 'Blocked'));
       });
       return;
     }
-    W.ask('이 사람의 쪽지와 방명록, 방 안 모습을 나에게서 가릴까요? 마이페이지에서 다시 풀 수 있어요.', '차단', '취소', async () => {
-      const res = await guard(() => opts.hidePerson('note', id), '차단했어요. 이제 보이지 않아요');
+    W.ask(tr('이 사람의 쪽지와 방명록, 방 안 모습을 나에게서 가릴까요? 마이페이지에서 다시 풀 수 있어요.', 'Hide this person’s letters, guestbook entries and presence from you? You can undo this in My page.'), tr('차단', 'Block'), tr('취소', 'Cancel'), async () => {
+      const res = await guard(() => opts.hidePerson('note', id), tr('차단했어요. 이제 보이지 않아요', 'Blocked. You won’t see them anymore'));
       if (!res) return;
       T.dismissNote();
       ctx.mergeTreeNotes([], res.hiddenNoteIds ?? []);
@@ -280,7 +281,7 @@ export function setupTreeOwner(ctx, T, W) {
   on(replyBtn, 'click', () => {
     if (!isOff(replyBtn)) { startReply(); return; }
     // 흐린 단추를 눌러도 이유는 알려 준다 (펼쳐지는 중에는 곧 켜지니 말하지 않는다)
-    if (settled(T.opened()) && T.sealedNow()) toast('공개일 이후에 답장할 수 있어요');
+    if (settled(T.opened()) && T.sealedNow()) toast(tr('공개일 이후에 답장할 수 있어요', 'You can reply after the reveal date'));
   });
   on(foldBtn, 'click', () => { if (!isOff(foldBtn)) save(); });
   on(cancelBtn, 'click', () => { if (!isOff(cancelBtn)) cancel(); });
@@ -337,13 +338,13 @@ export function setupTreeOwner(ctx, T, W) {
     if (replyBtn.hidden === showTools) replyBtn.hidden = !showTools;
     if (hideBtn.hidden === showTools) hideBtn.hidden = !showTools;
     if (showTools) {
-      const label = o.data.reply ? '답장 고치기' : '답장 쓰기';
+      const label = o.data.reply ? tr('답장 고치기', 'Edit reply') : tr('답장 쓰기', 'Reply');
       if (replyBtn.textContent !== label) replyBtn.textContent = label;
-      const hl = o.data.hidden ? '다시 보이기' : '숨기기';
+      const hl = o.data.hidden ? tr('다시 보이기', 'Show again') : tr('숨기기', 'Hide');
       if (hideBtn.textContent !== hl) hideBtn.textContent = hl;
       const sealed = T.sealedNow();
       setDisabled(replyBtn, !ok || sealed);
-      replyBtn.title = sealed ? '공개일 이후에 답장할 수 있어요' : '';
+      replyBtn.title = sealed ? tr('공개일 이후에 답장할 수 있어요', 'You can reply after the reveal date') : '';
       setDisabled(hideBtn, !ok);
     }
     // 남의 쪽지 (로그인한 사람만). 봉인돼 글이 안 보이는 쪽지에는 신고를 내지 않는다.

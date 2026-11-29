@@ -21,7 +21,7 @@ import { HEAP_POLICY } from "@/lib/heap/policy";
 import { parsePieceUrl } from "@/lib/heap/platform";
 import { isEmailAddress, isSafeLink, isWebLink, parseMusicUrl } from "@/lib/heap/slots";
 import { SHELL_KEYS } from "@/lib/heap/template-move";
-import { usePrefs } from "@/lib/settings/prefs";
+import { usePrefs, useLanguage } from "@/lib/settings/prefs";
 import type { HeapChannelPlatform } from "@/lib/heap/platform";
 import type { ReelClass } from "@/lib/heap/caps";
 import { toEngineNote } from "./engine/tree-ids";
@@ -181,6 +181,8 @@ export function HeapRoom({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const lang = useLanguage();
+  const t = (ko: string, en: string) => (lang === "en" ? en : ko);
   // 엔진이 알려 주는 값: 방이 화면에 떴는지(heap:ready), 지금 모드(heap:mode).
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState("room");
@@ -525,23 +527,23 @@ export function HeapRoom({
           <div className="row" id="albumrow" hidden />
           <div className="row">
             <button id="flip" className="btn paper" type="button" hidden>
-              뒤집기
+              {t("뒤집기", "Flip")}
             </button>
             <a id="srclink" className="btn ghost" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>
-              원본 보기
+              {t("원본 보기", "View original")}
             </a>
             <button id="eject" className="btn" type="button" hidden>
-              사진 꺼내기
+              {t("사진 꺼내기", "Take out photo")}
             </button>
             <a id="ytlink" className="btn ghost" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>
-              YouTube에서 보기
+              {t("YouTube에서 보기", "Watch on YouTube")}
             </a>
             <button id="tree-write" className="btn" type="button" hidden>
-              쪽지 쓰기
+              {t("쪽지 쓰기", "Write a letter")}
             </button>
             {canEdit && ready && mode === "room" && !editing && (
               <button id="edit-open" className="btn ghost" type="button" onClick={() => setEditing(true)}>
-                꾸미기
+                {t("꾸미기", "Decorate")}
               </button>
             )}
             {ready && !editing && <ShareButton rootRef={rootRef} roomId={roomId} />}
@@ -549,10 +551,10 @@ export function HeapRoom({
           </div>
         </div>
         {/* 쪽지 트리 모드에서 쪽지가 나와 있을 때만 (tree.js). 화면 양옆에 뜬다. */}
-        <button id="tree-prev" className="tree-step prev" type="button" aria-label="이전 쪽지" hidden>
+        <button id="tree-prev" className="tree-step prev" type="button" aria-label={t("이전 쪽지", "Previous letter")} hidden>
           ‹
         </button>
-        <button id="tree-next" className="tree-step next" type="button" aria-label="다음 쪽지" hidden>
+        <button id="tree-next" className="tree-step next" type="button" aria-label={t("다음 쪽지", "Next letter")} hidden>
           ›
         </button>
         {/* 임시 디버그 사이드바 (engine/debug-flags.js). ?debug=1 일 때만. 비교가 끝나면 걷어 낸다. */}
@@ -611,47 +613,47 @@ export function HeapRoom({
           lang="ko"
           spellCheck={false}
           autoComplete="off"
-          aria-label="쪽지 내용"
-          placeholder="여기에 써요"
+          aria-label={t("쪽지 내용", "Letter")}
+          placeholder={t("여기에 써요", "Write here")}
         />
         <div id="ts-sig" className="ts-sig" hidden>
           <span aria-hidden="true">- </span>
-          <input id="ts-name" type="text" maxLength={12} lang="ko" autoComplete="off" spellCheck={false} placeholder="익명" aria-label="이름 (비우면 익명)" />
+          <input id="ts-name" type="text" maxLength={12} lang="ko" autoComplete="off" spellCheck={false} placeholder={t("익명", "Anonymous")} aria-label={t("이름 (비우면 익명)", "Name (blank for anonymous)")} />
         </div>
         <div id="ts-ctl" className="ts-ctl">
           {/* 종이: 종이 색과 글씨체, 글씨 크기. 장식: 종류와 색. 두 묶음에 작은 이름을 붙인다. */}
           <div className="ts-row">
-            <span className="ts-lab">종이</span>
-            <div className="ts-tints" id="ts-tints" role="group" aria-label="종이 색" />
+            <span className="ts-lab">{t("종이", "Paper")}</span>
+            <div className="ts-tints" id="ts-tints" role="group" aria-label={t("종이 색", "Paper colour")} />
             <label className="ts-size">
-              글씨 크기
+              {t("글씨 크기", "Text size")}
               <input id="ts-size" type="range" step={1} min={62} max={290} defaultValue={290} />
             </label>
           </div>
-          <div className="ts-fonts" id="ts-fonts" role="group" aria-label="글씨체" />
+          <div className="ts-fonts" id="ts-fonts" role="group" aria-label={t("글씨체", "Font")} />
           <div className="ts-row">
-            <span className="ts-lab">장식</span>
-            <div className="ts-seg" id="ts-kinds" role="group" aria-label="장식 종류" />
-            <div className="ts-tints ts-swatches" id="ts-swatches" role="group" aria-label="장식 색" />
+            <span className="ts-lab">{t("장식", "Ornament")}</span>
+            <div className="ts-seg" id="ts-kinds" role="group" aria-label={t("장식 종류", "Ornament type")} />
+            <div className="ts-tints ts-swatches" id="ts-swatches" role="group" aria-label={t("장식 색", "Ornament colour")} />
           </div>
           <div className="ts-row">
             <span id="ts-count" className="ts-count" aria-live="off" />
             <button id="ts-fold" className="btn" type="button">
-              접어서 달기
+              {t("접어서 달기", "Fold and hang")}
             </button>
             <button id="ts-cancel" className="btn ghost" type="button">
-              취소
+              {t("취소", "Cancel")}
             </button>
           </div>
         </div>
         <div id="ts-drag" className="ts-drag" hidden>
-          <p id="ts-drag-text">접은 쪽지를 트리 위로 끌어다 놓으세요</p>
+          <p id="ts-drag-text">{t("접은 쪽지를 트리 위로 끌어다 놓으세요", "Drag the folded letter onto the tree")}</p>
           <div className="ts-row">
             <button id="ts-box" className="btn" type="button">
-              쪽지함에 넣기
+              {t("쪽지함에 넣기", "Put in letter box")}
             </button>
             <button id="ts-reopen" className="btn ghost" type="button">
-              다시 펼치기
+              {t("다시 펼치기", "Unfold again")}
             </button>
           </div>
         </div>
@@ -659,40 +661,40 @@ export function HeapRoom({
       {/* 열린 쪽지 아래의 단추 줄 (tree-owner.js 가 자리를 정한다): 방 주인의 답장 쓰기와 숨기기, 내 쪽지의 지우기 */}
       <div id="tree-tools" hidden>
         <button id="tree-reply" className="btn" type="button" hidden>
-          답장 쓰기
+          {t("답장 쓰기", "Reply")}
         </button>
         <button id="tree-hide" className="btn ghost" type="button" hidden>
-          숨기기
+          {t("숨기기", "Hide")}
         </button>
         <button id="tree-del" className="btn ghost" type="button" hidden>
-          지우기
+          {t("지우기", "Delete")}
         </button>
         {/* 0013: 남의 쪽지. 신고는 방 주인·관리자, 차단은 방 주인·관리자에게는 쓰기 막기, 다른 사람에게는 나에게서 가리기 */}
         <button id="tree-report" className="btn ghost" type="button" hidden>
-          신고
+          {t("신고", "Report")}
         </button>
         <button id="tree-block" className="btn ghost" type="button" hidden>
-          차단
+          {t("차단", "Block")}
         </button>
       </div>
       {/* 방 주인의 답장 쓰기 (tree-owner.js): 팬 종이 옆에 선 답장 종이 위에 겹치는 글상자와 아래 조작 줄 (글씨체, 글씨 크기, 접어서 넣기, 취소) */}
       <div id="tree-rsheet" hidden>
-        <textarea id="tr-text" rows={4} lang="ko" spellCheck={false} autoComplete="off" aria-label="답장 내용" placeholder="답장을 써요" hidden />
+        <textarea id="tr-text" rows={4} lang="ko" spellCheck={false} autoComplete="off" aria-label={t("답장 내용", "Reply")} placeholder={t("답장을 써요", "Write your reply")} hidden />
         <div id="tr-ctl" className="ts-ctl tr-ctl" hidden>
-          <div className="ts-fonts" id="tr-fonts" role="group" aria-label="답장 글씨체" />
+          <div className="ts-fonts" id="tr-fonts" role="group" aria-label={t("답장 글씨체", "Reply font")} />
           <div className="ts-row">
             <label className="ts-size">
-              글씨 크기
+              {t("글씨 크기", "Text size")}
               <input id="tr-size" type="range" step={1} min={62} max={200} defaultValue={200} />
             </label>
           </div>
           <div className="ts-row">
             <span id="tr-count" className="ts-count" aria-live="off" />
             <button id="tr-fold" className="btn" type="button">
-              접어서 넣기
+              {t("접어서 넣기", "Fold and send")}
             </button>
             <button id="tr-cancel" className="btn ghost" type="button">
-              취소
+              {t("취소", "Cancel")}
             </button>
           </div>
         </div>
@@ -701,9 +703,9 @@ export function HeapRoom({
       <div id="tree-box" className="overlay" hidden>
         <div className="panel">
           <div className="panel-head">
-            <b id="tb-count">쪽지함</b>
+            <b id="tb-count">{t("쪽지함", "Letter box")}</b>
             <button id="tb-close" className="btn ghost" type="button">
-              닫기
+              {t("닫기", "Close")}
             </button>
           </div>
           <div className="panel-body">
@@ -757,29 +759,29 @@ export function HeapRoom({
         <div className="player-bar">
           <span id="player-title" />
           <button id="player-close" className="btn ghost" type="button">
-            플레이어 닫기
+            {t("플레이어 닫기", "Close player")}
           </button>
         </div>
         <div id="player-frame" />
         <p id="player-note" hidden>
-          이 미리보기 화면에는 공식 플레이어를 넣을 수 없어요. 아래의 원본 보기 단추로 열어 주세요.
+          {t("이 미리보기 화면에는 공식 플레이어를 넣을 수 없어요. 아래의 원본 보기 단추로 열어 주세요.", "The official player can’t be embedded in this preview. Open it with the View original button below.")}
         </p>
       </div>
 
       {/* 음악: 방 오른쪽 위에 붙는 공식 유튜브 플레이어. 방 이름의 반대편이다. 엔진이 채운다. */}
       <div id="music" hidden>
         <div className="player-bar">
-          <span id="music-title">음악</span>
+          <span id="music-title">{t("음악", "Music")}</span>
           <button id="music-close" className="btn ghost" type="button">
-            닫기
+            {t("닫기", "Close")}
           </button>
         </div>
         <div id="music-frame" />
         <p id="music-note" hidden>
-          이 미리보기 화면에는 YouTube 플레이어를 넣을 수 없어요.
+          {t("이 미리보기 화면에는 YouTube 플레이어를 넣을 수 없어요.", "The YouTube player can’t be embedded in this preview.")}
         </p>
         <a id="music-link" className="btn ghost" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>
-          YouTube에서 열기
+          {t("YouTube에서 열기", "Open on YouTube")}
         </a>
       </div>
 
@@ -793,7 +795,7 @@ export function HeapRoom({
                 <small id="phone-sub" />
               </div>
               <button id="phone-close" className="btn ghost" type="button">
-                닫기
+                {t("닫기", "Close")}
               </button>
             </div>
             <div className="phone-feed" id="phone-feed" />
@@ -805,10 +807,7 @@ export function HeapRoom({
       <div id="pc" className="overlay" hidden>
         <div className="panel pc-paper">
           <div className="panel-head">
-            <b id="pc-title">링크 모음</b>
-            <button id="pc-close" className="btn ghost" type="button">
-              닫기
-            </button>
+            <b id="pc-title">{t("링크 모음", "Links")}</b>
           </div>
           <div className="panel-body pc-list" id="pc-list" />
         </div>
@@ -820,7 +819,7 @@ export function HeapRoom({
           <div className="panel-head">
             <b id="ks-title" />
             <button id="ks-close" className="btn ghost" type="button">
-              닫기
+              {t("닫기", "Close")}
             </button>
           </div>
           <div className="panel-body" id="ks-body" />
@@ -831,9 +830,9 @@ export function HeapRoom({
       <div id="calendar" className="overlay" hidden>
         <div className="panel">
           <div className="panel-head">
-            <b>달력</b>
+            <b>{t("달력", "Calendar")}</b>
             <button id="cal-close" className="btn ghost" type="button">
-              닫기
+              {t("닫기", "Close")}
             </button>
           </div>
           <div className="panel-body" id="cal-body" />
@@ -854,10 +853,7 @@ export function HeapRoom({
       <div id="guestbook" className="overlay" hidden>
         <div className="panel">
           <div className="panel-head">
-            <b>방명록</b>
-            <button id="gb-close" className="btn ghost" type="button">
-              닫기
-            </button>
+            <b>{t("방명록", "Guestbook")}</b>
           </div>
           <div className="panel-body">
             {signedIn ? (
@@ -867,16 +863,16 @@ export function HeapRoom({
                   name="gb-name"
                   maxLength={HEAP_POLICY.guestbookNameMaxChars}
                   autoComplete="nickname"
-                  placeholder={`이름 (${HEAP_POLICY.guestbookNameMaxChars}자까지)`}
-                  aria-label="방명록에 남길 이름"
+                  placeholder={t(`이름 (${HEAP_POLICY.guestbookNameMaxChars}자까지)`, `Name (up to ${HEAP_POLICY.guestbookNameMaxChars} characters)`)}
+                  aria-label={t("방명록에 남길 이름", "Name to leave in the guestbook")}
                 />
                 <button className="btn" type="submit" id="gb-submit">
-                  이름 남기기
+                  {t("이름 남기기", "Sign")}
                 </button>
               </form>
             ) : (
               <p className="note" id="gb-login">
-                이름을 남기려면{" "}
+                {t("이름을 남기려면", "To sign, please")}{" "}
                 {signInHere ? (
                   // 온보딩 방: 방 안의 로그인 팝업 (heap:signin, 둘러보기가 띄운다)
                   <button
@@ -884,17 +880,17 @@ export function HeapRoom({
                     className="link-btn"
                     onClick={() => rootRef.current?.dispatchEvent(new CustomEvent("heap:signin", { detail: "guestbook" }))}
                   >
-                    로그인
+                    {t("로그인", "log in")}
                   </button>
                 ) : (
-                  <Link href={withNext("/login", `/room/${encodeURIComponent(roomId)}`)}>로그인</Link>
+                  <Link href={withNext("/login", `/room/${encodeURIComponent(roomId)}`)}>{t("로그인", "log in")}</Link>
                 )}
-                이 필요해요.
+                {t("이 필요해요.", ".")}
               </p>
             )}
             <p className="note" id="gb-msg" role="status" />
             <div className="gb-list" id="gb-list" />
-            <p className="note">이름과 날짜만 남아요.</p>
+            <p className="note">{t("이름과 날짜만 남아요.", "Only your name and the date are kept.")}</p>
           </div>
         </div>
       </div>
@@ -902,22 +898,22 @@ export function HeapRoom({
       <div id="rooms" className="overlay" hidden>
         <div className="panel">
           <div className="panel-head">
-            <b>다른 방으로</b>
+            <b>{t("다른 방으로", "Other rooms")}</b>
             <button id="rooms-close" className="btn ghost" type="button">
-              닫기
+              {t("닫기", "Close")}
             </button>
           </div>
           <div className="panel-body">
             <div className="roomlist" id="roomlist" />
             <p className="note" id="rooms-legend" hidden>
               <span className="dot" aria-hidden="true" />
-              다녀간 뒤 바뀐 방이에요.
+              {t("다녀간 뒤 바뀐 방이에요.", "Changed since your last visit.")}
             </p>
           </div>
         </div>
       </div>
       <div id="fade" />
-      <p id="status">방 꾸미는 중…</p>
+      <p id="status">{t("방 꾸미는 중…", "Setting up the room…")}</p>
     </div>
   );
 }
@@ -1053,7 +1049,11 @@ function PresenceDebug({ hub }: { hub: PresenceHub }) {
 
 // 방 함께 있기 설정: 지금 남에게 어떻게 보이는지, 나 숨기기, 다른 사람 숨기기, 이름 공개 규칙.
 // 설정은 이 브라우저에 남는다 (settings/prefs.ts). 이름 규칙을 바꾸면 새 입장권으로 다시 들어온다.
-const SHOW_LABEL: Record<NameShow, string> = { hidden: "가리기", creators: "방 주인에게만", followers: "팔로워에게" };
+const SHOW_LABEL: Record<NameShow, { ko: string; en: string }> = {
+  hidden: { ko: "가리기", en: "Hidden" },
+  creators: { ko: "방 주인에게만", en: "Room owner only" },
+  followers: { ko: "팔로워에게", en: "Followers" },
+};
 
 function PresenceControls({ hub, isOwner }: { hub: PresenceHub; isOwner: boolean }) {
   const [open, setOpen] = useState(false);
@@ -1069,36 +1069,38 @@ function PresenceControls({ hub, isOwner }: { hub: PresenceHub; isOwner: boolean
     };
   }, [hub]);
   const patch = (p: Partial<typeof pref>) => setPrefs({ presence: { ...pref, ...p } });
+  const lang = useLanguage();
+  const t = (ko: string, en: string) => (lang === "en" ? en : ko);
   const seenAs = pref.hideMe
-    ? "지금은 아무에게도 보이지 않아요. 다른 사람도 보이지 않아요"
+    ? t("지금은 아무에게도 보이지 않아요. 다른 사람도 보이지 않아요", "No one can see you right now, and you can’t see others")
     : isOwner
-      ? "방 주인으로, 이름과 함께 보여요"
+      ? t("방 주인으로, 이름과 함께 보여요", "You appear as the room owner, with your name")
       : pref.show === "followers"
-        ? "이 방의 다른 방문자에게 이름이 보여요"
+        ? t("이 방의 다른 방문자에게 이름이 보여요", "Other visitors in this room see your name")
         : pref.show === "creators"
-          ? "방 주인에게만 이름이 보이고, 다른 방문자에게는 '방문자'로 보여요"
-          : "다른 방문자에게 '방문자'로 보여요";
+          ? t("방 주인에게만 이름이 보이고, 다른 방문자에게는 '방문자'로 보여요", "Only the room owner sees your name; others see you as 'Visitor'")
+          : t("다른 방문자에게 '방문자'로 보여요", "Other visitors see you as 'Visitor'");
   return (
     <div className="presence-ctl">
       <button type="button" className="btn ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        함께 있기{!pref.hideMe && !pref.hideOthers && count > 0 ? ` ${count}` : ""}
+        {t("함께 있기", "Together")}{!pref.hideMe && !pref.hideOthers && count > 0 ? ` ${count}` : ""}
       </button>
       {open && (
-        <div className="presence-panel" role="group" aria-label="함께 있기 설정">
+        <div className="presence-panel" role="group" aria-label={t("함께 있기 설정", "Together settings")}>
           <p className="presence-seen">{seenAs}</p>
           <label>
-            <input type="checkbox" checked={pref.hideMe} onChange={(e) => patch({ hideMe: e.target.checked })} /> 나 숨기기
+            <input type="checkbox" checked={pref.hideMe} onChange={(e) => patch({ hideMe: e.target.checked })} /> {t("나 숨기기", "Hide me")}
           </label>
           <label>
-            <input type="checkbox" checked={pref.hideOthers} disabled={pref.hideMe} onChange={(e) => patch({ hideOthers: e.target.checked })} /> 다른 사람
-            숨기기 (연결이 느릴 때)
+            <input type="checkbox" checked={pref.hideOthers} disabled={pref.hideMe} onChange={(e) => patch({ hideOthers: e.target.checked })} />{" "}
+            {t("다른 사람 숨기기 (연결이 느릴 때)", "Hide others (for slow connections)")}
           </label>
           {!isOwner && (
             <fieldset disabled={pref.hideMe}>
-              <legend>내 이름</legend>
+              <legend>{t("내 이름", "My name")}</legend>
               {(Object.keys(SHOW_LABEL) as NameShow[]).map((v) => (
                 <label key={v}>
-                  <input type="radio" name="presence-show" checked={pref.show === v} onChange={() => patch({ show: v })} /> {SHOW_LABEL[v]}
+                  <input type="radio" name="presence-show" checked={pref.show === v} onChange={() => patch({ show: v })} /> {SHOW_LABEL[v][lang]}
                 </label>
               ))}
             </fieldset>

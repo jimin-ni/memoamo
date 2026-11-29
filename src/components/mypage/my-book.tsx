@@ -1,7 +1,8 @@
 "use client";
 
 // 마이페이지 (/mypage): 설정과 같은 클립보드 종이 (틀은 settings/clipboard.tsx, Figma "6차" MYPAGE).
-// 모든 계정: ACCOUNT, PAYMENT HISTORY, BLOCKED. 크리에이터와 관리자: CHANNELS, MY ROOM, LETTERS, CHAT 도.
+// 모든 계정: ACCOUNT, PAYMENT HISTORY, BLOCKED. 크리에이터와 관리자: MY ROOM, CHANNELS, LETTERS, CHAT 도.
+// 구독자(public): ACCOUNT 다음에 MY ROOM (내 방 만들기 단추 하나).
 // 글은 설정의 언어를 따른다 (TEXT). 세션 값과 DB 값은 서버(page.tsx)가 읽어 넘긴다.
 // 단추: 흰 바탕은 누를 수 있는 동작, 갈색 바탕은 지금 켜진 상태 (예: 연결한 채널).
 import Link from "next/link";
@@ -72,6 +73,9 @@ const TEXT = {
     total: "전체 방문",
     editRoom: "방 꾸미기",
     makeRoom: "방 만들기",
+    createRoom: "내 방 만들기",
+    becomeCreator: "방을 만들면 크리에이터 계정으로 바뀌어요. 계속할까요?",
+    createFailed: "계정을 바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.",
     payment: "결제 내역",
     viewHistory: "내역 보기",
     noHistory: "결제 내역이 없어요",
@@ -90,7 +94,7 @@ const TEXT = {
   en: {
     title: "Mypage",
     close: "Close my page",
-    roles: { admin: "Admin", creator: "Creator", public: "Subscriber" } as Record<string, string>,
+    roles: { admin: "Admin", creator: "Creator", public: "Public" } as Record<string, string>,
     account: "Account",
     name: "Name",
     email: "E-mail",
@@ -104,6 +108,9 @@ const TEXT = {
     total: "Total visitors",
     editRoom: "Edit room",
     makeRoom: "Make room",
+    createRoom: "Create my room",
+    becomeCreator: "Creating a room turns your account into a creator account. Continue?",
+    createFailed: "Couldn’t change your account. Please try again in a moment.",
     payment: "Payment history",
     viewHistory: "View history",
     noHistory: "No payments yet",
@@ -153,8 +160,6 @@ export function MyBook({
         </div>
       </Section>
 
-      {creator && <ChannelsSection creator={creator} roomHref={roomHref} t={t} />}
-
       {creator && (
         <Section head={t.room}>
           <dl className="cb-fields">
@@ -168,6 +173,10 @@ export function MyBook({
           </div>
         </Section>
       )}
+
+      {creator && <ChannelsSection creator={creator} roomHref={roomHref} t={t} />}
+
+      {!creator && <CreateRoomSection t={t} />}
 
       {/* 결제는 아직 없다 (Lemon Squeezy 검토 중). 펼치면 빈 내역만 보인다 */}
       <Section head={t.payment} brown>
@@ -242,6 +251,49 @@ function ChannelsSection({ creator, roomHref, t }: { creator: MyCreatorData; roo
           );
         })}
       </div>
+    </Section>
+  );
+}
+
+// 구독자(public)의 MY ROOM: 방을 만들려면 크리에이터가 되어야 한다 (Figma "MYPAGE - public").
+// 누르면 확인을 받고 본인 계정을 public -> creator 로 바꾼 뒤(/api/signup/creator, 서버가 그 한 가지만 허용한다) 방 만들기 화면(/room/me)으로 간다.
+function CreateRoomSection({ t }: { t: MyText }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <Section head={t.room}>
+      <div className="cb-buttons">
+        <button
+          type="button"
+          className="cb-btn gold"
+          disabled={pending}
+          onClick={async () => {
+            if (!window.confirm(t.becomeCreator)) return;
+            setPending(true);
+            setError("");
+            try {
+              const res = await fetch("/api/signup/creator", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ role: "creator" }),
+              });
+              if (!res.ok) throw new Error(String(res.status));
+              router.push(MY_ROOM_HREF);
+            } catch {
+              setPending(false);
+              setError(t.createFailed);
+            }
+          }}
+        >
+          {t.createRoom}
+        </button>
+      </div>
+      {error && (
+        <p className="cb-error" role="status">
+          {error}
+        </p>
+      )}
     </Section>
   );
 }

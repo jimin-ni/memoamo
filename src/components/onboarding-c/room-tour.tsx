@@ -13,6 +13,7 @@ import { LoginPopup } from "./login-popup";
 import { CHAT_DOCK_OPEN, ChatDock } from "@/components/bubble/chat-dock";
 import { SettingsBook } from "@/components/settings/settings-book";
 import { MyPageSheet } from "@/components/mypage/my-page-sheet";
+import { useLanguage } from "@/lib/settings/prefs";
 
 const LOGIN_REASON = "Sign in to leave your mark in this room.";
 // 로그인 전에 방 안에서 로그인이 필요한 것을 누를 때 (HeapRoom 이 보내는 heap:signin 의 detail)
@@ -20,6 +21,13 @@ const SIGNIN_REASONS: Record<string, string> = {
   chat: "Sign in to chat with the creator.",
   guestbook: "Sign in to leave your name in the guestbook.",
   note: "Sign in to hang a note on the tree.",
+};
+// 로그인 팝업의 이유 글은 상태에 영어 글을 열쇠로 두고, 보여 줄 때 고른 언어로 바꾼다
+const REASON_KO: Record<string, string> = {
+  [LOGIN_REASON]: "로그인하면 이 방에 흔적을 남길 수 있어요.",
+  [SIGNIN_REASONS.chat]: "로그인하면 크리에이터와 대화할 수 있어요.",
+  [SIGNIN_REASONS.guestbook]: "로그인하면 방명록에 이름을 남길 수 있어요.",
+  [SIGNIN_REASONS.note]: "로그인하면 트리에 쪽지를 걸 수 있어요.",
 };
 // 설정 버튼과 이름 버튼은 지금 있는 방 위에 클립보드를 띄운다 (settings-book.tsx, mypage/my-page-sheet.tsx).
 // 방은 그대로 뒤에 남아 있으므로, 다른 방으로 옮겨 간 뒤에 열면 그 방이 배경이다.
@@ -61,6 +69,8 @@ export function RoomTour({
   chatRoom?: string;
 }) {
   const router = useRouter();
+  const lang = useLanguage();
+  const tx = (ko: string, en: string) => (lang === "en" ? en : ko);
   const liveRef = useRef(live);
   const [engineMode, setEngineMode] = useState("room");
   const [panelOpen, setPanelOpen] = useState(false);
@@ -202,10 +212,10 @@ export function RoomTour({
   const guideShown = SHOW_GUIDE && spot !== "hidden" && engineMode === "room" && !panelOpen && !allFound && sheet === null;
   const progressNote =
     allFound
-      ? "You found every story here."
+      ? tx("이 방의 이야기를 모두 찾았어요.", "You found every story here.")
       : navOpen
-        ? "The chat just opened at the bottom right."
-        : `${countFound} of ${spots.length} found`;
+        ? tx("오른쪽 아래에 채팅이 열렸어요.", "The chat just opened at the bottom right.")
+        : tx(`${spots.length}곳 중 ${countFound}곳 찾음`, `${countFound} of ${spots.length} found`);
 
   return (
     <>
@@ -219,15 +229,18 @@ export function RoomTour({
       >
         <Paper tape={["top"]}>
           <div key={active ?? "welcome"} className="oc-swap">
-            <h3 className="oc-rounded">{activeSpot ? activeSpot.name : "Welcome in."}</h3>
+            <h3 className="oc-rounded">{activeSpot ? tx(activeSpot.nameKo, activeSpot.name) : tx("어서 오세요.", "Welcome in.")}</h3>
             <p>
               {activeSpot
-                ? activeSpot.story
-                : "Click the floor to walk around. Sit at the table to dig through the polaroids, and look for the phone, the door and the guestbook."}
+                ? tx(activeSpot.storyKo, activeSpot.story)
+                : tx(
+                    "바닥을 눌러 걸어 보세요. 탁자에 앉아 폴라로이드를 뒤적이고, 휴대폰과 문, 방명록도 찾아보세요.",
+                    "Click the floor to walk around. Sit at the table to dig through the polaroids, and look for the phone, the door and the guestbook.",
+                  )}
             </p>
           </div>
           <div className="oc-progress">
-            <span className="oc-dots" role="img" aria-label={`${countFound} of ${spots.length} explored`}>
+            <span className="oc-dots" role="img" aria-label={tx(`${spots.length}곳 중 ${countFound}곳 둘러봄`, `${countFound} of ${spots.length} explored`)}>
               {spots.map((id) => (
                 <span key={id} className={seen.includes(id) ? "on" : ""}>
                   {seen.includes(id) ? "●" : "○"}
@@ -243,8 +256,8 @@ export function RoomTour({
       {sheet === "settings" && <SettingsBook onClose={closeSheet} />}
       {sheet === "mypage" && signedIn && <MyPageSheet onClose={closeSheet} />}
 
-      <nav className="oc-menu" aria-label="Menu">
-        <button type="button" className="oc-menu-btn" onClick={goHome} aria-label="Home" title="Home">
+      <nav className="oc-menu" aria-label={tx("메뉴", "Menu")}>
+        <button type="button" className="oc-menu-btn" onClick={goHome} aria-label={tx("홈", "Home")} title={tx("홈", "Home")}>
           <MenuIcon name="home" size={MENU_ICON} />
         </button>
         {signedIn ? (
@@ -252,8 +265,8 @@ export function RoomTour({
             type="button"
             className="oc-menu-btn"
             onClick={() => setSheet("mypage")}
-            aria-label={viewerName ? `My page (${viewerName})` : "My page"}
-            title="My page"
+            aria-label={viewerName ? `${tx("마이페이지", "My page")} (${viewerName})` : tx("마이페이지", "My page")}
+            title={tx("마이페이지", "My page")}
           >
             <MenuIcon name="mypage" size={MENU_ICON} />
           </button>
@@ -265,13 +278,13 @@ export function RoomTour({
               setSheet(null);
               setLogin({ reason: LOGIN_REASON, action: null });
             }}
-            aria-label="Login"
-            title="Login"
+            aria-label={tx("로그인", "Login")}
+            title={tx("로그인", "Login")}
           >
             <MenuIcon name="login" size={MENU_ICON} />
           </button>
         )}
-        <button type="button" className="oc-menu-btn" onClick={() => setSheet("settings")} aria-label="Setting" title="Setting">
+        <button type="button" className="oc-menu-btn" onClick={() => setSheet("settings")} aria-label={tx("설정", "Settings")} title={tx("설정", "Settings")}>
           <MenuIcon name="setting" size={MENU_ICON} />
         </button>
       </nav>
@@ -284,7 +297,7 @@ export function RoomTour({
         />
       )}
 
-      {login && <LoginPopup reason={login.reason} onClose={closeLogin} onSignedIn={onSignedIn} />}
+      {login && <LoginPopup reason={lang === "en" ? login.reason : (REASON_KO[login.reason] ?? login.reason)} onClose={closeLogin} onSignedIn={onSignedIn} />}
     </>
   );
 }

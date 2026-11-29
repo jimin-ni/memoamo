@@ -17,6 +17,14 @@ export const PART_LABEL: Record<PartKey, string> = {
   leaf: "잎",
   paint: "칠한 면",
 };
+export const PART_LABEL_EN: Record<PartKey, string> = {
+  wood: "Wood",
+  fabric: "Fabric",
+  pale: "Light surface",
+  metal: "Metal",
+  leaf: "Leaves",
+  paint: "Painted surface",
+};
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 

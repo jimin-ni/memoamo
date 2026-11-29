@@ -1,5 +1,6 @@
 // item.fn 기능이 달린 가구의 3D 쪽: 기념품, TV 화면, 달력.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { mulberry32 } from './util.js';
 import { paper, wrap, drawFit, NO_PHOTO, cropToShape, makeCanvas, canvasTexture } from './draw.js';
 import { tone } from './palette.js';
@@ -117,9 +118,9 @@ export function setupSlots(ctx) {
   // TV 화면(`screen` 이 있는 카탈로그 모델, 파일 단위): 모델 자신의 화면 바로 앞의 평면, 슬롯이 그린다.
   //   latest  가장 최근 영상의 썸네일, 쇼츠는 양옆을 비워 맞춘다        music  영상의 썸네일, 재생목록 링크는 음표
   function tvContent(fn) {
-    if (fn.kind === 'latest') { const r = newestReel(); return { id: r ? r.id : null, tall: !!r && !r.wide, label: '최신 영상', note: '▶' }; }
+    if (fn.kind === 'latest') { const r = newestReel(); return { id: r ? r.id : null, tall: !!r && !r.wide, label: tr('최신 영상', 'Latest video'), note: '▶' }; }
     const p = opts.parseMusic(fn.url);
-    return { id: p?.video ?? null, tall: false, label: '음악', note: '♪' };
+    return { id: p?.video ?? null, tall: false, label: tr('음악', 'Music'), note: '♪' };
   }
   function paintTv(canvas, pic, what) {
     const g = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
@@ -165,11 +166,11 @@ export function setupSlots(ctx) {
     const [y, m] = (next ?? today).split('-').map(Number);
     paper(g, W, H, mulberry32(5), 0.2);
     g.fillStyle = C.accent; g.fillRect(0, 0, W, 40);
-    g.fillStyle = C.paper; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `32px "Nanum Pen Script", cursive`; g.fillText(`${m}월`, 14, 21);
+    g.fillStyle = C.paper; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `32px "Nanum Pen Script", cursive`; g.fillText(tr(`${m}월`, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] ?? `${m}`), 14, 21);
     g.textAlign = 'right'; g.font = `600 14px "IBM Plex Sans KR", system-ui, sans-serif`; g.fillText(String(y), W - 14, 21);
     const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), cw = (W - 16) / 7;
     g.textAlign = 'center'; g.font = `600 11px "IBM Plex Sans KR", system-ui, sans-serif`; g.fillStyle = 'rgba(86, 83, 68, 0.6)';
-    [...'일월화수목금토'].forEach((c, i) => g.fillText(c, 8 + cw * (i + 0.5), 54));
+    [...tr('일월화수목금토', 'SMTWTFS')].forEach((c, i) => g.fillText(c, 8 + cw * (i + 0.5), 54));
     const marked = new Set(entries.filter(e => e.date.startsWith(`${y}-${String(m).padStart(2, '0')}-`)).map(e => Number(e.date.slice(8))));
     g.font = `13px "IBM Plex Sans KR", system-ui, sans-serif`;
     for (let d = 1; d <= days; d++) {
