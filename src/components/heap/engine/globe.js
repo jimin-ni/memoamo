@@ -1,8 +1,9 @@
 // 스노우 글로브 모드. 글로브 소품(fixtures.js 의 BUILD.globe)을 누르면 글로브가 제자리에서 떠올라
 // 지금 카메라 앞 화면 가운데로 다가온다. 카메라는 그대로라 뒤로 방이 보이고, 화면에는 출처 목록이 뜬다 (heap-room.tsx).
 // 방은 어두워지고 집 창문의 불빛이 번진다. 끌면 카메라가 아니라 글로브가 돈다. 돌리는 동안에도 눈은 세상의 아래로 내린다.
-// 들어올 때, 돌릴 때, 누를 때 3초 동안 눈이 내린다 (내리는 중에 다시 하면 3초를 새로 잰다).
-// Esc 나 단추로 물러나면 글로브가 제자리로 돌아가고, 들어오기 전 모드(방 또는 앉기)로 돌아간다.
+// 들어올 때, 돌릴 때 3초 동안 눈이 내린다 (내리는 중에 다시 하면 3초를 새로 잰다).
+// 글로브를 한 번 누르면 root 에 heap:credits 를 보내 출처 목록을 띄운다 (heap-room.tsx). 글로브 바깥을 누르면 물러난다.
+// Esc, 단추, 글로브 바깥 누르기로 물러나면 글로브가 제자리로 돌아가고, 들어오기 전 모드(방 또는 앉기)로 돌아간다.
 import * as THREE from 'three';
 import { GLOBE_CENTRE_Y } from '../../snow-globe/model.js';
 
@@ -78,9 +79,12 @@ export function setupGlobe(ctx) {
     if (!G()?.snow.active || Math.abs(dx) + Math.abs(dy) > 4) snow();
   }
 
-  // 글로브 모드에서 누르면 어디를 눌러도 눈이 내린다
+  // 글로브 모드에서 누르기: 글로브면 출처 목록을 띄우고, 바깥이면 물러난다
   const onGlobe = ray => { const g = G(); return !!g && ray.intersectObjects(g.hitMeshes, false).length > 0; };
-  const globeClick = () => snow();
+  const globeClick = ray => {
+    if (onGlobe(ray)) ctx.root.dispatchEvent(new CustomEvent('heap:credits'));
+    else exitGlobe();
+  };
 
   // 매 프레임 (loop.js)
   function globeStep(dt) {

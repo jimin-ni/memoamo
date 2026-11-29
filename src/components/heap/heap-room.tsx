@@ -44,7 +44,7 @@ import { createPresenceClient, createPresenceHub, type PresenceClient, type Pres
 import { setPrefs, type NameShow } from "@/lib/settings/prefs";
 import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
 import "./heap-room.css";
-import { CREDITS } from "@/components/snow-globe/credits";
+import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
 // 크리에이터 정보(creator.json)는 public/heap/rooms/ 아래의 정적 파일이다. 나머지 방 데이터는 서버가 DB에서 읽어 data로 넘긴다.
@@ -184,6 +184,9 @@ export function HeapRoom({
   // 엔진이 알려 주는 값: 방이 화면에 떴는지(heap:ready), 지금 모드(heap:mode).
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState("room");
+  // 스노우 글로브를 누르면 뜨는 출처 표기 창 (heap:credits). 모드가 바뀌면 닫는다
+  const [credits, setCredits] = useState(false);
+  const closeCredits = useCallback(() => setCredits(false), []);
   // 책장에서 고른 앨범 (heap:album). 있으면 앨범 수첩을 띄운다
   const [album, setAlbum] = useState<Album | null>(null);
   const closeAlbum = useCallback(() => setAlbum(null), []);
@@ -370,11 +373,16 @@ export function HeapRoom({
         root.dispatchEvent(new CustomEvent("heap:reels", { detail: now.reels }));
       }
     };
-    const onMode = (e: Event) => setMode((e as CustomEvent<string>).detail);
+    const onMode = (e: Event) => {
+      setMode((e as CustomEvent<string>).detail);
+      setCredits(false);
+    };
+    const onCredits = () => setCredits(true);
     const onAlbum = (e: Event) => setAlbum((e as CustomEvent<Album>).detail);
     const onRemount = (e: Event) => setResume((e as CustomEvent<EditResume>).detail);
     root.addEventListener("heap:ready", onReady);
     root.addEventListener("heap:mode", onMode);
+    root.addEventListener("heap:credits", onCredits);
     root.addEventListener("heap:album", onAlbum);
     root.addEventListener("heap:remount", onRemount);
     // 다시 마운트할 때는 편집 중인 가구, 시간, 팔레트를 저장된 레이아웃 위에 얹어 띄운다. palette가 null이면 기본 색이다.
@@ -484,6 +492,7 @@ export function HeapRoom({
       cancelled = true;
       root.removeEventListener("heap:ready", onReady);
       root.removeEventListener("heap:mode", onMode);
+      root.removeEventListener("heap:credits", onCredits);
       root.removeEventListener("heap:album", onAlbum);
       root.removeEventListener("heap:remount", onRemount);
       setAlbum(null);
@@ -599,37 +608,9 @@ export function HeapRoom({
         )}
       </div>
       <p id="toast" />
-      {/* 스노우 글로브 모드(engine/globe.js)의 출처 표기 목록 (snow-globe/credits.ts) */}
-      {mode === "globe" && (
-        <section id="globe-credits" className="panel" aria-label="출처 표기">
-          <div className="panel-head">
-            <b>Credits</b>
-          </div>
-          <div className="panel-body">
-            {CREDITS.map((g) => (
-              <div key={g.title}>
-                <h3>{g.title}</h3>
-                <ul>
-                  {g.items.map((c) => (
-                    <li key={c.name}>
-                      {c.url ? (
-                        <a href={c.url} target="_blank" rel="noopener noreferrer">
-                          {c.name}
-                        </a>
-                      ) : (
-                        c.name
-                      )}
-                      {c.by && <span> · {c.by}</span>}
-                      <span className="lic">{c.license}</span>
-                      {c.note && <small>{c.note}</small>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 스노우 글로브 모드(engine/globe.js)에서 글로브를 누르면 뜨는 출처 표기 창 (snow-globe/credits-sheet.tsx).
+          방은 container-type 이라 fixed 가 방 안에 갇히므로 body 로 옮겨 화면 가운데에 띄운다 */}
+      {mode === "globe" && credits && createPortal(<CreditsSheet onClose={closeCredits} className={CARD_FONTS} />, document.body)}
       {/* 스노우 글로브 모드에서 눈이 내리는 3초 동안 보인다 (engine/globe.js) */}
       <p id="globe-snow" aria-live="polite">
         ❄ 눈이 내리는 중

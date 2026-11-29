@@ -2,6 +2,7 @@
 
 // 방 안 둘러보기: 안내 팝업, 둘러보기 진행 점, 3곳을 둘러보면 내비게이션 바, 로그인 아이콘을 누르면 로그인 팝업.
 // 안내 팝업("Welcome in.")은 화면 가운데에 떴다가, 누르거나 3초가 지나면 아래로 내려간다.
+// [임시] 2026-11-29 안내 팝업은 SHOW_GUIDE 로 꺼 두었다. 되살리려면 true 로 바꾼다.
 // 온보딩 컨셉 B와 C가 함께 쓴다. 둘러보기는 엔진의 모드(heap:mode)와 열린 창(overlay 의 hidden)을 읽어서 센다. 엔진은 고치지 않는다.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,8 @@ const SIGNIN_REASONS: Record<string, string> = {
 type Sheet = "settings" | "mypage";
 // 가운데 안내 팝업이 아래로 내려가기까지
 const GUIDE_CENTER_MS = 3000;
+// 안내 팝업을 띄울지. 꺼도 둘러본 곳은 그대로 세고(내비게이션 바가 열린다) 팝업만 보이지 않는다
+const SHOW_GUIDE = false;
 
 // 내비게이션 바의 버튼: 홈, 폴라로이드, 레터, (로그인), 설정. 챗은 오른쪽 아래 채팅 창(ChatDock)으로 옮겼다.
 // go: 방 안에서 옮겨 갈 곳 (엔진의 heap:go, engine/nav.js). 레터는 쪽지 트리로 들어간다 (트리가 없는 방은 방명록).
@@ -156,7 +159,7 @@ export function RoomTour({
   }, [hostRef, live]);
 
   // 방 안에 들어오면 안내 팝업이 가운데에 뜬다. 어디든 누르거나 3초가 지나면 아래로 내려간다.
-  const centered = live && !skipped && guideSpot === "center";
+  const centered = SHOW_GUIDE && live && !skipped && guideSpot === "center";
   useEffect(() => {
     if (!centered) return;
     const down = () => setGuideSpot("bottom");
@@ -202,7 +205,7 @@ export function RoomTour({
   const allFound = countFound >= spots.length;
   // 앉기, 상영, 책장, 열린 창에서는 엔진의 단추와 창을 쓰므로 안내 팝업을 잠시 내린다.
   // 모든 곳을 둘러보면 안내 팝업은 닫는다.
-  const guideShown = spot !== "hidden" && engineMode === "room" && !panelOpen && !allFound && sheet === null;
+  const guideShown = SHOW_GUIDE && spot !== "hidden" && engineMode === "room" && !panelOpen && !allFound && sheet === null;
   const progressNote =
     allFound
       ? "You found every story here."
