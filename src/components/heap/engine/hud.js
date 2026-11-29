@@ -38,7 +38,7 @@ export function setupHud(ctx) {
     near: 'E 또는 사진 더미를 눌러 보기',
     nearShelf: 'E 또는 책장을 눌러 앨범 정리하기',
     nearDoor: 'E 또는 문을 눌러 다른 방으로',
-    sit: '사진을 눌러 집기 · 바깥을 누르거나 Esc로 일어나기',
+    sit: '', // 사진 더미 앞에서는 안내 줄을 띄우지 않는다 (빈 글이면 CSS 가 감춘다)
     held: '사진을 눌러 뒤집기 · 두 번 눌러 영상 보기 · 바깥을 눌러 내려놓기',
     drag: '원하는 곳에 놓으세요',
     shelf: '앨범을 눌러 안을 보기 · 바깥을 누르거나 Esc로 물러나기',
@@ -53,9 +53,8 @@ export function setupHud(ctx) {
   const setHint = k => { const t = hintText(k); if (hint.dataset.k !== k || hint.textContent !== t) { hint.dataset.k = k; hint.textContent = t; } };
   const refreshHint = () => { if (hint.dataset.k) setHint(hint.dataset.k); };
 
-  // 끌기 안내: 화면 가운데에 아이콘과 글을 GUIDE_MS 동안 띄운다. 그 동작을 하면(doneGuide) 시간이 남아도 지운다.
+  // 끌기 안내: 화면 가운데에 아이콘과 글을 띄우고, 그 동작을 할 때까지(doneGuide) 둔다. 그 모드에 다시 들어오면 다시 띄운다.
   // 안내마다 모드가 있어, 그 모드를 떠나도 지운다 (syncUI). 끌기 안내는 바닥 안내 줄(HINTS)에 다시 쓰지 않는다.
-  const GUIDE_MS = 3000;
   const ICONS = { // Pixelarticons 2.4.2 (MIT): move, arrows-horizontal, drag-and-drop
     move: 'M13 2h2v2h2v2h-4v5h5V7h2v2h2v2h2v2h-2v2h-2v2h-2v-4h-5v5h4v2h-2v2h-2v2h-2v-2H9v-2H7v-2h4v-5H6v4H4v-2H2v-2H0v-2h2V9h2V7h2v4h5V6H7V4h2V2h2V0h2v2Z',
     turn: 'M13 13v-2h10v2zm6 2v-2h2v2zm-2 2v-2h2v2zm2-6V9h2v2zM17 15V7h2v8zm-6-2v-2H1v2zm-6 2v-2H3v2zm2 2v-2H5v2zm-2-6V9H3v2zM7 15V7H5v8z',
@@ -68,21 +67,21 @@ export function setupHud(ctx) {
     treeDrop: { mode: 'tree', icon: 'drop', text: '접은 쪽지를 트리 위로 끌어다 놓으세요' },
   };
   const guideEl = $('guide');
-  let guideKey = null, guideTimer = 0;
-  function hideGuide() { clearTimeout(guideTimer); guideKey = null; guideEl.classList.remove('on'); }
+  let guideKey = null;
+  function hideGuide() { guideKey = null; guideEl.classList.remove('on'); }
   function showGuide(k) {
     const g = GUIDES[k];
     if (!g) return;
-    $('guide-icon').innerHTML = `<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="${ICONS[g.icon]}" fill="currentColor"/></svg>`;
+    $('guide-icon').innerHTML = `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="${ICONS[g.icon]}" fill="currentColor"/></svg>`;
     $('guide-text').textContent = g.text;
-    guideKey = k; guideEl.classList.add('on');
-    clearTimeout(guideTimer); guideTimer = setTimeout(hideGuide, GUIDE_MS);
+    guideKey = k; guideEl.dataset.k = k; guideEl.classList.add('on');
   }
   const doneGuide = k => { if (guideKey === k) hideGuide(); };
   ctx.onDispose(hideGuide);
 
   function syncUI() {
     if (guideKey && GUIDES[guideKey].mode !== ctx.mode) hideGuide();
+    guideEl.classList.toggle('held', !!ctx.held); // 사진을 든 동안은 가운데의 사진을 가리지 않게 잠시 감춘다 (내려놓으면 다시 보인다)
     $('reels').hidden = ctx.mode !== 'sit'; // 쇼츠·롱폼 수는 사진 더미를 보는 동안만
     $('flip').hidden = !(ctx.mode === 'sit' && ctx.held);
     const isFan = c => c?.userData.reel.kind === 'fan';

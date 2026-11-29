@@ -597,7 +597,7 @@ export function HeapRoom({
         )}
       </div>
       <p id="toast" />
-      {/* 끌기 안내 (engine/hud.js 의 showGuide): 화면 가운데에 아이콘과 글을 3초 띄우고, 그 동작을 하면 바로 지운다 */}
+      {/* 끌기 안내 (engine/hud.js 의 showGuide): 화면 가운데에 아이콘과 글을 띄우고, 그 동작을 하면 지운다 */}
       <div id="guide" aria-live="polite">
         <span id="guide-icon" />
         <span id="guide-text" />

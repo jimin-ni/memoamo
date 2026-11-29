@@ -134,8 +134,7 @@ export function ShareButton({
         aria-label="공유: 지금 보이는 방을 사진으로 복사하고 방 주소도 함께 복사해요"
         title="공유"
       >
-        {/* 크기는 방 주인 채팅 창 제목 글씨(13px × 1.25, bubble/chat-dock.tsx)와 같다 */}
-        <PixelIcon name="share" size={16} />
+        <PixelIcon name="share" size={48} />
       </button>
       {out && (
         <div className="share-pop" role="status">
