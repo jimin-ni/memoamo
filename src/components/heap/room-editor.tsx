@@ -342,7 +342,7 @@ export function RoomEditor({
   onRevealSaved: (iso: string | null) => void;
 }) {
   const lang = useLanguage();
-  const tx = (ko: string, en: string) => (lang === "en" ? en : ko);
+  const tx = useCallback((ko: string, en: string) => (lang === "en" ? en : ko), [lang]);
   const localize = useLocalize();
   const [room, setRoom] = useState<RoomState | null>(null);
   const [st, setSt] = useState<EditState | null>(null);
@@ -497,7 +497,7 @@ export function RoomEditor({
         setDraft(null);
       }
     },
-    [cmd, items],
+    [cmd, items, tx],
   );
 
   // 가구를 고르고 말풍선을 연다. kind 를 주면 기능이 없는 가구에 그 기능을 바로 단다 (값이 비어 있으면 말풍선이 들고 있는다).
@@ -565,7 +565,7 @@ export function RoomEditor({
       if (alive.current) setSaving(false);
     }
     return false;
-  }, [saving, room, st, roomUuid, send, onSaved, prefill]);
+  }, [saving, room, st, roomUuid, send, onSaved, prefill, tx]);
 
   // Ctrl+S 는 저장. 브라우저의 페이지 저장은 막는다.
   useEffect(() => {
