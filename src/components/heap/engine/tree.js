@@ -26,6 +26,7 @@
 //
 // ctx 에 올리는 것: openTree(it, group, slot)  enterTree()  exitTree()  treeEscape()  nearTree()  setTreeNotes(list)  mergeTreeNotes(upserts, removedIds, revealAt)  treeStep(t, dt)  treeSpot { toLocal, fromLocal, fromWorld, isFree, hung }
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { mulberry32, disposeScene } from './util.js';
 import {
   buildPacket, applyNote, noteTimes, writeText, eraseText, createBackCache, disposeBackCache, SHEET, N_FLY, C as NOTE_C,
@@ -323,7 +324,7 @@ export function setupTree(ctx) {
     g.beginPath(); g.moveTo(k + 44, k); g.arcTo(W - k, k, W - k, H - k, 44); g.arcTo(W - k, H - k, k, H - k, 44); g.arcTo(k, H - k, k, k, 44); g.arcTo(k, k, W - k, k, 44); g.closePath(); g.fill();
     g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '600 46px "IBM Plex Sans KR", system-ui, sans-serif';
-    g.fillText(`새 쪽지 ${n}`, W / 2, H / 2 + 3);
+    g.fillText(tr(`새 쪽지 ${n}`, `New ${n}`), W / 2, H / 2 + 3);
     r.count.tex.needsUpdate = true;
   }
 
@@ -631,7 +632,7 @@ export function setupTree(ctx) {
     if (!hit.note) return;
     if (hit.note.data.sealed) { // 봉인: 열지 않고 날짜만 알려 준다
       const day = revealAt ? revealDay(revealAt) : '';
-      toast(day ? `${day}에 열려요` : '아직 열 수 없어요');
+      toast(day ? tr(`${day}에 열려요`, `Opens on ${day}`) : tr('아직 열 수 없어요', 'Can’t open yet'));
       return;
     }
     openNote(hit.note);
@@ -671,7 +672,7 @@ export function setupTree(ctx) {
   function enterTree() {
     if (ctx.mode !== 'room') return;
     syncRig();
-    if (!rig) { toast(treeSlot() ? '트리를 불러오는 중이에요' : '이 방에는 트리가 없어요'); return; }
+    if (!rig) { toast(treeSlot() ? tr('트리를 불러오는 중이에요', 'Loading the tree…') : tr('이 방에는 트리가 없어요', 'This room has no tree')); return; }
     if (ctx.perch) ctx.unperch();
     ctx.mode = 'tree'; ctx.walkTo = null; ctx.arrive = null; ctx.waypoints = []; ctx.hovered = null;
     ctx.me.visible = false; // 1인칭이다: 걷는 사람이 시야를 가리지 않는다

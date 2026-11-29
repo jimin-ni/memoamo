@@ -2,6 +2,7 @@
 // 플랫폼이 주는 임베드 주소만 쓴다. 내려받기, 재호스팅, 스트림 추출은 하지 않는다.
 
 import { platformOf } from './format.js';
+import { tr } from './lang.js';
 
 export function setupPlayers(ctx) {
   const { $, root, on, canvas, opts } = ctx;
@@ -86,13 +87,13 @@ export function setupPlayers(ctx) {
         w = Math.max(200, Math.round(w)); h = Math.max(200, Math.round(h));
         frameBox.style.width = w + 'px'; frameBox.style.height = h + 'px';
       }
-      frameBox.appendChild(makeFrame(spec.src, reel.title || PLAYER_TITLE[platform] || '영상', spec.allow));
+      frameBox.appendChild(makeFrame(spec.src, reel.title || tr(...(PLAYER_TITLE[platform] ?? ['영상', 'Video'])), spec.allow));
     } else { frameBox.style.width = frameBox.style.height = '0px'; }
     // 임베드를 못 넣는 곳에서는 바깥을 덮지 않는다: 안내 글이 가리키는 원본 보기 단추를 눌러야 한다
     shade.hidden = ctx.embedBlocked;
     player.hidden = false;
   }
-  const PLAYER_TITLE = { youtube: 'YouTube 영상', instagram: 'Instagram 게시물', tiktok: 'TikTok 영상', x: 'X 게시물' };
+  const PLAYER_TITLE = { youtube: ['YouTube 영상', 'YouTube video'], instagram: ['Instagram 게시물', 'Instagram post'], tiktok: ['TikTok 영상', 'TikTok video'], x: ['X 게시물', 'X post'] };
   function closePlayer() { frameBox.innerHTML = ''; player.hidden = true; shade.hidden = true; unfit(); }
   on($('player-close'), 'click', closePlayer);
   on(shade, 'click', closePlayer);
@@ -110,7 +111,7 @@ export function setupPlayers(ctx) {
     if (!p || !player.hidden || (ctx.musicUrl === fn.url && !dock.hidden)) return;
     resetMusic(); ctx.musicUrl = fn.url; ctx.musicParsed = p;
     dock.hidden = false; announceMusic();
-    if (!ctx.embedBlocked && musicFit() >= 200) dockFrame.appendChild(makeFrame(embedSrc(p), '음악 플레이어')); // only a click gets here, and only a video 200 px wide or more is embedded
+    if (!ctx.embedBlocked && musicFit() >= 200) dockFrame.appendChild(makeFrame(embedSrc(p), tr('음악 플레이어', 'Music player'))); // only a click gets here, and only a video 200 px wide or more is embedded
     layoutMusic();
   }
   // 독을 지금의 방 크기에 맞춘다 (창 크기 변경이나 패널이 열릴 때도): 200 x 200 이 안 되는 영상은 링크로 물러서고,

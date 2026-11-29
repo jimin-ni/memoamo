@@ -24,8 +24,9 @@ import { mulberry32 } from './util.js';
 import {
   applyNote, writeText, eraseText, fitText, fitLine, sizeRangeFor, frontTextBox, loadNoteFonts, NOTE_FONTS, SHEET, N_FLY, ease,
 } from './tree-note.js';
-import { KINDS, KIND_KO, MAIN_SWATCHES } from './tree-ornament.js';
+import { KINDS, kindLabel, MAIN_SWATCHES } from './tree-ornament.js';
 import { TINT_VALUES, FONT_VALUES, noteDate } from './tree-ids.js';
+import { tr } from './lang.js';
 
 // ---------- 순수 함수 ----------
 
@@ -61,7 +62,8 @@ export function parseDraft(raw, maxChars, maxLines) {
   };
 }
 
-const TINT_NAME = { ivory: '상아색', cream: '크림색', linen: '리넨', sand: '모래색', snow: '눈색' };
+const TINT_NAME = { ivory: ['상아색', 'Ivory'], cream: ['크림색', 'Cream'], linen: ['리넨', 'Linen'], sand: ['모래색', 'Sand'], snow: ['눈색', 'Snow'] };
+const tintName = key => (TINT_NAME[key] ? tr(...TINT_NAME[key]) : key);
 /** 새 쪽지의 id (uuid v4). 장식 모양이 id 로 정해지므로 쓰기 판에서 정한 id 를 서버가 그대로 쓴다. randomUUID 가 없으면 getRandomValues 로 만든다 */
 function newNoteId() {
   if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID();
@@ -69,7 +71,14 @@ function newNoteId() {
   const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
-export const FONT_LABEL = { 'nanum-pen': '나눔펜', gaegu: '개구', 'hi-melody': '하이멜로디', 'gamja-flower': '감자꽃', 'cute-font': '귀여운', 'single-day': '싱글데이', 'yeon-sung': '연성', 'east-sea-dokdo': '동해독도' }; // 방 주인의 답장 글씨체 칩(tree-owner.js)도 쓴다
+const FONT_LABEL = {
+  'nanum-pen': ['나눔펜', 'Nanum Pen'], gaegu: ['개구', 'Gaegu'], 'hi-melody': ['하이멜로디', 'Hi Melody'], 'gamja-flower': ['감자꽃', 'Gamja Flower'],
+  'cute-font': ['귀여운', 'Cute Font'], 'single-day': ['싱글데이', 'Single Day'], 'yeon-sung': ['연성', 'Yeon Sung'], 'east-sea-dokdo': ['동해독도', 'East Sea Dokdo'],
+};
+// 글씨체 칩의 이름. 방 주인의 답장 글씨체 칩(tree-owner.js)도 쓴다
+export const fontLabel = key => (FONT_LABEL[key] ? tr(...FONT_LABEL[key]) : key);
+// 글씨체를 미리 불러올 때 쓰는 두 언어 이름 (어느 쪽으로 보여도 글자가 준비되게)
+export const fontSample = key => (FONT_LABEL[key] ? FONT_LABEL[key].join(' ') : key);
 const SPEED = { open: 2.0, fold: 1.5, close: 3.5, unfold: 2.0 };
 const HAND_D = 1.1, HAND_NDC_Y = -0.42; // 접은 쪽지가 놓이는 곳: 카메라 앞 HAND_D m, 화면 아래쪽
 const GREEN = '#6fae6a', RED = '#d23c3c';
@@ -138,7 +147,7 @@ export function setupTreeWrite(ctx, T) {
     dragEl.hidden = !(st === 'toHand' || st === 'ready' || st === 'carry' || st === 'sending');
     dragEl.inert = st !== 'ready';
     // 끌어다 놓으라는 안내는 화면 가운데에 잠깐 띄운다 (hud.js 의 showGuide). 아래 판에는 끄는 중과 다는 중의 글만 쓴다
-    const dragText = st === 'carry' ? '초록색이 보이는 곳에 놓으면 달려요' : st === 'sending' ? '다는 중이에요…' : '';
+    const dragText = st === 'carry' ? tr('초록색이 보이는 곳에 놓으면 달려요', 'Drop it where you see green to hang it') : st === 'sending' ? tr('다는 중이에요…', 'Hanging…') : '';
     $('ts-drag-text').textContent = dragText; $('ts-drag-text').hidden = !dragText;
     if (!writing) delBtn.hidden = true;
     syncButtons();
@@ -161,23 +170,23 @@ export function setupTreeWrite(ctx, T) {
     if (tintsEl.childElementCount) return;
     for (const key of Object.keys(TINT_VALUES)) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.key = key;
-      b.style.background = TINT_VALUES[key]; b.title = `종이 ${TINT_NAME[key] ?? key}`; b.setAttribute('aria-label', `종이 ${TINT_NAME[key] ?? key}`);
+      b.style.background = TINT_VALUES[key]; b.title = `${tr('종이', 'Paper')} ${tintName(key)}`; b.setAttribute('aria-label', b.title);
       tintsEl.append(b);
     }
     for (const key of Object.keys(FONT_VALUES)) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.key = key;
-      b.style.fontFamily = `"${FONT_VALUES[key]}", system-ui, sans-serif`; b.textContent = FONT_LABEL[key] ?? key; b.title = FONT_LABEL[key] ?? key;
+      b.style.fontFamily = `"${FONT_VALUES[key]}", system-ui, sans-serif`; b.textContent = fontLabel(key); b.title = fontLabel(key);
       fontsEl.append(b);
     }
-    loadNoteFonts(Object.keys(FONT_VALUES).map(k => ({ font: FONT_VALUES[k], text: FONT_LABEL[k] ?? k })));
+    loadNoteFonts(Object.keys(FONT_VALUES).map(k => ({ font: FONT_VALUES[k], text: fontSample(k) })));
     for (const kind of KINDS) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.key = kind;
-      b.textContent = KIND_KO[kind] ?? kind; b.title = `장식 ${KIND_KO[kind] ?? kind}`; b.setAttribute('aria-label', `장식 ${KIND_KO[kind] ?? kind}`);
+      b.textContent = kindLabel(kind); b.title = `${tr('장식', 'Ornament')} ${kindLabel(kind)}`; b.setAttribute('aria-label', b.title);
       kindsEl.append(b);
     }
     for (const [label, hex] of MAIN_SWATCHES) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.key = hex;
-      b.style.background = hex; b.title = `장식 색 ${label}`; b.setAttribute('aria-label', `장식 색 ${label}`);
+      b.style.background = hex; b.title = `${tr('장식 색', 'Ornament colour')} ${tr(...label)}`; b.setAttribute('aria-label', b.title);
       swatchEl.append(b);
     }
   }
@@ -189,7 +198,7 @@ export function setupTreeWrite(ctx, T) {
   }
   function paintCount() {
     const { chars, lines } = countBody(ta.value);
-    countEl.textContent = `${chars}/${maxChars}자 · ${Math.min(lines, maxLines)}/${maxLines}줄`;
+    countEl.textContent = tr(`${chars}/${maxChars}자 · ${Math.min(lines, maxLines)}/${maxLines}줄`, `${chars}/${maxChars} chars · ${Math.min(lines, maxLines)}/${maxLines} lines`);
     countEl.classList.toggle('full', chars >= maxChars || lines >= maxLines);
   }
 
@@ -230,7 +239,7 @@ export function setupTreeWrite(ctx, T) {
   function layoutSig(r, b, k, fontName) {
     const s = NOTE_FONTS.scale[fontName] ?? 1;
     measureCtx ||= document.createElement('canvas').getContext('2d');
-    const nm = fitLine(measureCtx, '- ' + (sigIn.value || '익명'), `"${fontName}"`, Math.round(84 * s), Math.round(40 * s), b.boxW);
+    const nm = fitLine(measureCtx, '- ' + (sigIn.value || tr('익명', 'Anonymous')), `"${fontName}"`, Math.round(84 * s), Math.round(40 * s), b.boxW);
     const g = sigEl.style;
     g.left = `${r.x + b.x * k}px`; g.width = `${b.boxW * k}px`;
     g.top = `${r.y + (b.ch * 0.875 - nm.px * 0.95) * k}px`; g.height = `${nm.px * 1.2 * k}px`;
@@ -321,7 +330,7 @@ export function setupTreeWrite(ctx, T) {
   function fold() {
     if (st !== 'sheet') return;
     const text = draft.text.trim();
-    if (!text) { toast('쪽지에 글을 써 주세요'); ta.focus(); return; }
+    if (!text) { toast(tr('쪽지에 글을 써 주세요', 'Please write something on the letter')); ta.focus(); return; }
     if (!T.rig()) return;
     ta.blur(); saveDraft();
     buildSheet(true); // 최종 글, 이름, 날짜로 다시 짓는다: 종이 위에 글이 그려진다
@@ -426,7 +435,7 @@ export function setupTreeWrite(ctx, T) {
       }
       res = await opts.addNote({ id: sheet.id, body: text, tint: draft.tint, font: draft.font, displayName: name || null, fontSize, ornament: draft.kind, ornamentColor: draft.main, spot });
     } catch {
-      res = { ok: false, reason: 'network', message: '쪽지를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+      res = { ok: false, reason: 'network', message: tr('쪽지를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t send the letter. Please try again in a moment.') };
     }
     if (ctx.disposed) return;
     const live = my === sendId && !!sheet;
@@ -437,12 +446,12 @@ export function setupTreeWrite(ctx, T) {
       const hung = Number.isFinite(note.y) && Number.isFinite(note.angle);
       // 판정 안내(경고, 연락처, 검토, 자해 상담 안내)가 있으면 그것을 오래 보여 준다. 쪽지는 쪽지함에 작성자만 보이게 있다.
       if (res.notice?.text) { toast(res.notice.text); ctx.toastTimer = 8; }
-      else toast(hung ? '트리에 달았어요' : spot || why === 'full' ? '트리가 가득 차서 쪽지함에 넣었어요' : '쪽지함에 넣었어요');
+      else toast(hung ? tr('트리에 달았어요', 'Hung on the tree') : spot || why === 'full' ? tr('트리가 가득 차서 쪽지함에 넣었어요', 'The tree is full, so it went into the letter box') : tr('쪽지함에 넣었어요', 'Put in the letter box'));
       draft.text = ''; saveDraft();
       if (live) finishClose();
       return;
     }
-    toast(res?.message ?? '쪽지를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    toast(res?.message ?? tr('쪽지를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t send the letter. Please try again in a moment.'));
     if (!live) return;
     if (res.reason === 'note-spot-taken') backToReady(); // 끌기로 돌아가 다른 자리를 고른다
     else returnToSheet(); // 쓴 글은 그대로 판에 돌아온다
@@ -464,20 +473,20 @@ export function setupTreeWrite(ctx, T) {
   }
   function cancel() {
     if (st !== 'sheet') return;
-    if (draft.text.trim()) { ta.blur(); askConfirm('discard', '쓰던 쪽지를 버릴까요?', '버리기', '계속 쓰기'); } else closeSheet();
+    if (draft.text.trim()) { ta.blur(); askConfirm('discard', tr('쓰던 쪽지를 버릴까요?', 'Discard this letter?'), tr('버리기', 'Discard'), tr('계속 쓰기', 'Keep writing')); } else closeSheet();
   }
   async function doDelete(id) {
     if (delBusy) return;
     delBusy = true; delBtn.hidden = true;
     let res;
-    try { res = await opts.deleteNote(id); } catch { res = { ok: false, reason: 'network', message: '쪽지를 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.' }; }
+    try { res = await opts.deleteNote(id); } catch { res = { ok: false, reason: 'network', message: tr('쪽지를 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t delete the letter. Please try again in a moment.') }; }
     delBusy = false;
     if (ctx.disposed) return;
     if (res?.ok || res?.reason === 'note-not-found') { // 이미 없는 쪽지도 트리에서 뺀다
       ctx.mergeTreeNotes([], [id]);
       T.dismissNote(); // 접혀 돌아간 뒤 트리에서 사라진다 (tree.js 의 finishClose 가 맞춘다)
-      toast(res.ok ? '쪽지를 지웠어요' : res.message);
-    } else toast(res?.message ?? '쪽지를 지우지 못했어요.');
+      toast(res.ok ? tr('쪽지를 지웠어요', 'Letter deleted') : res.message);
+    } else toast(res?.message ?? tr('쪽지를 지우지 못했어요.', 'Couldn’t delete the letter.'));
   }
 
   // ----- 단추와 글상자 -----
@@ -538,7 +547,7 @@ export function setupTreeWrite(ctx, T) {
   on(delBtn, 'click', () => {
     const o = T.opened();
     if (isOff(delBtn)) return;
-    if (o?.data.mine && !confirmState) askConfirm('delete', '이 쪽지를 지울까요?', '지우기', '취소', o.id);
+    if (o?.data.mine && !confirmState) askConfirm('delete', tr('이 쪽지를 지울까요?', 'Delete this letter?'), tr('지우기', 'Delete'), tr('취소', 'Cancel'), o.id);
   });
 
   function normalize() {
@@ -602,7 +611,7 @@ export function setupTreeWrite(ctx, T) {
     const moved = Math.hypot(e.clientX - carry.x, e.clientY - carry.y) > 6, over = carry.over;
     if (!moved) backToReady(); // 눌렀다 뗀 것뿐이다
     else if (over?.ok) { carry = null; setGhost(false); send(over.spot); }
-    else if (over) { toast(over.plan ? '다른 쪽지와 너무 가까워요. 조금 옆에 걸어 주세요.' : '여기에는 걸 수 없어요'); backToReady(); }
+    else if (over) { toast(over.plan ? tr('다른 쪽지와 너무 가까워요. 조금 옆에 걸어 주세요.', 'Too close to another letter. Hang it a little to the side.') : tr('여기에는 걸 수 없어요', 'Can’t hang it here')); backToReady(); }
     else { carry = null; setGhost(false); send(null); } // 트리 밖: 쪽지함
     return true;
   }

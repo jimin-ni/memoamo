@@ -3,6 +3,7 @@
 // 앞면은 사진과 글자(제목, 날짜, 조회수), 뒷면은 뒷면 그림 위에 원본으로 가는 링크다. 앞면 양옆 20% 나 뒷면을 누르면 뒤집히고, 앞면 가운데 60% 를 두 번 누르면 재생한다 (modes.js 의 flipAt).
 // 팬 작품은 3D 카드 그대로 둔다. 카드를 내려놓거나 영사기에 넣으면(ctx.held 가 바뀌면) HTML 카드를 내리고 3D 카드를 다시 보인다.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { hasThumb, srcUrl, PLATFORM_NAME, platformOf } from './format.js';
 import { thumbUrl } from './util.js';
 import { makeCanvas, drawFit } from './draw.js';
@@ -79,12 +80,12 @@ export function setupCardView(ctx) {
     back.appendChild(art);
     const ln = backLink(W, H), pad = 6, a = el('a', 'cv-link', { left: px(ln.x - pad), top: px(ln.cy - ln.size / 2 - pad), width: px(ln.size + pad * 2), height: px(ln.size + pad * 2) });
     a.href = srcUrl(reel); a.target = '_blank'; a.rel = 'noopener';
-    a.setAttribute('aria-label', `${PLATFORM_NAME[platformOf(reel)]}에서 보기`);
+    a.setAttribute('aria-label', tr(`${PLATFORM_NAME[platformOf(reel)]}에서 보기`, `View on ${PLATFORM_NAME[platformOf(reel)]}`));
     back.appendChild(a);
 
     inner.append(front, back);
     host.appendChild(inner);
-    host.setAttribute('aria-label', reel.title || '사진');
+    host.setAttribute('aria-label', reel.title || tr('사진', 'Photo'));
   }
   function hide() {
     if (ctx.playerFitted?.()) ctx.closePlayer(); // 카드에 맞춘 플레이어는 카드와 함께 내려간다

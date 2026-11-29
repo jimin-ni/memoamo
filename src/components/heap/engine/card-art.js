@@ -1,5 +1,6 @@
 // 카드 그림: 앞면, 뒷면, 팬 작품.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { mulberry32 } from './util.js';
 import { paper, drawFit, NO_PHOTO, wrap, crayon, ring, makeCanvas } from './draw.js';
 import { hasThumb, platformOf, PLATFORM_NAME } from './format.js';
@@ -246,10 +247,10 @@ export function setupCardArt(ctx) {
     const g = c.getContext('2d');
     paper(g, W, H, r, 0);
     const pad = W * 0.09; g.textBaseline = 'top';
-    g.fillStyle = C.accent; g.font = `${Math.round(PXB * 0.1)}px "Nanum Pen Script", cursive`; g.fillText('팬 작품', pad, pad);
+    g.fillStyle = C.accent; g.font = `${Math.round(PXB * 0.1)}px "Nanum Pen Script", cursive`; g.fillText(tr('팬 작품', 'Fan work'), pad, pad);
     g.fillStyle = 'rgba(86, 83, 68, 0.95)'; g.font = `${Math.round(PXB * 0.095)}px "Nanum Pen Script", cursive`;
     let y = pad + PXB * 0.16;
-    for (const l of [`보낸 사람 · ${p.by}`, p.date, ...wrap(g, p.caption, W - pad * 2)]) { g.fillText(l, pad, y); y += PXB * 0.1; }
+    for (const l of [`${tr('보낸 사람', 'From')} · ${p.by}`, p.date, ...wrap(g, p.caption, W - pad * 2)]) { g.fillText(l, pad, y); y += PXB * 0.1; }
     return c;
   }
 

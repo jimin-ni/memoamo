@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import { nunito, oswald, yangjin } from "@/app/fonts/brand";
 import { pretendard } from "@/app/fonts/onboarding";
+import { LanguageSync } from "@/components/language-sync";
 
 export const metadata: Metadata = {
   title: "Memoamo",
