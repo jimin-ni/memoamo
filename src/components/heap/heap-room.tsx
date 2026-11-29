@@ -13,6 +13,7 @@ import {
   recordVisitAction,
   refetchNotesAction,
   replyNoteAction,
+  saveRoomShotAction,
   setNoteHiddenAction,
 } from "@/lib/heap/actions";
 import { itemHalfExtents, itemPlacementError } from "@/lib/heap/layout";
@@ -44,6 +45,8 @@ import { createPresenceClient, createPresenceHub, type PresenceClient, type Pres
 import { setPrefs, type NameShow } from "@/lib/settings/prefs";
 import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
 import "./heap-room.css";
+import "../settings/clipboard.css";
+import "./paper-sheet.css";
 import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
@@ -86,7 +89,7 @@ export type HeapRoomData = {
   // 이 스냅샷을 읽은 DB 시각(ISO). 실시간 읽기의 첫 기준점이다.
   serverTime: string;
   // changed: 로그인한 사람이 마지막으로 다녀간 뒤 바뀐 방이면 true (문에 붙은 방 목록에 점이 찍힌다). 로그인하지 않았으면 모두 false.
-  rooms: { id: string; name: string; blurb: string; changed: boolean }[];
+  rooms: { id: string; name: string; blurb: string; changed: boolean; shot: string }[];
   layout: Record<string, unknown>;
   // platform: heap_reels.platform (유튜브는 썸네일 카드, 인스타그램·틱톡은 제목 카드) · url: 정규 원본 주소
   reels: {
@@ -230,11 +233,14 @@ export function HeapRoom({
     setNoteRevealAt(iso);
     rootRef.current?.dispatchEvent(new CustomEvent("heap:reveal", { detail: iso }));
   }, []);
+  // 방 사진을 다시 찍어야 하는 방(uuid). 꾸미기를 저장하면 그 방이 되고, 찍어 올리면 null 로 돌아간다
+  const [shotRoom, setShotRoom] = useState<string | null>(null);
   const onSaved = useCallback((prev: SavedRoom, next: SavedRoom) => {
     setBeforeSave(prev);
     setSaved(next);
     setSavedThisVisit(true);
-  }, []);
+    setShotRoom(data.roomUuid);
+  }, [data.roomUuid]);
   // 체크리스트의 단추가 꾸미기에 시키는 일. 꾸미기가 닫혀 있으면 열고 나서 한다. seq 로 같은 일을 두 번 눌러도 새 일이 된다.
   const [action, setAction] = useState<{ kind: ChecklistAction; seq: number } | null>(null);
   const runAction = (kind: ChecklistAction) => {
@@ -286,6 +292,38 @@ export function HeapRoom({
     engineData.current = data;
     rootRef.current?.dispatchEvent(new CustomEvent("heap:reels", { detail: data.reels }));
   }, [data]);
+  // 방 사진 (방 이동 창의 방 카드 그림, engine/loop.js 의 heap:shot): 꾸미기를 저장한 뒤 꾸미기를 닫고 방 모드로 돌아오면
+  // 잠시 기다렸다가(가구와 썸네일이 자리 잡게) 점심 빛으로 한 장 찍어 서버에 올린다. 방 모드가 아니어서 못 찍었으면 다음에 방 모드로 돌아올 때 다시 한다.
+  useEffect(() => {
+    if (!ready || editing || mode !== "room" || shotRoom === null || shotRoom !== data.roomUuid) return;
+    const roomUuid = shotRoom;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      let canvas: HTMLCanvasElement | null = null;
+      rootRef.current?.dispatchEvent(
+        new CustomEvent("heap:shot", {
+          detail: { time: HEAP_POLICY.roomShotTime, width: HEAP_POLICY.roomShotWidth, cb: (c: HTMLCanvasElement | null) => { canvas = c; } },
+        }),
+      );
+      if (!canvas) return;
+      const shot = canvas as HTMLCanvasElement;
+      let url = shot.toDataURL("image/webp", 0.8);
+      // webp 를 못 만드는 브라우저는 png 를 준다: jpeg 로 다시 만든다
+      if (!url.startsWith("data:image/webp")) url = shot.toDataURL("image/jpeg", 0.82);
+      saveRoomShotAction(roomUuid, url)
+        .then((res) => {
+          if (!cancelled && res.ok) setShotRoom((now) => (now === roomUuid ? null : now));
+        })
+        .catch(() => {
+          // 다음에 방 모드로 돌아올 때 다시 한다
+        });
+    }, HEAP_POLICY.roomShotDelayMs);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [ready, editing, mode, shotRoom, data.roomUuid]);
+
   // 방을 옮기면 꾸미기를 닫고 이어 붙일 편집 상태도 버린다 (렌더 중에 앞의 방과 견준다). 앞 방의 편집이 새 방으로 새지 않게.
   const [shownRoom, setShownRoom] = useState(data.roomUuid);
   if (shownRoom !== data.roomUuid) {
@@ -850,66 +888,90 @@ export function HeapRoom({
           document.body,
         )}
 
-      <div id="guestbook" className="overlay" hidden>
-        <div className="panel">
-          <div className="panel-head">
-            <b>{t("방명록", "Guestbook")}</b>
-          </div>
-          <div className="panel-body">
-            {signedIn ? (
-              <form className="gb-form" id="gb-form">
-                <input
-                  id="gb-name"
-                  name="gb-name"
-                  maxLength={HEAP_POLICY.guestbookNameMaxChars}
-                  autoComplete="nickname"
-                  placeholder={t(`이름 (${HEAP_POLICY.guestbookNameMaxChars}자까지)`, `Name (up to ${HEAP_POLICY.guestbookNameMaxChars} characters)`)}
-                  aria-label={t("방명록에 남길 이름", "Name to leave in the guestbook")}
-                />
-                <button className="btn" type="submit" id="gb-submit">
-                  {t("이름 남기기", "Sign")}
-                </button>
-              </form>
-            ) : (
-              <p className="note" id="gb-login">
-                {t("이름을 남기려면", "To sign, please")}{" "}
-                {signInHere ? (
-                  // 온보딩 방: 방 안의 로그인 팝업 (heap:signin, 둘러보기가 띄운다)
-                  <button
-                    type="button"
-                    className="link-btn"
-                    onClick={() => rootRef.current?.dispatchEvent(new CustomEvent("heap:signin", { detail: "guestbook" }))}
-                  >
-                    {t("로그인", "log in")}
-                  </button>
+      {/* 방명록 (Figma "방명록"): 필름 두 줄 -> 종이 -> 집게 세 겹 그림 위에 템플릿 (paper-sheet.css). 종이 둘레의 빈 자리를 누르면 닫힌다 */}
+      <div id="guestbook" className="overlay ps-overlay" hidden>
+        <div className="ps-stage ps-guestbook" data-backdrop="" role="dialog" aria-modal="true" aria-labelledby="gb-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 겹쳐 놓는 장식 그림. 크기와 자리는 CSS 가 정한다 */}
+          <img className="ps-layer ps-film" src="/guestbook/film.webp" alt="" draggable={false} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ps-layer ps-paper" src="/guestbook/paper.webp" alt="" draggable={false} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ps-layer ps-clip" src="/guestbook/clip.webp" alt="" draggable={false} />
+          <div className="ps-scroll">
+            <div className="ps-body">
+              <h2 className="cb-title" id="gb-title">GUESTBOOK</h2>
+              <section className="ps-section">
+                <h3 className="cb-head">LEAVE NAME</h3>
+                {signedIn ? (
+                  <form className="gb-form" id="gb-form">
+                    <input
+                      id="gb-name"
+                      name="gb-name"
+                      maxLength={HEAP_POLICY.guestbookNameMaxChars}
+                      autoComplete="nickname"
+                      placeholder={t(`이름 (최대 ${HEAP_POLICY.guestbookNameMaxChars}자)`, `Name (max ${HEAP_POLICY.guestbookNameMaxChars})`)}
+                      aria-label={t("방명록에 남길 이름", "Name to leave in the guestbook")}
+                    />
+                    <button className="cb-btn" type="submit" id="gb-submit">
+                      LEAVE NAME
+                    </button>
+                  </form>
                 ) : (
-                  <Link href={withNext("/login", `/room/${encodeURIComponent(roomId)}`)}>{t("로그인", "log in")}</Link>
+                  <p className="ps-note" id="gb-login">
+                    {t("이름을 남기려면", "To sign, please")}{" "}
+                    {signInHere ? (
+                      // 온보딩 방: 방 안의 로그인 팝업 (heap:signin, 둘러보기가 띄운다)
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => rootRef.current?.dispatchEvent(new CustomEvent("heap:signin", { detail: "guestbook" }))}
+                      >
+                        {t("로그인", "log in")}
+                      </button>
+                    ) : (
+                      <Link href={withNext("/login", `/room/${encodeURIComponent(roomId)}`)}>{t("로그인", "log in")}</Link>
+                    )}
+                    {t("이 필요해요.", ".")}
+                  </p>
                 )}
-                {t("이 필요해요.", ".")}
-              </p>
-            )}
-            <p className="note" id="gb-msg" role="status" />
-            <div className="gb-list" id="gb-list" />
-            <p className="note">{t("이름과 날짜만 남아요.", "Only your name and the date are kept.")}</p>
+                <p className="ps-note" id="gb-msg" role="status" />
+              </section>
+              <section className="ps-section">
+                <h3 className="cb-head">GUESTBOOK</h3>
+                <div className="gb-list" id="gb-list" />
+                <p className="ps-note">{t("이름과 날짜만 남아요.", "Only your name and the date are kept.")}</p>
+              </section>
+            </div>
           </div>
         </div>
       </div>
 
-      <div id="rooms" className="overlay" hidden>
-        <div className="panel">
-          <div className="panel-head">
-            <b>{t("다른 방으로", "Other rooms")}</b>
-            <button id="rooms-close" className="btn ghost" type="button">
-              {t("닫기", "Close")}
-            </button>
+      {/* 방 이동 (Figma "방 이동"): 폴라로이드 -> 종이 -> 집게 세 겹 그림 위에 방 카드 (paper-sheet.css) */}
+      <div id="rooms" className="overlay ps-overlay" hidden>
+        <div className="ps-stage ps-explore" data-backdrop="" role="dialog" aria-modal="true" aria-labelledby="rooms-title">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ps-layer ps-polaroid" src="/explore/polaroid.webp" alt="" draggable={false} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ps-layer ps-paper" src="/explore/paper.webp" alt="" draggable={false} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ps-layer ps-clip" src="/explore/clip.webp" alt="" draggable={false} />
+          <div className="ps-scroll">
+            <div className="ps-body">
+              <h2 className="cb-title" id="rooms-title">EXPLORE ROOMS</h2>
+              <section className="ps-section">
+                <h3 className="cb-head">VISIT ROOMS</h3>
+                <div className="roomlist" id="roomlist" />
+                <p className="ps-note" id="rooms-legend" hidden>
+                  <span className="dot" aria-hidden="true" />
+                  {t("다녀간 뒤 바뀐 방이에요.", "Changed since your last visit.")}
+                </p>
+              </section>
+            </div>
           </div>
-          <div className="panel-body">
-            <div className="roomlist" id="roomlist" />
-            <p className="note" id="rooms-legend" hidden>
-              <span className="dot" aria-hidden="true" />
-              {t("다녀간 뒤 바뀐 방이에요.", "Changed since your last visit.")}
-            </p>
-          </div>
+          {/* 키보드로만 보이는 닫기 단추 (바깥 누르기, Esc 로도 닫힌다) */}
+          <button id="rooms-close" className="ps-close" type="button">
+            {t("닫기", "Close")}
+          </button>
         </div>
       </div>
       <div id="fade" />

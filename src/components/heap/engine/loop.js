@@ -170,5 +170,25 @@ export function setupLoop(ctx) {
     e.detail(out);
   });
 
+  // 방 사진(heap-room.tsx, 방 이동 창의 방 카드 그림): detail { time, width, cb }.
+  // 방 모드에서 지금 구도를 time 시간대 빛으로 한 장 그려, 가로 width px 로 줄인 2D 캔버스를 cb 에 준다. 방 모드가 아니면 cb(null).
+  // 같은 틱 안에서 그리고 되돌리므로 화면에는 그 시간대가 보이지 않는다 (다음 frame() 이 지금 빛으로 다시 그린다).
+  on(ctx.root, 'heap:shot', e => {
+    const { time, width, cb } = e.detail ?? {};
+    if (typeof cb !== 'function') return;
+    let out = null;
+    try {
+      if (!ctx.disposed && ctx.mode === 'room' && !ctx.camGoal && canvas.width && canvas.height) {
+        const w = Math.min(canvas.width, Math.max(64, width | 0 || 720)), h = Math.round(canvas.height * w / canvas.width);
+        out = document.createElement('canvas'); out.width = w; out.height = h;
+        const g = out.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        const paint = () => { draw(); g.drawImage(canvas, 0, 0, w, h); };
+        if (ctx.withTime) ctx.withTime(time, paint); else paint();
+      }
+    } catch (err) { console.warn('[heap-room] shot', err); out = null; }
+    cb(out);
+  });
+
   Object.assign(ctx, { SIT_CAM, rehostSitCam, resize, ROOM_CAM, frame });
 }

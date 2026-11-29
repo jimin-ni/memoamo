@@ -7,6 +7,7 @@ import {
   heapPieceVotes,
   heapPieces,
   heapReels,
+  heapRoomShots,
   heapRooms,
   heapVisits,
   user,
@@ -262,6 +263,51 @@ export async function listRooms(): Promise<HeapRoomLink[]> {
     .select({ slug: heapRooms.slug, name: heapRooms.name, blurb: heapRooms.blurb })
     .from(heapRooms)
     .orderBy(asc(heapRooms.createdAt), asc(heapRooms.slug));
+}
+
+// 방 사진 (0017 heap_room_shots). 방 slug -> 마지막으로 찍은 시각(ms). 사진 주소의 ?v= 에 붙여 바뀌면 새로 받게 한다.
+// 마이그레이션 전의 DB(표 없음)에서도 방 목록이 떠야 하므로, 읽지 못하면 빈 목록을 돌려준다 (처음 일괄 촬영본을 쓴다).
+export async function listRoomShotTimes(): Promise<Map<string, number>> {
+  try {
+    const rows = await db
+      .select({ slug: heapRooms.slug, updatedAt: heapRoomShots.updatedAt })
+      .from(heapRoomShots)
+      .innerJoin(heapRooms, eq(heapRooms.id, heapRoomShots.roomId));
+    return new Map(rows.map((row) => [row.slug, row.updatedAt.getTime()]));
+  } catch {
+    return new Map();
+  }
+}
+
+// 방 사진 한 장 (slug 로). 없으면 null
+export async function getRoomShot(slug: string): Promise<{ image: Buffer; mime: string; updatedAt: Date } | null> {
+  try {
+    const rows = await db
+      .select({ image: heapRoomShots.image, mime: heapRoomShots.mime, updatedAt: heapRoomShots.updatedAt })
+      .from(heapRoomShots)
+      .innerJoin(heapRooms, eq(heapRooms.id, heapRoomShots.roomId))
+      .where(eq(heapRooms.slug, slug))
+      .limit(1);
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// 방 사진 저장 (방 주인만). 방마다 한 장이라 덮어쓴다
+export async function saveRoomShot(
+  roomId: string,
+  creatorId: string,
+  image: Buffer,
+  mime: string,
+): Promise<{ ok: true } | Fail<"not-found" | "not-owner">> {
+  const ownership = await roomOwnership(db, roomId, creatorId);
+  if (ownership !== "ok") return fail(ownership);
+  await db
+    .insert(heapRoomShots)
+    .values({ roomId, image, mime })
+    .onConflictDoUpdate({ target: heapRoomShots.roomId, set: { image, mime, updatedAt: sql`now()` } });
+  return { ok: true };
 }
 
 // 문에 붙은 방 목록에 찍는 점: 이 사람의 마지막 방문(heap_visits의 가장 늦은 visit_day) 뒤에 바뀐 방의 slug.

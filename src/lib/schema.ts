@@ -145,6 +145,14 @@ export const heapRooms = pgTable("heap_rooms", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// 방 사진 한 장 (0017). 방 이동 창의 방 카드 위쪽 그림. 방 주인이 꾸미기를 저장하면 점심 빛으로 다시 찍는다.
+export const heapRoomShots = pgTable("heap_room_shots", {
+  roomId: uuid("room_id").primaryKey(),
+  image: bytea("image").notNull(),
+  mime: text("mime").notNull().default("image/webp"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // 더미에 쌓이는 크리에이터의 영상. (room_id, platform, external_id)가 유니크다.
 export const heapReels = pgTable("heap_reels", {
   id: uuid("id").primaryKey().defaultRandom(),

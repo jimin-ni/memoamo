@@ -130,21 +130,28 @@ export function setupLive(ctx) {
   ctx.hideGuestbookRows = hideGuestbookRows;
   const gbRows = new Map((DATA.guestbook || []).map(e => [e.id, gbRow(e)]));
   const gbSorted = () => [...gbRows.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (a.id < b.id ? 1 : -1));
+  // 방명록 카드 한 장 (Figma "방명록" 템플릿): 이름, 날짜(월.일.년), 오른쪽 아래 HOST(방 주인) 또는 PUBLIC(방문자)
+  const mdy = day => { const [y, m, d] = String(day).split('.'); return d ? `${m}.${d}.${y}` : String(day); };
+  function gbCard(cls, name, date, badge) {
+    const card = el('div', `gb-card ${cls}`.trim());
+    card.appendChild(el('b', 'gb-name', name));
+    card.appendChild(el('span', 'gb-date', date));
+    card.appendChild(el('span', 'gb-badge', badge));
+    return card;
+  }
   function renderGuestbook() {
     const list = $('gb-list'); list.innerHTML = '';
-    if (ctx.creatorDay) { // 다녀감: the creator's own row comes first
-      const row = el('div', 'gb-row owner');
-      row.appendChild(el('span', null, creator.name));
-      row.appendChild(el('small', null, `${tr('주인', 'Owner')} · ${ctx.creatorDay}`));
-      list.appendChild(row);
-    }
+    if (ctx.creatorDay) list.appendChild(gbCard('owner', creator.name, mdy(ctx.creatorDay), 'HOST')); // 다녀감: 방 주인의 카드가 맨 앞
     for (const e of gbSorted()) {
-      const row = el('div', e.screen ? `gb-row ${e.screen === 'removed' ? 'removed' : 'mine-only'}` : 'gb-row');
-      row.appendChild(el('span', null, e.screen === 'removed' ? msg(e.name) : e.name)); // 내려간 줄은 이름 대신 삭제 안내(서버 원문)
-      row.appendChild(el('small', null, e.screen === 'blocked' || e.screen === 'held' ? `${tr('나에게만 보여요', 'Only visible to you')} · ${fmtDay(e.createdAt)}` : fmtDay(e.createdAt)));
-      if (opts.signedIn && !e.mine && !e.screen?.match(/^(blocked|held)$/)) row.appendChild(gbTools(e));
-      list.appendChild(row);
+      const day = mdy(fmtDay(e.createdAt));
+      const card = gbCard(e.screen ? (e.screen === 'removed' ? 'removed' : 'mine-only') : '',
+        e.screen === 'removed' ? msg(e.name) : e.name, // 내려간 줄은 이름 대신 삭제 안내(서버 원문)
+        e.screen === 'blocked' || e.screen === 'held' ? `${day} · ${tr('나에게만 보여요', 'Only visible to you')}` : day,
+        'PUBLIC');
+      if (opts.signedIn && !e.mine && !e.screen?.match(/^(blocked|held)$/)) card.appendChild(gbTools(e));
+      list.appendChild(card);
     }
+    if (!list.childElementCount) list.appendChild(el('p', 'gb-empty', tr('아직 남긴 이름이 없어요.', 'No names yet.')));
   }
   // 방 주인의 "새 방명록 N" (fixtures.js 의 방명록 위 표지). 본 시각은 주인의 브라우저(localStorage)에만 남는다:
   // 다른 기기에서 열어 봐도 여기의 표지는 줄지 않는다. 처음이면(기록 없음) 모든 이름이 새것이다.

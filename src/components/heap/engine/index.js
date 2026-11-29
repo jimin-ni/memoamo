@@ -53,7 +53,7 @@ const HIDDEN = ['cardview', 'visit', 'reels', 'albumrow', 'flip', 'srclink', 'ej
 /**
  * 방을 `root`(heap-room.tsx 가 그린 요소)에 올리고 dispose 함수를 돌려준다.
  * 라이브 훅은 `root` 에 보내는 CustomEvent 다: `heap:time`, `heap:viewtime`(time.js), `heap:items`, `heap:get`, `heap:saved`, `heap:edit`(editor-bridge.js),
- * `heap:editcmd`(edit.js), `heap:thumb`(dock-thumbs.js), `heap:reels`(live.js: 새 영상 목록으로 더미를 맞춘다), `heap:reveal`(live.js: 쪽지 공개일이 바뀌었다, detail: ISO 또는 null), `heap:capture`(loop.js: 지금 구도를 한 장 그려 준다), `heap:intro`(intro.js: 온보딩 연출), `heap:go`(nav.js: 온보딩 내비게이션 바의 이동), `heap:sparkle`(sparkle.js: 누를 수 있는 물건 위의 반짝임).
+ * `heap:editcmd`(edit.js), `heap:thumb`(dock-thumbs.js), `heap:reels`(live.js: 새 영상 목록으로 더미를 맞춘다), `heap:reveal`(live.js: 쪽지 공개일이 바뀌었다, detail: ISO 또는 null), `heap:capture`(loop.js: 지금 구도를 한 장 그려 준다), `heap:shot`(loop.js: 방 모드의 구도를 정한 시간대 빛으로 줄여 그려 준다, 방 이동 창의 방 사진), `heap:intro`(intro.js: 온보딩 연출), `heap:go`(nav.js: 온보딩 내비게이션 바의 이동), `heap:sparkle`(sparkle.js: 누를 수 있는 물건 위의 반짝임).
  * 팔레트와 배경은 그 자리에서 다시 칠한다 (recolour.js, time.js 의 setBackdrop). 꾸미기가 방의 틀(템플릿)을 바꾸면 엔진은 `heap:remount`(detail: 편집 상태)를 보낸다. heap-room.tsx 가 그 상태를 opts.resume 으로 넘겨 다시 마운트한다:
  * resume { edit, items, time, palette, backdrop, brand, shell, name, savedName, hist, future, saved, original, baseLayout } (edit.js 의 remount 참고).
  * 엔진이 `root` 에 직접 보내는 것은 넷이다. `heap:mode`(detail: 'room' | 'sit' | 'sort' | 'tree' | 'globe')는 모드가 정해질 때마다,

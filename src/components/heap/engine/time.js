@@ -145,6 +145,15 @@ export function setupTime(ctx) {
     viewSpec = e.detail == null ? null : parseTime(e.detail);
     applySpec();
   });
+  // 방 사진(loop.js 의 heap:shot): 잠깐 다른 시간대 빛으로 fn 을 부르고 바로 지금 시간대로 되돌린다.
+  // 램프 불빛은 frame() 이 매 틱 정하므로 여기서 그 시간대 값을 한 번 준다. 다음 frame() 이 지금 값으로 되돌린다.
+  function withTime(v, fn) {
+    const hour = parseTime(v);
+    if (hour == null || hour === 'auto') return fn();
+    applyTime(hour);
+    for (const l of ctx.build?.lamps ?? []) if (l.light) l.light.intensity = l.fixed ?? ctx.lampBase; // loop.js 의 frame() 과 같은 규칙
+    try { return fn(); } finally { applySpec(); }
+  }
 
-  Object.assign(ctx, { tickClock, setBackdrop });
+  Object.assign(ctx, { tickClock, setBackdrop, withTime });
 }

@@ -3,7 +3,7 @@
 import { heapRequiredError, validateLayout } from "./layout";
 import { HEAP_POLICY } from "./policy";
 import { HEAP_MESSAGES, type HeapReason } from "./messages";
-import { addGuestbookEntry, getRoomBySlug, getRoomOwnerId, recordVisit, saveRoomLayout } from "./repo";
+import { addGuestbookEntry, getRoomBySlug, getRoomOwnerId, recordVisit, saveRoomLayout, saveRoomShot } from "./repo";
 import {
   addNote,
   parseNoteInput,
@@ -138,6 +138,36 @@ export async function saveLayoutAction(
 
   const result = await saveRoomLayout(roomId, viewer.id, check.layout, newName);
   if (!result.ok) return fail(result.reason);
+  return { ok: true };
+}
+
+// 방 사진 (방 이동 창의 방 카드 그림). 방 주인이 꾸미기를 저장하고 방으로 돌아오면 방 화면이 점심 빛으로 찍어 보낸다 (heap-room.tsx).
+// dataUrl: data:image/webp;base64,... (또는 jpeg, png). 크기는 HEAP_POLICY.roomShotMaxBytes 까지.
+const SHOT_PATTERN = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
+const SHOT_MAGIC: Record<string, (b: Buffer) => boolean> = {
+  "image/webp": (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
+  "image/jpeg": (b) => b[0] === 0xff && b[1] === 0xd8,
+  "image/png": (b) => b.subarray(1, 4).toString("latin1") === "PNG",
+};
+export async function saveRoomShotAction(
+  roomId: string,
+  dataUrl: string,
+): Promise<{ ok: true } | HeapFail<"not-signed-in" | "not-found" | "not-owner" | "invalid-shot">> {
+  const viewer = await getViewer();
+  if (!viewer) return fail("not-signed-in");
+  if (typeof roomId !== "string") return fail("not-found");
+  const match = typeof dataUrl === "string" && dataUrl.length < HEAP_POLICY.roomShotMaxBytes * 1.4 ? SHOT_PATTERN.exec(dataUrl) : null;
+  if (!match) return fail("invalid-shot");
+  const [, mime, b64] = match;
+  const image = Buffer.from(b64, "base64");
+  if (image.length === 0 || image.length > HEAP_POLICY.roomShotMaxBytes || !SHOT_MAGIC[mime](image)) return fail("invalid-shot");
+  try {
+    const result = await saveRoomShot(roomId, viewer.id, image, mime);
+    if (!result.ok) return fail(result.reason);
+  } catch {
+    // 마이그레이션(0017) 전의 DB
+    return fail("invalid-shot");
+  }
   return { ok: true };
 }
 
