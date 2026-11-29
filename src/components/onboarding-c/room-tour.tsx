@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { useRouter } from "next/navigation";
 import { MODE_SPOT, NAV_AFTER, PANEL_IDS, PANEL_SPOT, SPOTS, spotsFor, type SpotId } from "./story";
 import { Paper } from "./paper";
-import { PixelIcon } from "./icons";
+import { MenuIcon } from "./menu-icons";
 import { LoginPopup } from "./login-popup";
 import { CHAT_DOCK_OPEN, ChatDock } from "@/components/bubble/chat-dock";
 import { SettingsBook } from "@/components/settings/settings-book";
@@ -31,7 +31,7 @@ const SHOW_GUIDE = false;
 
 // 오른쪽 위 메뉴 단추: 홈, 로그인(로그인하면 마이페이지), 설정. 글자 없이 아이콘만 둔다. 챗은 오른쪽 아래 채팅 창(ChatDock)이다.
 // 왼쪽 위 "MEMOAMO"(.oc-corner)와 같은 위·옆 여백에 둔다.
-const MENU_ICON = 24;
+const MENU_ICON = 28;
 
 // 안내 팝업 자리: 가운데, 아래, 숨김(Esc 로 건너뛴 뒤 아직 아무 곳도 둘러보지 않음)
 type GuideSpot = "center" | "bottom" | "hidden";
@@ -245,7 +245,7 @@ export function RoomTour({
 
       <nav className="oc-menu" aria-label="Menu">
         <button type="button" className="oc-menu-btn" onClick={goHome} aria-label="Home" title="Home">
-          <PixelIcon name="home" size={MENU_ICON} />
+          <MenuIcon name="home" size={MENU_ICON} />
         </button>
         {signedIn ? (
           <button
@@ -255,7 +255,7 @@ export function RoomTour({
             aria-label={viewerName ? `My page (${viewerName})` : "My page"}
             title="My page"
           >
-            <PixelIcon name="user" size={MENU_ICON} />
+            <MenuIcon name="mypage" size={MENU_ICON} />
           </button>
         ) : (
           <button
@@ -268,11 +268,11 @@ export function RoomTour({
             aria-label="Login"
             title="Login"
           >
-            <PixelIcon name="login" size={MENU_ICON} />
+            <MenuIcon name="login" size={MENU_ICON} />
           </button>
         )}
         <button type="button" className="oc-menu-btn" onClick={() => setSheet("settings")} aria-label="Setting" title="Setting">
-          <PixelIcon name="settings" size={MENU_ICON} />
+          <MenuIcon name="setting" size={MENU_ICON} />
         </button>
       </nav>
 
