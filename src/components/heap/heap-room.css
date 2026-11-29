@@ -191,6 +191,23 @@
 .heap-room .email { user-select: all; }
 /* PC 링크 목록과 기념품 패널: 말풍선 꼴의 줄을 패널 폭에 맞춘다 */
 .heap-room .pc-list .bubble { align-self: stretch; max-width: none; }
+/* PC 창(링크 모음): 마이페이지 클립보드(settings/clipboard.css)와 같은 양식. 배경 그림 없이 종이색 바탕만 쓴다.
+   제목·칸 제목·이름은 --font-display 대문자, 값은 본문 글꼴, 단추는 흰 바탕 + 진한 테 + 갈색 글자 */
+.heap-room .pc-paper { --pc-ink: #1d1b19; --pc-brown: #4a1606; --pc-rule: #2b2a28; --pc-soft: #b9917a; width: min(460px, 100%); background: #fbf8f2; border-color: var(--pc-ink); }
+.heap-room .pc-paper .panel-head { background: none; border-bottom: 0; padding: 22px 24px 4px; }
+.heap-room .pc-paper .panel-head b { font: 500 34px/1.15 var(--font-display); letter-spacing: -0.01em; color: var(--pc-ink); }
+.heap-room .pc-paper .panel-head .btn { height: 28px; font: 700 12px/1 var(--font-nunito), var(--font-oc-body), sans-serif; color: var(--pc-brown); background: #fff; border: 1.5px solid #2a2422; }
+.heap-room .pc-paper .panel-head .btn:hover { background: #f3ebe4; }
+.heap-room .pc-paper .panel-body { padding: 18px 24px 26px; gap: 18px; }
+.heap-room .pc-head { margin: 0 0 4px; padding-bottom: 3px; border-bottom: 1.5px solid var(--pc-rule); font: 500 22px/1.25 var(--font-display); text-transform: uppercase; color: var(--pc-ink); }
+.heap-room .pc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label btn" "value btn"; align-items: center; column-gap: 12px; padding: 9px 0; border-bottom: 1.5px solid var(--pc-soft); }
+.heap-room .pc-row:last-child { border-bottom: 0; }
+.heap-room .pc-label { grid-area: label; font: 500 15px/1.3 var(--font-display); text-transform: uppercase; color: var(--pc-ink); overflow-wrap: anywhere; }
+.heap-room .pc-value { grid-area: value; min-width: 0; font: 400 14px/1.35 var(--font-oc-body), var(--font-text); color: #6b625b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heap-room .pc-btn { grid-area: btn; display: inline-flex; align-items: center; justify-content: center; min-width: 92px; height: 30px; padding: 0 12px; border: 1.5px solid #2a2422; border-radius: 4px; background: #fff; color: var(--pc-brown); font: 700 12px/1 var(--font-nunito), var(--font-oc-body), sans-serif; letter-spacing: 0.02em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.15s; }
+.heap-room .pc-btn:hover { background: #f3ebe4; }
+.heap-room .pc-btn:focus-visible { outline: 2px solid var(--pc-brown); outline-offset: 2px; }
+.heap-room .pc-empty { margin: 0; font: 400 14px/1.45 var(--font-oc-body), var(--font-text); color: #6b625b; }
 .heap-room .ks-pic { width: 100%; max-height: 260px; object-fit: cover; border-radius: 4px; background: #ddd; }
 .heap-room .ks-pic.tall { width: auto; max-width: 100%; align-self: center; }
 .heap-room .ks-meta { font-size: 13px; color: rgba(47, 44, 36, 0.62); font-variant-numeric: tabular-nums; }

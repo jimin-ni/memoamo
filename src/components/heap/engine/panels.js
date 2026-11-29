@@ -68,10 +68,39 @@ export function setupPanels(ctx) {
   bindOverlay(ctx, 'phone', 'phone-close', { backdrop: true });
 
   // PC (fn.kind "pc" 가 달린 책상, 모니터, 노트북): 크리에이터의 링크. fn.links 가 주인의 목록이고, 없으면 creator.json 링크가 대신한다.
+  // 마이페이지(settings/clipboard.css)와 같은 양식: 칸 제목과 굵은 밑줄, 그 아래 한 줄씩 이름(대문자) / 주소 / 흰 단추
+  function pcCopyBtn(L, em) {
+    const cp = el('button', 'pc-btn', '주소 복사'); cp.type = 'button';
+    cp.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(L.email); cp.textContent = '복사했어요'; }
+      catch { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(em); s.removeAllRanges(); s.addRange(rg); cp.textContent = '선택했어요'; }
+    });
+    return cp;
+  }
+  function pcRow(L) {
+    const row = el('div', 'pc-row');
+    row.appendChild(el('span', 'pc-label', L.title));
+    if (L.email) {
+      const em = el('span', 'pc-value email', L.email); row.appendChild(em);
+      row.appendChild(pcCopyBtn(L, em));
+    } else if (safeHref(L.url)) {
+      row.appendChild(el('span', 'pc-value', shortUrl(L.url)));
+      const a = link('열기 ↗', L.url); a.className = 'pc-btn'; row.appendChild(a);
+    }
+    return row;
+  }
   function openPc(fn) {
     const list = $('pc-list'); list.replaceChildren();
-    if (Array.isArray(fn.links)) for (const L of fn.links) list.appendChild(linkBubble(L)); else legacyLinks(list);
-    if (!list.children.length) list.appendChild(el('p', 'note', '아직 링크가 없어요.'));
+    const legacy = !Array.isArray(fn.links);
+    const links = legacy ? (creator.links ?? []) : fn.links;
+    if (legacy && creator.linksNote) list.appendChild(el('p', 'pc-empty', creator.linksNote));
+    if (links.length || (legacy && creator.linktree)) {
+      const sec = el('section', 'pc-section');
+      sec.appendChild(el('h2', 'pc-head', 'LINKS'));
+      for (const L of links) sec.appendChild(pcRow(L));
+      if (legacy && creator.linktree) sec.appendChild(pcRow({ title: '전체 목록', url: creator.linktree }));
+      list.appendChild(sec);
+    } else list.appendChild(el('p', 'pc-empty', '아직 링크가 없어요.'));
     $('pc').hidden = false;
   }
   bindOverlay(ctx, 'pc', 'pc-close', { backdrop: true });
