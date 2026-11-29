@@ -194,10 +194,11 @@ export function DockChat({
 }
 
 function NewMessageDivider() {
+  const tx = useTx();
   return (
     <div className="-mx-2.5 mb-[15px] flex items-center gap-[5px]" role="separator">
       <span className="h-px flex-1 bg-brand-gold" />
-      <span className="font-[family-name:var(--font-text)] text-[10px] leading-[13.5px] text-brand-gold">New Message</span>
+      <span className="font-[family-name:var(--font-text)] text-[10px] leading-[13.5px] text-brand-gold">{tx("새 메시지", "New Message")}</span>
       <span className="h-px flex-1 bg-brand-gold" />
     </div>
   );
@@ -246,7 +247,7 @@ function Message({
         </span>
       )}
       {deleted ? (
-        "deleted message"
+        tx("삭제된 메시지", "deleted message")
       ) : message.removed ? (
         <RemovedText messageId={message.id} canReveal={moderator} />
       ) : (

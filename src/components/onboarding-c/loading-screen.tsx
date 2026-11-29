@@ -1,4 +1,5 @@
 import "./loading-screen.css";
+import { T } from "@/components/t";
 
 // 온보딩 대기 화면. 뒤에 큰 대문자 "MEMOAMO"(Oswald), 그 위에서 덮인 책이 펼쳐졌다 덮이는 3D 로우폴리 아이콘.
 // 서버에서 그릴 수 있게 상태 없이 CSS 애니메이션만 쓴다: 페이지의 Suspense 대기 화면과,
@@ -36,7 +37,9 @@ export function LoadingScreen({ leaving = false }: { leaving?: boolean }) {
           </div>
         </div>
       </div>
-      <span className="ol-sr">Loading</span>
+      <span className="ol-sr">
+        <T ko="불러오는 중" en="Loading" />
+      </span>
     </div>
   );
 }

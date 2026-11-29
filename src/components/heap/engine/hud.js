@@ -22,7 +22,8 @@ export function setupHud(ctx) {
   // 왼쪽 위 이름 밑 글줄: TODAY·TOTAL, 그 밑에 크리에이터의 마지막 방문, 사진 더미를 보는 동안(sit)만 그 밑에 쇼츠·롱폼 수.
   // 영상 수는 그릴 때마다 센다: 채널 탭이 영상을 넣고 빼면 reels 가 바뀐다 (live.js 의 replaceReels)
   function renderMeta() {
-    $('meta').textContent = `TODAY ${ctx.visits.today} · TOTAL ${ctx.visits.total.toLocaleString('ko-KR')}`;
+    const total = ctx.visits.total.toLocaleString(tr('ko-KR', 'en-US'));
+    $('meta').textContent = tr(`오늘 ${ctx.visits.today} · 전체 ${total}`, `TODAY ${ctx.visits.today} · TOTAL ${total}`);
     const nShorts = reels.filter(r => !r.wide).length;
     $('reels').textContent = tr(`쇼츠 ${nShorts} · 롱폼 ${reels.length - nShorts}`, `Shorts ${nShorts} · Long-form ${reels.length - nShorts}`);
   }

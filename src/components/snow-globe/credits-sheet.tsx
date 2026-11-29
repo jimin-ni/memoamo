@@ -28,13 +28,13 @@ export function CreditsSheet({ onClose, className = "" }: { onClose: () => void;
       className={`cr-root ${className}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Credits"
+      aria-label={lang === "en" ? "Credits" : "출처"}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <section className="cr-sheet">
-        <h1 className="cb-title">Credits</h1>
+        <h1 className="cb-title">{lang === "en" ? "Credits" : "출처"}</h1>
         {CREDITS.map((g) => (
           <Section key={pick(g.title)} head={pick(g.title)}>
             <ul className="cr-list">
