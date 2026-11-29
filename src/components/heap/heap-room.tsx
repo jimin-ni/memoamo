@@ -295,7 +295,7 @@ export function HeapRoom({
     rootRef.current?.dispatchEvent(new CustomEvent("heap:reels", { detail: data.reels }));
   }, [data]);
   // 방 사진 (방 이동 창의 방 카드 그림, engine/loop.js 의 heap:shot): 꾸미기를 저장한 뒤 꾸미기를 닫고 방 모드로 돌아오면
-  // 잠시 기다렸다가(가구와 썸네일이 자리 잡게) 점심 빛으로 한 장 찍어 서버에 올린다. 방 모드가 아니어서 못 찍었으면 다음에 방 모드로 돌아올 때 다시 한다.
+  // 잠시 기다렸다가(가구와 썸네일이 자리 잡게) 저녁 빛으로 한 장 찍어 서버에 올린다. 방 모드가 아니어서 못 찍었으면 다음에 방 모드로 돌아올 때 다시 한다.
   useEffect(() => {
     if (!ready || editing || mode !== "room" || shotRoom === null || shotRoom !== data.roomUuid) return;
     const roomUuid = shotRoom;

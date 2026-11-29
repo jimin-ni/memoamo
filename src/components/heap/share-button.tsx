@@ -5,7 +5,7 @@ import { PixelIcon } from "../onboarding-c/icons";
 import { useTx } from "@/lib/i18n/use-localize";
 
 // 방 HUD의 공유 단추 (판정 J5). 방 주인과 방문자 모두에게 보인다.
-// 글자 없이 공유 아이콘만 둔다. 바닥에서 띄워 두고 위아래로 40px 오르내리며, 마우스를 올리면 멈춘다 (heap-room.css 의 .share-fab).
+// 글자 없이 공유 아이콘만 둔다. 바닥에서 띄워 두고 위아래로 20px 오르내리며, 마우스를 올리면 멈춘다 (heap-room.css 의 .share-fab).
 // 누르면 엔진이 지금 구도를 한 장 그려(heap:capture, engine/loop.js) PNG로 만든다. 화면 위 글자와 단추는 들어가지 않는다.
 // 사진은 클립보드에 넣고, 브라우저가 허락하면 같은 클릭에 방 주소도 글자로 함께 넣는다 (ClipboardItem 하나에 image/png + text/plain).
 // 안 되면 사진만, 그것도 안 되면 내려받기와 링크 복사 단추로 대신한다. 서버로는 아무것도 보내지 않는다.

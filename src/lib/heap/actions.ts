@@ -141,7 +141,7 @@ export async function saveLayoutAction(
   return { ok: true };
 }
 
-// 방 사진 (방 이동 창의 방 카드 그림). 방 주인이 꾸미기를 저장하고 방으로 돌아오면 방 화면이 점심 빛으로 찍어 보낸다 (heap-room.tsx).
+// 방 사진 (방 이동 창의 방 카드 그림). 방 주인이 꾸미기를 저장하고 방으로 돌아오면 방 화면이 저녁 빛으로 찍어 보낸다 (heap-room.tsx).
 // dataUrl: data:image/webp;base64,... (또는 jpeg, png). 크기는 HEAP_POLICY.roomShotMaxBytes 까지.
 const SHOT_PATTERN = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
 const SHOT_MAGIC: Record<string, (b: Buffer) => boolean> = {

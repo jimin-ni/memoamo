@@ -145,7 +145,7 @@ export const heapRooms = pgTable("heap_rooms", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// 방 사진 한 장 (0017). 방 이동 창의 방 카드 위쪽 그림. 방 주인이 꾸미기를 저장하면 점심 빛으로 다시 찍는다.
+// 방 사진 한 장 (0017). 방 이동 창의 방 카드 위쪽 그림. 방 주인이 꾸미기를 저장하면 저녁 빛으로 다시 찍는다.
 export const heapRoomShots = pgTable("heap_room_shots", {
   roomId: uuid("room_id").primaryKey(),
   image: bytea("image").notNull(),
