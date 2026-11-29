@@ -31,19 +31,23 @@
   width: calc(491.5 * var(--u));
   height: calc(1506.3 * var(--u));
 }
+/* 집게 그림은 잘리지 않은 원본(338 × 216.5)을 놓고 Figma 합성본처럼 6.4° 돌린다 */
 .cb-guestbook .gb-clip {
-  left: calc(41.2 * var(--u));
-  top: calc(-159.2 * var(--u));
-  width: calc(310.4 * var(--u));
-  height: calc(216.9 * var(--u));
+  left: calc(41.4 * var(--u));
+  top: calc(-165.6 * var(--u));
+  width: calc(338 * var(--u));
+  height: calc(216.5 * var(--u));
+  transform: rotate(6.37deg);
 }
 
 /* ─── 방 이동 배경: 폴라로이드(이 방의 최근 쇼츠), 집게 ─── */
+/* 집게 그림은 잘리지 않은 원본(338 × 179)을 놓고 Figma 합성본처럼 4.5° 돌린다 */
 .cb-explore .ex-clip {
-  left: calc(410.1 * var(--u));
-  top: calc(-146.5 * var(--u));
-  width: calc(325.8 * var(--u));
-  height: calc(186.7 * var(--u));
+  left: calc(417.1 * var(--u));
+  top: calc(-149.2 * var(--u));
+  width: calc(338 * var(--u));
+  height: calc(179 * var(--u));
+  transform: rotate(4.54deg);
 }
 /* 폴라로이드: 340 × 654 (그림 px) 를 8.2° 돌린 흰 카드. 안의 자리는 그림의 사진 칸과 글 줄을 카드 기준으로 옮긴 값 */
 .cb-explore .ex-polaroid {
