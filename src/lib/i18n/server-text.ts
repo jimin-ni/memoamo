@@ -197,7 +197,9 @@ export function localize(text: string | null | undefined, lang: Language): strin
     const m = re.exec(text);
     if (m) return fn(...m.slice(1));
   }
-  // "위치: 내용" 꼴의 검사 결과
+  // 검사 결과의 뒷부분만 온 것, 또는 "위치: 내용" 꼴의 검사 결과
+  const whole = detail(text);
+  if (whole) return whole.charAt(0).toUpperCase() + whole.slice(1);
   const colon = text.indexOf(": ");
   if (colon > 0) {
     const d = detail(text.slice(colon + 2));

@@ -558,7 +558,7 @@ export function RoomEditor({
       }
       // 서버가 돌려주는 detail은 "items[26].fn.links[6]: 이메일 주소가 …" 꼴이다. 크리에이터에게는 가구 번호를 뺀 말만 보여 주고 전체는 콘솔에 남긴다.
       if ("detail" in result) console.warn("[heap-room] 저장 거절", result.detail);
-      setSaveNote("detail" in result ? `${result.message} (${result.detail.replace(/^items\[\d+\][^:]*:\s*/, "")})` : result.message);
+      setSaveNote("detail" in result ? `${localize(result.message)} (${localize(result.detail.replace(/^items\[\d+\][^:]*:\s*/, ""))})` : localize(result.message));
     } catch {
       if (alive.current) setSaveNote(tx("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", "Couldn’t save. Please try again in a moment."));
     } finally {
