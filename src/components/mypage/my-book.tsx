@@ -258,6 +258,7 @@ function ChannelsSection({ creator, roomHref, t }: { creator: MyCreatorData; roo
 // 구독자(public)의 MY ROOM: 방을 만들려면 크리에이터가 되어야 한다 (Figma "MYPAGE - public").
 // 누르면 확인을 받고 본인 계정을 public -> creator 로 바꾼 뒤(/api/signup/creator, 서버가 그 한 가지만 허용한다) 방 만들기 화면(/room/me)으로 간다.
 function CreateRoomSection({ t }: { t: MyText }) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -278,8 +279,7 @@ function CreateRoomSection({ t }: { t: MyText }) {
                 body: JSON.stringify({ role: "creator" }),
               });
               if (!res.ok) throw new Error(String(res.status));
-              // 역할이 바뀐 세션으로 새로 읽도록 페이지째 이동한다
-              window.location.assign(MY_ROOM_HREF);
+              router.push(MY_ROOM_HREF);
             } catch {
               setPending(false);
               setError(t.createFailed);
