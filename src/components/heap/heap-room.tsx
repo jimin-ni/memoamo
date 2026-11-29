@@ -44,7 +44,7 @@ import { createPresenceClient, createPresenceHub, type PresenceClient, type Pres
 import { setPrefs, type NameShow } from "@/lib/settings/prefs";
 import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
 import "./heap-room.css";
-import { CREDITS } from "@/components/snow-globe/credits";
+import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
 // 크리에이터 정보(creator.json)는 public/heap/rooms/ 아래의 정적 파일이다. 나머지 방 데이터는 서버가 DB에서 읽어 data로 넘긴다.
@@ -176,7 +176,7 @@ export function HeapRoom({
   signInHere?: boolean;
   // 방 함께 있기를 켤지. /room 페이지만 true 를 넘긴다 (온보딩 방은 끈다)
   presence?: boolean;
-  // 오른쪽 아래 채팅 창(bubble/chat-dock.tsx)이 있는 화면: 휴대폰의 "버블 열기"가 버블 화면으로 가지 않고 채팅 창을 편다.
+  // 오른쪽 아래 채팅 창(bubble/chat-dock.tsx)이 있는 화면: 휴대폰을 누르면 휴대폰 화면 없이 채팅 창을 바로 편다.
   chatDock?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -184,6 +184,9 @@ export function HeapRoom({
   // 엔진이 알려 주는 값: 방이 화면에 떴는지(heap:ready), 지금 모드(heap:mode).
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState("room");
+  // 스노우 글로브를 누르면 뜨는 출처 표기 창 (heap:credits). 모드가 바뀌면 닫는다
+  const [credits, setCredits] = useState(false);
+  const closeCredits = useCallback(() => setCredits(false), []);
   // 책장에서 고른 앨범 (heap:album). 있으면 앨범 수첩을 띄운다
   const [album, setAlbum] = useState<Album | null>(null);
   const closeAlbum = useCallback(() => setAlbum(null), []);
@@ -370,11 +373,16 @@ export function HeapRoom({
         root.dispatchEvent(new CustomEvent("heap:reels", { detail: now.reels }));
       }
     };
-    const onMode = (e: Event) => setMode((e as CustomEvent<string>).detail);
+    const onMode = (e: Event) => {
+      setMode((e as CustomEvent<string>).detail);
+      setCredits(false);
+    };
+    const onCredits = () => setCredits(true);
     const onAlbum = (e: Event) => setAlbum((e as CustomEvent<Album>).detail);
     const onRemount = (e: Event) => setResume((e as CustomEvent<EditResume>).detail);
     root.addEventListener("heap:ready", onReady);
     root.addEventListener("heap:mode", onMode);
+    root.addEventListener("heap:credits", onCredits);
     root.addEventListener("heap:album", onAlbum);
     root.addEventListener("heap:remount", onRemount);
     // 다시 마운트할 때는 편집 중인 가구, 시간, 팔레트를 저장된 레이아웃 위에 얹어 띄운다. palette가 null이면 기본 색이다.
@@ -410,12 +418,9 @@ export function HeapRoom({
         presence: presenceOn ? presenceHub : undefined,
         pollMs: HEAP_POLICY.pollIntervalMs,
         bubbleHref: data.bubbleHref,
-        navigate: (href: string) => {
-          if (chatDock && href === mountData.bubbleHref) {
-            root.querySelector<HTMLButtonElement>("#phone-close")?.click();
-            window.dispatchEvent(new Event(CHAT_DOCK_OPEN));
-          } else router.push(href);
-        },
+        navigate: (href: string) => router.push(href),
+        // 오른쪽 아래 채팅 창이 있는 화면: 휴대폰을 누르면 휴대폰 화면 대신 채팅 창을 바로 편다 (engine/panels.js 의 openPhone)
+        openChat: chatDock ? () => window.dispatchEvent(new Event(CHAT_DOCK_OPEN)) : undefined,
         askSignIn: signInHere ? () => root.dispatchEvent(new CustomEvent("heap:signin", { detail: "chat" })) : undefined,
         // 기념품 링크가 유튜브 게시물인지 알아보는 데 쓴다 (엔진이 썸네일 주소를 만든다)
         parseLink: parsePieceUrl,
@@ -484,6 +489,7 @@ export function HeapRoom({
       cancelled = true;
       root.removeEventListener("heap:ready", onReady);
       root.removeEventListener("heap:mode", onMode);
+      root.removeEventListener("heap:credits", onCredits);
       root.removeEventListener("heap:album", onAlbum);
       root.removeEventListener("heap:remount", onRemount);
       setAlbum(null);
@@ -513,13 +519,11 @@ export function HeapRoom({
           <span className="name" id="cname" />
           <span className="meta" id="meta" />
           <span className="meta" id="visit" hidden />
+          <span className="meta" id="reels" hidden />
         </header>
         <div className="bottom">
           <div className="row" id="albumrow" hidden />
           <div className="row">
-            <button id="stand" className="btn" type="button" hidden>
-              일어나기
-            </button>
             <button id="flip" className="btn paper" type="button" hidden>
               뒤집기
             </button>
@@ -532,17 +536,8 @@ export function HeapRoom({
             <a id="ytlink" className="btn ghost" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>
               YouTube에서 보기
             </a>
-            <button id="sortexit" className="btn ghost" type="button" hidden>
-              책장에서 물러나기
-            </button>
             <button id="tree-write" className="btn" type="button" hidden>
               쪽지 쓰기
-            </button>
-            <button id="treeexit" className="btn ghost" type="button" hidden>
-              트리에서 물러나기
-            </button>
-            <button id="globeexit" className="btn ghost" type="button" hidden>
-              글로브에서 물러나기
             </button>
             {canEdit && ready && mode === "room" && !editing && (
               <button id="edit-open" className="btn ghost" type="button" onClick={() => setEditing(true)}>
@@ -552,7 +547,6 @@ export function HeapRoom({
             {ready && !editing && <ShareButton rootRef={rootRef} roomId={roomId} />}
             {presenceOn && ready && !editing && <PresenceControls hub={presenceHub} isOwner={canEdit} />}
           </div>
-          <p className="hint" id="hint" />
         </div>
         {/* 쪽지 트리 모드에서 쪽지가 나와 있을 때만 (tree.js). 화면 양옆에 뜬다. */}
         <button id="tree-prev" className="tree-step prev" type="button" aria-label="이전 쪽지" hidden>
@@ -599,41 +593,16 @@ export function HeapRoom({
         )}
       </div>
       <p id="toast" />
-      {/* 스노우 글로브 모드(engine/globe.js)의 출처 표기 목록 (snow-globe/credits.ts) */}
-      {mode === "globe" && (
-        <section id="globe-credits" className="panel" aria-label="출처 표기">
-          <div className="panel-head">
-            <b>Credits</b>
-          </div>
-          <div className="panel-body">
-            {CREDITS.map((g) => (
-              <div key={g.title}>
-                <h3>{g.title}</h3>
-                <ul>
-                  {g.items.map((c) => (
-                    <li key={c.name}>
-                      {c.url ? (
-                        <a href={c.url} target="_blank" rel="noopener noreferrer">
-                          {c.name}
-                        </a>
-                      ) : (
-                        c.name
-                      )}
-                      {c.by && <span> · {c.by}</span>}
-                      <span className="lic">{c.license}</span>
-                      {c.note && <small>{c.note}</small>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-      {/* 스노우 글로브 모드에서 눈이 내리는 3초 동안 보인다 (engine/globe.js) */}
-      <p id="globe-snow" aria-live="polite">
-        ❄ 눈이 내리는 중
-      </p>
+      {/* 끌기 안내 (engine/hud.js 의 showGuide): 화면 가운데에 아이콘과 글을 띄우고, 그 동작을 하면 지운다 */}
+      <div id="guide" aria-live="polite">
+        <span id="guide-icon" />
+        <span id="guide-text" />
+      </div>
+      {/* 안내 글 (engine/hud.js 의 setHint): 끌기 안내와 같은 모양으로 가운데에 한 번 띄우고, 누르거나 키를 누르면 지운다 */}
+      <p className="hint" id="hint" aria-live="polite" />
+      {/* 스노우 글로브 모드(engine/globe.js)에서 글로브를 누르면 뜨는 출처 표기 창 (snow-globe/credits-sheet.tsx).
+          방은 container-type 이라 fixed 가 방 안에 갇히므로 body 로 옮겨 화면 가운데에 띄운다 */}
+      {mode === "globe" && credits && createPortal(<CreditsSheet onClose={closeCredits} className={CARD_FONTS} />, document.body)}
       {/* 쪽지 쓰기 (tree-write.js): 3D 종이 위에 겹치는 글상자, 아래 조작 줄, 접은 쪽지를 끌어 걸 때의 안내 줄, 내 쪽지 지우기와 확인창 */}
       <div id="tree-sheet" hidden>
         <textarea

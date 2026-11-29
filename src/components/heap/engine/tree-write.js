@@ -137,7 +137,9 @@ export function setupTreeWrite(ctx, T) {
     ctl.inert = st !== 'sheet';
     dragEl.hidden = !(st === 'toHand' || st === 'ready' || st === 'carry' || st === 'sending');
     dragEl.inert = st !== 'ready';
-    $('ts-drag-text').textContent = st === 'carry' ? '초록색이 보이는 곳에 놓으면 달려요' : st === 'sending' ? '다는 중이에요…' : '접은 쪽지를 집어 트리 위에 끌어다 놓으세요';
+    // 끌어다 놓으라는 안내는 화면 가운데에 잠깐 띄운다 (hud.js 의 showGuide). 아래 판에는 끄는 중과 다는 중의 글만 쓴다
+    const dragText = st === 'carry' ? '초록색이 보이는 곳에 놓으면 달려요' : st === 'sending' ? '다는 중이에요…' : '';
+    $('ts-drag-text').textContent = dragText; $('ts-drag-text').hidden = !dragText;
     if (!writing) delBtn.hidden = true;
     syncButtons();
   }
@@ -149,7 +151,11 @@ export function setupTreeWrite(ctx, T) {
     setDisabled(boxBtn, st !== 'ready');
     setDisabled(reopenBtn, st !== 'ready');
   }
-  function setSt(next) { st = next; ui(); }
+  function setSt(next) {
+    const was = st; st = next; ui();
+    if (next === 'ready' && was === 'toHand') ctx.showGuide?.('treeDrop');
+    else if (next === 'carry') ctx.doneGuide?.('treeDrop');
+  }
 
   function ensureChips() {
     if (tintsEl.childElementCount) return;

@@ -61,12 +61,15 @@
 .oc-room-host:not(.live) .heap-room .hud,
 .oc-room-host:not(.live) .heap-room #toast { visibility: hidden; }
 .oc-room-host[data-mode="room"] .heap-room .hud .bottom { visibility: hidden; }
+/* 가운데 안내 글(#hint)도 스크롤하는 동안과 방을 걷는 동안에는 띄우지 않는다 (예전 바닥 안내 줄과 같다) */
+.oc-room-host:not(.live) .heap-room #hint,
+.oc-room-host[data-mode="room"] .heap-room #hint { display: none; }
 /* 방 주인의 꾸미기 단추(#edit-open)만은 방 안에서 보인다. 스크롤하는 동안(.live 전)과 체크리스트도 감춘다. */
 .oc-room-host.live[data-mode="room"] .heap-room .hud .bottom #edit-open { visibility: visible; }
 .oc-room-host:not(.live) .heap-room .setup-check,
 .oc-room-host:not(.live) .heap-room .setup-pill { visibility: hidden; }
-/* 꾸미는 동안에는 둘러보기(안내 팝업, 내비게이션 바, 왼쪽 위 서비스 이름)를 걷는다. 꾸미기의 위 막대와 겹치기 때문이다. */
-.oc-stage:has(.heap-room.editing) :is(.oc-guide, .oc-nav, .oc-corner, .oc-chat) { display: none; }
+/* 꾸미는 동안에는 둘러보기(안내 팝업, 메뉴 단추, 왼쪽 위 서비스 이름)를 걷는다. 꾸미기의 위 막대와 겹치기 때문이다. */
+.oc-stage:has(.heap-room.editing) :is(.oc-guide, .oc-menu, .oc-corner, .oc-chat) { display: none; }
 /* 왼쪽 위 방 이름 자리에는 .oc-corner 의 "MEMOAMO"를 쓴다. 이름 칸은 자리만 남겨 아래 줄이 그대로 있게 한다. */
 .oc-room-host .heap-room .who .name { visibility: hidden; }
 .oc-corner {
@@ -336,53 +339,42 @@
   to { transform: scale(1); }
 }
 
-/* 6. 내비게이션 바 */
-.oc-nav {
+/* 6. 오른쪽 위 메뉴 단추 (홈, 로그인·마이페이지, 설정). 왼쪽 위 "MEMOAMO"(.oc-corner)와 같은 위·옆 여백, 같은 줄 높이(48px)에 맞춘다.
+   바탕 없이 아이콘만, 글자 없음 */
+.oc-menu {
   position: absolute;
-  top: 18px;
-  left: 50%;
-  transform: translate(-50%, -140%);
-  transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2);
-}
-.oc-nav.open {
-  transform: translate(-50%, 0) rotate(0.4deg);
-}
-.oc-nav .oc-paper-body {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-}
-/* nav-link: 바탕 없음, 13~14px 600. 올리거나 고르면 2px ink 밑줄 */
-.oc-nav-btn {
+  top: 20px;
+  right: max(20px, env(safe-area-inset-right, 0px));
+  height: 48px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px 10px 8px;
+}
+.oc-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: 4px;
   background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  font-family: var(--font-text);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
+  color: #eee7e4; /* 받은 SVG 의 색. 바탕이 없어 어두운 방 위에 바로 놓인다 */
   cursor: pointer;
-  transition: box-shadow 0.15s;
+  opacity: 1; /* 늘 완전히 불투명하게. 마우스를 올리면 흐려지는 대신 흰색이 된다 */
+  transition: color 0.15s;
 }
-.oc-nav-btn:hover,
-.oc-nav-btn:focus-visible {
-  box-shadow: inset 0 -2px 0 var(--color-ink);
+.oc-menu-btn:hover {
+  color: #ffffff;
 }
-.oc-nav-btn:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 1px;
+.oc-menu-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
-/* 로그인한 사람의 이름: 누르면 마이페이지 */
-.oc-nav-name {
-  font-weight: 800;
+/* 방의 음악 플레이어(오른쪽 위)는 메뉴 단추 아래로 내린다 */
+.oc-room-host .heap-room #music {
+  top: 76px;
 }
 
 /* 7. 로그인 팝업 */
@@ -640,17 +632,13 @@
     text-align: center;
     transform: translateY(var(--oc-shift));
   }
-  /* 한 줄에 다 들어가지 않으면 두 줄로 */
-  .oc-nav { width: max-content; max-width: calc(100vw - 32px); }
-  .oc-nav .oc-paper-body { flex-wrap: wrap; justify-content: center; gap: 2px; padding: 8px 10px; }
-  .oc-nav-btn { padding: 6px 8px 6px 6px; font-size: 13px; }
-  /* 왼쪽 위 "MEMOAMO"와 방 정보 줄 아래로 내린다 */
-  .oc-nav { top: 100px; }
+  .oc-menu { gap: 6px; }
+  .oc-menu-btn { width: 36px; height: 36px; }
   .oc-corner { font-size: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .oc-scroll-hint .oc-bob,
   .oc-ready span { animation: none; }
-  .oc-guide, .oc-nav { transition-duration: 0.01s; }
+  .oc-guide { transition-duration: 0.01s; }
 }

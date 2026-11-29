@@ -1,9 +1,11 @@
 /* 설정(/settings)과 마이페이지(/mypage)의 클립보드 (clipboard.tsx). Figma "6차" Home - Setting, MYPAGE.
    모든 크기는 Figma 프레임(2880×1800)의 px 값에 --u 를 곱한다. --u 는 화면에 맞춘 1 Figma px 의 CSS 길이다.
-   배경 세 겹 (public/settings/): film(맨 뒤, 기울어진 필름 판) -> paper(종이) -> clip(집게). 자리는 Figma 합성본 기준이다. */
+   배경 세 겹 (public/settings/): film(맨 뒤, 기울어진 필름 판) -> paper(종이) -> clip(집게). 자리는 Figma 합성본 기준이다.
+   --base 는 배경 그림과 글 칸의 자리에 쓴다. 글 칸 안(.cb-body)의 --u 는 --base 의 1.1025 배(1.05 를 두 번)라 글, 단추, 선이 그만큼 크다. */
 
 .cb-root {
-  --u: min(calc(100vw / 1000), calc(100dvh / 1560));
+  --base: min(calc(100vw / 1000), calc(100dvh / 1560));
+  --u: var(--base);
   --ink: #1d1b19;
   --brown: #4a1606;
   --rule: #2b2a28;
@@ -23,7 +25,7 @@
 /* 방 위에 띄운 경우: 배경은 방이다. 위의 내비게이션 바 자리(약 150 Figma px)를 비우고 그 아래에 놓는다 */
 /* Figma 프레임은 1800 높이: 합성본 위쪽 262(내비게이션 바 자리), 아래쪽 107 을 비운다 */
 .cb-root.cb-overlay {
-  --u: min(calc(100vw / 1000), calc(100dvh / 1800));
+  --base: min(calc(100vw / 1000), calc(100dvh / 1800));
   position: fixed;
   /* 방 안의 단추(최대 30)와 채팅 창(40) 위, 내비게이션 바 아래 (아래 :has 규칙) */
   z-index: 45;
@@ -33,11 +35,11 @@
 }
 @media (min-width: 1000px) {
   .cb-root.cb-overlay {
-    --u: min(calc(100vw / 1600), calc(100dvh / 1800));
+    --base: min(calc(100vw / 1600), calc(100dvh / 1800));
   }
 }
-/* 띄워 둔 동안에도 내비게이션 바는 위에 보이고 누를 수 있다 (Figma Home - Setting) */
-.cb-overlay ~ .oc-nav {
+/* 띄워 둔 동안에도 메뉴 단추는 위에 보이고 누를 수 있다 (Figma Home - Setting) */
+.cb-overlay ~ .oc-menu {
   z-index: 46;
 }
 .cb-root.cb-overlay .cb-stage {
@@ -56,7 +58,7 @@
 }
 @media (min-width: 1000px) {
   .cb-root {
-    --u: min(calc(100vw / 1600), calc(100dvh / 1560));
+    --base: min(calc(100vw / 1600), calc(100dvh / 1560));
   }
 }
 
@@ -110,9 +112,11 @@
 .cb-scroll::-webkit-scrollbar {
   display: none;
 }
+/* 글, 단추, 선은 1.05 배를 두 번 (1.1025). 칸 자체의 여백과 너비는 --base 그대로 */
 .cb-body {
-  padding: calc(25 * var(--u)) 0 calc(48 * var(--u)) calc(56 * var(--u));
-  width: calc(863 * var(--u));
+  --u: calc(var(--base) * 1.1025);
+  padding: calc(25 * var(--base)) 0 calc(48 * var(--base)) calc(56 * var(--base));
+  width: calc(863 * var(--base));
 }
 
 /* 키보드로만 보이는 닫기 단추 (바깥 누르기, Esc 로도 닫힌다) */

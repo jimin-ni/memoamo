@@ -1,13 +1,14 @@
 "use client";
 
-// 방 안 둘러보기: 안내 팝업, 둘러보기 진행 점, 3곳을 둘러보면 내비게이션 바, 로그인 아이콘을 누르면 로그인 팝업.
+// 방 안 둘러보기: 안내 팝업, 둘러보기 진행 점, 오른쪽 위 메뉴 단추(홈, 로그인·마이페이지, 설정), 로그인 아이콘을 누르면 로그인 팝업.
 // 안내 팝업("Welcome in.")은 화면 가운데에 떴다가, 누르거나 3초가 지나면 아래로 내려간다.
+// [임시] 2026-11-29 안내 팝업은 SHOW_GUIDE 로 꺼 두었다. 되살리려면 true 로 바꾼다.
 // 온보딩 컨셉 B와 C가 함께 쓴다. 둘러보기는 엔진의 모드(heap:mode)와 열린 창(overlay 의 hidden)을 읽어서 센다. 엔진은 고치지 않는다.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { MODE_SPOT, NAV_AFTER, PANEL_IDS, PANEL_SPOT, SPOTS, spotsFor, type SpotId } from "./story";
 import { Paper } from "./paper";
-import { PixelIcon, type PixelIconName } from "./icons";
+import { MenuIcon } from "./menu-icons";
 import { LoginPopup } from "./login-popup";
 import { CHAT_DOCK_OPEN, ChatDock } from "@/components/bubble/chat-dock";
 import { SettingsBook } from "@/components/settings/settings-book";
@@ -25,16 +26,12 @@ const SIGNIN_REASONS: Record<string, string> = {
 type Sheet = "settings" | "mypage";
 // 가운데 안내 팝업이 아래로 내려가기까지
 const GUIDE_CENTER_MS = 3000;
+// 안내 팝업을 띄울지. 꺼도 둘러본 곳은 그대로 세고(내비게이션 바가 열린다) 팝업만 보이지 않는다
+const SHOW_GUIDE = false;
 
-// 내비게이션 바의 버튼: 홈, 폴라로이드, 레터, (로그인), 설정. 챗은 오른쪽 아래 채팅 창(ChatDock)으로 옮겼다.
-// go: 방 안에서 옮겨 갈 곳 (엔진의 heap:go, engine/nav.js). 레터는 쪽지 트리로 들어간다 (트리가 없는 방은 방명록).
-type Go = "room" | "polaroid" | "tree";
-const NAV_ITEMS: { id: string; icon: PixelIconName; label: string; go: Go }[] = [
-  { id: "home", icon: "home", label: "Home", go: "room" },
-  { id: "polaroid", icon: "image", label: "Polaroid", go: "polaroid" },
-  { id: "letter", icon: "mail", label: "Letter", go: "tree" },
-];
-const NAV_ICON = 28;
+// 오른쪽 위 메뉴 단추: 홈, 로그인(로그인하면 마이페이지), 설정. 글자 없이 아이콘만 둔다. 챗은 오른쪽 아래 채팅 창(ChatDock)이다.
+// 왼쪽 위 "MEMOAMO"(.oc-corner)와 같은 위·옆 여백에 둔다.
+const MENU_ICON = 28;
 
 // 안내 팝업 자리: 가운데, 아래, 숨김(Esc 로 건너뛴 뒤 아직 아무 곳도 둘러보지 않음)
 type GuideSpot = "center" | "bottom" | "hidden";
@@ -156,7 +153,7 @@ export function RoomTour({
   }, [hostRef, live]);
 
   // 방 안에 들어오면 안내 팝업이 가운데에 뜬다. 어디든 누르거나 3초가 지나면 아래로 내려간다.
-  const centered = live && !skipped && guideSpot === "center";
+  const centered = SHOW_GUIDE && live && !skipped && guideSpot === "center";
   useEffect(() => {
     if (!centered) return;
     const down = () => setGuideSpot("bottom");
@@ -179,16 +176,16 @@ export function RoomTour({
     else if (loginAction) hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:signedin", { detail: loginAction }));
     router.refresh();
   }, [router, hostRef, loginAction, chatRoom]);
-  // 방 안의 자리로 옮긴다: 홈(처음 들어온 상태), 탁자의 사진, 탁자의 휴대폰
-  const go = (where: Go) => {
+  // 홈: 방 안의 처음 들어온 자리로 옮긴다 (엔진의 heap:go, engine/nav.js). 다른 방으로 옮겨 왔으면 homeHref 로 간다
+  const goHome = () => {
     setSheet(null);
-    if (where === "room" && homeHref) {
+    if (homeHref) {
       router.push(homeHref);
       return;
     }
     // 홈은 온보딩이 끝난 처음 상태라 안내 팝업도 내린다
-    if (where === "room") setGuideSpot("hidden");
-    hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:go", { detail: where }));
+    setGuideSpot("hidden");
+    hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:go", { detail: "room" }));
   };
 
   if (!live) return null;
@@ -202,12 +199,12 @@ export function RoomTour({
   const allFound = countFound >= spots.length;
   // 앉기, 상영, 책장, 열린 창에서는 엔진의 단추와 창을 쓰므로 안내 팝업을 잠시 내린다.
   // 모든 곳을 둘러보면 안내 팝업은 닫는다.
-  const guideShown = spot !== "hidden" && engineMode === "room" && !panelOpen && !allFound && sheet === null;
+  const guideShown = SHOW_GUIDE && spot !== "hidden" && engineMode === "room" && !panelOpen && !allFound && sheet === null;
   const progressNote =
     allFound
       ? "You found every story here."
       : navOpen
-        ? "A menu just opened at the top."
+        ? "The chat just opened at the bottom right."
         : `${countFound} of ${spots.length} found`;
 
   return (
@@ -242,54 +239,41 @@ export function RoomTour({
         </Paper>
       </div>
 
-      {/* 내비게이션 바보다 먼저 그려서 바가 위에 남는다 */}
+      {/* 메뉴 단추보다 먼저 그려서 단추가 위에 남는다 */}
       {sheet === "settings" && <SettingsBook onClose={closeSheet} />}
       {sheet === "mypage" && signedIn && <MyPageSheet onClose={closeSheet} />}
 
-      <nav className={`oc-nav${navOpen ? " open" : ""}`} aria-label="Menu" aria-hidden={!navOpen}>
-        <Paper tape={["tl"]}>
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="oc-nav-btn"
-              onClick={() => go(item.go)}
-              tabIndex={navOpen ? 0 : -1}
-            >
-              <PixelIcon name={item.icon} size={NAV_ICON} />
-              <span className="oc-label">{item.label}</span>
-            </button>
-          ))}
-          {signedIn ? (
-            <button
-              type="button"
-              className="oc-nav-btn oc-nav-name"
-              onClick={() => setSheet("mypage")}
-              tabIndex={navOpen ? 0 : -1}
-              title="My page"
-            >
-              <PixelIcon name="user" size={NAV_ICON} />
-              <span>{viewerName}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="oc-nav-btn"
-              onClick={() => {
-                setSheet(null);
-                setLogin({ reason: LOGIN_REASON, action: null });
-              }}
-              tabIndex={navOpen ? 0 : -1}
-            >
-              <PixelIcon name="login" size={NAV_ICON} />
-              <span className="oc-label">Login</span>
-            </button>
-          )}
-          <button type="button" className="oc-nav-btn" onClick={() => setSheet("settings")} tabIndex={navOpen ? 0 : -1}>
-            <PixelIcon name="settings" size={NAV_ICON} />
-            <span className="oc-label">Setting</span>
+      <nav className="oc-menu" aria-label="Menu">
+        <button type="button" className="oc-menu-btn" onClick={goHome} aria-label="Home" title="Home">
+          <MenuIcon name="home" size={MENU_ICON} />
+        </button>
+        {signedIn ? (
+          <button
+            type="button"
+            className="oc-menu-btn"
+            onClick={() => setSheet("mypage")}
+            aria-label={viewerName ? `My page (${viewerName})` : "My page"}
+            title="My page"
+          >
+            <MenuIcon name="mypage" size={MENU_ICON} />
           </button>
-        </Paper>
+        ) : (
+          <button
+            type="button"
+            className="oc-menu-btn"
+            onClick={() => {
+              setSheet(null);
+              setLogin({ reason: LOGIN_REASON, action: null });
+            }}
+            aria-label="Login"
+            title="Login"
+          >
+            <MenuIcon name="login" size={MENU_ICON} />
+          </button>
+        )}
+        <button type="button" className="oc-menu-btn" onClick={() => setSheet("settings")} aria-label="Setting" title="Setting">
+          <MenuIcon name="setting" size={MENU_ICON} />
+        </button>
       </nav>
 
       {chatRoom && navOpen && (
