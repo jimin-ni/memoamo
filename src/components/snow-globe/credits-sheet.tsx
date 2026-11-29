@@ -6,9 +6,12 @@
 import "./credits-sheet.css";
 import { useEffect } from "react";
 import { Section } from "@/components/settings/clipboard";
-import { CREDITS } from "./credits";
+import { CREDITS, type Text } from "./credits";
+import { useLanguage } from "@/lib/settings/prefs";
 
 export function CreditsSheet({ onClose, className = "" }: { onClose: () => void; className?: string }) {
+  const lang = useLanguage();
+  const pick = (t: Text) => (typeof t === "string" ? t : t[lang === "en" ? 1 : 0]);
   // 방 엔진은 window 에서 Esc 를 받아 글로브에서 물러나므로, 창이 떠 있는 동안은 먼저 잡아 창만 닫는다
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -33,29 +36,29 @@ export function CreditsSheet({ onClose, className = "" }: { onClose: () => void;
       <section className="cr-sheet">
         <h1 className="cb-title">Credits</h1>
         {CREDITS.map((g) => (
-          <Section key={g.title} head={g.title}>
+          <Section key={pick(g.title)} head={pick(g.title)}>
             <ul className="cr-list">
               {g.items.map((c) => (
-                <li key={c.name} className="cr-item">
+                <li key={pick(c.name)} className="cr-item">
                   <span className="cr-name">
                     {c.url ? (
                       <a href={c.url} target="_blank" rel="noopener noreferrer">
-                        {c.name}
+                        {pick(c.name)}
                       </a>
                     ) : (
-                      c.name
+                      pick(c.name)
                     )}
                     {c.by && <span className="cr-by"> · {c.by}</span>}
                   </span>
-                  <span className="cr-lic">{c.license}</span>
-                  {c.note && <small className="cr-note">{c.note}</small>}
+                  <span className="cr-lic">{pick(c.license)}</span>
+                  {c.note && <small className="cr-note">{pick(c.note)}</small>}
                 </li>
               ))}
             </ul>
           </Section>
         ))}
         <button type="button" className="cb-close" onClick={onClose}>
-          닫기
+          {lang === "en" ? "Close" : "닫기"}
         </button>
       </section>
     </div>
