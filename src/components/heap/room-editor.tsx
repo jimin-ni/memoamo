@@ -565,7 +565,7 @@ export function RoomEditor({
       if (alive.current) setSaving(false);
     }
     return false;
-  }, [saving, room, st, roomUuid, send, onSaved, prefill, tx]);
+  }, [saving, room, st, roomUuid, send, onSaved, prefill, tx, localize]);
 
   // Ctrl+S 는 저장. 브라우저의 페이지 저장은 막는다.
   useEffect(() => {
