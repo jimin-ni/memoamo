@@ -526,9 +526,6 @@ export function HeapRoom({
         <div className="bottom">
           <div className="row" id="albumrow" hidden />
           <div className="row">
-            <button id="stand" className="btn" type="button" hidden>
-              일어나기
-            </button>
             <button id="flip" className="btn paper" type="button" hidden>
               뒤집기
             </button>
@@ -541,17 +538,8 @@ export function HeapRoom({
             <a id="ytlink" className="btn ghost" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>
               YouTube에서 보기
             </a>
-            <button id="sortexit" className="btn ghost" type="button" hidden>
-              책장에서 물러나기
-            </button>
             <button id="tree-write" className="btn" type="button" hidden>
               쪽지 쓰기
-            </button>
-            <button id="treeexit" className="btn ghost" type="button" hidden>
-              트리에서 물러나기
-            </button>
-            <button id="globeexit" className="btn ghost" type="button" hidden>
-              글로브에서 물러나기
             </button>
             {canEdit && ready && mode === "room" && !editing && (
               <button id="edit-open" className="btn ghost" type="button" onClick={() => setEditing(true)}>
@@ -608,6 +596,11 @@ export function HeapRoom({
         )}
       </div>
       <p id="toast" />
+      {/* 끌기 안내 (engine/hud.js 의 showGuide): 화면 가운데에 아이콘과 글을 3초 띄우고, 그 동작을 하면 바로 지운다 */}
+      <div id="guide" aria-live="polite">
+        <span id="guide-icon" />
+        <span id="guide-text" />
+      </div>
       {/* 스노우 글로브 모드(engine/globe.js)에서 글로브를 누르면 뜨는 출처 표기 창 (snow-globe/credits-sheet.tsx).
           방은 container-type 이라 fixed 가 방 안에 갇히므로 body 로 옮겨 화면 가운데에 띄운다 */}
       {mode === "globe" && credits && createPortal(<CreditsSheet onClose={closeCredits} className={CARD_FONTS} />, document.body)}

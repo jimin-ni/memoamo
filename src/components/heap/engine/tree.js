@@ -610,7 +610,7 @@ export function setupTree(ctx) {
     if (W?.move(e) || R?.active()) return;
     if (press && press.id === e.pointerId && !busy()) {
       const dx = e.clientX - press.x;
-      if (!press.turning && Math.hypot(dx, e.clientY - press.y) > 6) { press.turning = true; setHover(null); }
+      if (!press.turning && Math.hypot(dx, e.clientY - press.y) > 6) { press.turning = true; setHover(null); ctx.doneGuide?.('tree'); }
       if (press.turning) { rig.turn = press.turn + dx * TURN_PER_PX; rig.pivot.rotation.y = rig.turn; setCursor(); return; }
     }
     if (!press && e.pointerType === 'mouse' && !busy() && !W?.active()) { const h = pick(e); setHover(h?.note ?? null, !!h?.box && !h.note); }
@@ -626,8 +626,9 @@ export function setupTree(ctx) {
     // 쪽지가 나와 있는 동안 종이 밖을 누르면 접어 넣는다
     if (opened) { if (!(hit?.packet && hit.note === opened)) closeNote(); return; }
     if (busy()) return;
-    if (hit?.box && !hit.note) { B?.open(); return; } // 쪽지함 상자
-    if (!hit?.note) return;
+    if (!hit) { exitTree(); return; } // 트리와 쪽지함 밖(배경)을 누르면 물러난다
+    if (hit.box && !hit.note) { B?.open(); return; } // 쪽지함 상자
+    if (!hit.note) return;
     if (hit.note.data.sealed) { // 봉인: 열지 않고 날짜만 알려 준다
       const day = revealAt ? revealDay(revealAt) : '';
       toast(day ? `${day}에 열려요` : '아직 열 수 없어요');
@@ -642,7 +643,6 @@ export function setupTree(ctx) {
   });
   on($('tree-prev'), 'click', () => step(-1));
   on($('tree-next'), 'click', () => step(1));
-  on($('treeexit'), 'click', () => treeEscape());
 
   // ----- 들어가고 나가기 -----
   // 시점은 트리에서 방 가운데 쪽으로 둔다. 트리가 벽을 보고 서 있어도 카메라가 벽 밖으로 나가지 않게 하고, 방 안에 가둔다.
@@ -678,6 +678,7 @@ export function setupTree(ctx) {
     rig.settled = false; rig.view = viewOf(rig);
     rig.turn = rig.view.yaw; rig.pivot.rotation.y = rig.turn;
     setHint('tree'); ctx.goTo({ pos: rig.view.pos.clone(), target: rig.view.target.clone() }); syncUI(); syncNav();
+    ctx.showGuide?.('tree');
   }
   // 방 주인이 안 읽은 쪽지를 열면 그 쪽지만 읽은 것으로 한다 (L9: 점은 주인이 쪽지를 열기 전까지 보여야 한다). 다 펼쳐진 뒤에 부른다.
   // 봉인 중이면 서버가 표시하지 않는다 (marked 0). 실패하면 점이 남아 다음에 열 때 다시 한다. 안 읽은 수(HUD)는 ctx.unreadNotes 와 ctx.renderMeta 로 맞춘다.
@@ -699,7 +700,7 @@ export function setupTree(ctx) {
     ctx.mode = 'room'; ctx.camGoal = null; ctx.me.visible = true;
     setCursor(); setHint('room'); syncUI(); syncNav();
   }
-  // Esc 와 물러나기 단추: 나온 쪽지가 있으면 접고, 없으면 트리 모드에서 나간다
+  // Esc: 나온 쪽지가 있으면 접고, 없으면 트리 모드에서 나간다
   function treeEscape() {
     if (W?.escape()) return; // 쓰기 판, 확인창, 끌던 쪽지
     if (R?.escape() || B?.escape()) return; // 답장 판, 쪽지함 목록

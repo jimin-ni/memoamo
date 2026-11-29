@@ -64,7 +64,7 @@ export function setupInput(ctx) {
   canvas.addEventListener('pointermove', ev => {
     if (down?.card && !ctx.dragging && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6) {
       ctx.dragging = down.card; ctx.hovered = null; canvas.setPointerCapture?.(ev.pointerId);
-      settle(); setHint('drag');
+      settle(); setHint('drag'); ctx.doneGuide('sit');
     }
     if (ctx.dragging) {
       rayFrom(ev);
@@ -109,7 +109,8 @@ export function setupInput(ctx) {
       const hit = hits.find(h => h.object.userData.card !== ctx.held);
       if (hit?.object.userData.slot) return openSlot(hit.object.userData.slot); // 더미 곁의 휴대폰, 방명록
       if (ctx.held) return putBack();
-      if (hit) pickUp(hit.object.userData.card);
+      if (hit) return pickUp(hit.object.userData.card);
+      if (onEmpty()) stand(); // 카드와 더미 곁 물건에서 떨어진 빈 곳(탁자 밖의 바닥, 벽 포함): 일어선다 (Esc 와 같다)
       return;
     }
     const hit = ray.intersectObjects([...(ctx.heapBoxParts || []), ...pickables, ...ctx.build.slotMeshes, ...ctx.build.seatMeshes, ...shelfParts, ...doorParts, floor], false)[0];
@@ -125,17 +126,14 @@ export function setupInput(ctx) {
     else if (SEAT) walkRoute(SEAT.clone(), 'sit', ctx.heapBoxParts || []); // 사진 더미(카드, 상자): 더미를 보는 자리로 걸어가 본다
   });
 
-  // 앉은 자리: 카드와 더미 곁 물건에서 떨어진 빈 곳을 두 번 누르면 일어선다 (Escape, 일어나기와 같다).
+  // 앉은 자리의 빈 곳: 마지막 rayFrom 이 카드, 더미 곁 물건, 더미 상자에 닿지 않고 탁자 위 더미 둘레도 아니다.
   // 탁자 밖(바닥, 벽)을 눌러도 빈 곳이다. 카드를 든 동안은 한 번 누르기가 내려놓기라 여기에 오지 않는다
   const topPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  on(canvas, 'dblclick', ev => {
-    if (ctx.mode !== 'sit' || ctx.held || ctx.dragging || ctx.camGoal) return;
-    rayFrom(ev);
-    if (ray.intersectObjects([...pickables, ...ctx.build.slotMeshes, ...(ctx.heapBoxParts || [])], false).length) return;
+  function onEmpty() {
+    if (ray.intersectObjects([...pickables, ...ctx.build.slotMeshes, ...(ctx.heapBoxParts || [])], false).length) return false;
     topPlane.constant = -(HOST?.top ?? 0);
-    if (ray.ray.intersectPlane(topPlane, _hit) && ctx.nearHeapThing?.(_hit.x, _hit.z)) return;
-    stand();
-  });
+    return !(ray.ray.intersectPlane(topPlane, _hit) && ctx.nearHeapThing?.(_hit.x, _hit.z));
+  }
 
   Object.assign(ctx, { anyOverlay, keys });
 }

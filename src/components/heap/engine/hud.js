@@ -37,14 +37,14 @@ export function setupHud(ctx) {
     near: 'E 또는 사진 더미를 눌러 보기',
     nearShelf: 'E 또는 책장을 눌러 앨범 정리하기',
     nearDoor: 'E 또는 문을 눌러 다른 방으로',
-    sit: '사진을 눌러 집기 · 끌어서 옮기기',
+    sit: '사진을 눌러 집기 · 바깥을 누르거나 Esc로 일어나기',
     held: '사진을 눌러 뒤집기 · 두 번 눌러 영상 보기 · 바깥을 눌러 내려놓기',
     drag: '원하는 곳에 놓으세요',
-    shelf: '앨범을 눌러 안을 보기 · Esc로 물러나기',
+    shelf: '앨범을 눌러 안을 보기 · 바깥을 누르거나 Esc로 물러나기',
     nearTree: 'E 또는 트리를 눌러 쪽지 보기',
-    tree: '장식을 눌러 쪽지 읽기 · 끌어서 트리 돌리기 · Esc로 물러나기',
+    tree: '장식을 눌러 쪽지 읽기 · 바깥을 누르거나 Esc로 물러나기',
     treeNote: '‹ › 로 다른 쪽지 · 바깥을 누르거나 Esc로 접기',
-    globe: '끌어서 글로브 돌리기 · 누르면 출처 · 바깥이나 Esc로 물러나기',
+    globe: '글로브를 누르면 출처 · 바깥을 누르거나 Esc로 물러나기',
     perch: '방향키·WASD 또는 바닥을 눌러 일어나기 · Esc로도 일어나요',
   };
   // 트리 모드 안내에는 쪽지함의 개수가 붙는다 (자리가 없는 쪽지: tree.js 의 ctx.boxedNotes)
@@ -52,18 +52,42 @@ export function setupHud(ctx) {
   const setHint = k => { const t = hintText(k); if (hint.dataset.k !== k || hint.textContent !== t) { hint.dataset.k = k; hint.textContent = t; } };
   const refreshHint = () => { if (hint.dataset.k) setHint(hint.dataset.k); };
 
+  // 끌기 안내: 화면 가운데에 아이콘과 글을 GUIDE_MS 동안 띄운다. 그 동작을 하면(doneGuide) 시간이 남아도 지운다.
+  // 안내마다 모드가 있어, 그 모드를 떠나도 지운다 (syncUI). 끌기 안내는 바닥 안내 줄(HINTS)에 다시 쓰지 않는다.
+  const GUIDE_MS = 3000;
+  const ICONS = { // Pixelarticons 2.4.2 (MIT): move, arrows-horizontal, drag-and-drop
+    move: 'M13 2h2v2h2v2h-4v5h5V7h2v2h2v2h2v2h-2v2h-2v2h-2v-4h-5v5h4v2h-2v2h-2v2h-2v-2H9v-2H7v-2h4v-5H6v4H4v-2H2v-2H0v-2h2V9h2V7h2v4h5V6H7V4h2V2h2V0h2v2Z',
+    turn: 'M13 13v-2h10v2zm6 2v-2h2v2zm-2 2v-2h2v2zm2-6V9h2v2zM17 15V7h2v8zm-6-2v-2H1v2zm-6 2v-2H3v2zm2 2v-2H5v2zm-2-6V9H3v2zM7 15V7H5v8z',
+    drop: 'M11 21H9v-2h2v2Zm10 0h-2v-2h2v2ZM9 19H7V9h2v10Zm10-4h-2v2h-2v2h-2v-6h6v2Zm0 4h-2v-2h2v2ZM5 17H3v-2h2v2Zm0-4H3v-2h2v2Zm16-2h-2V9h2v2ZM5 9H3V7h2v2Zm14 0H9V7h10v2ZM5 5H3V3h2v2Zm4 0H7V3h2v2Zm4 0h-2V3h2v2Zm4 0h-2V3h2v2Z',
+  };
+  const GUIDES = {
+    sit: { mode: 'sit', icon: 'move', text: '사진을 끌어서 옮겨 보세요' },
+    tree: { mode: 'tree', icon: 'turn', text: '끌어서 트리를 돌려 보세요' },
+    globe: { mode: 'globe', icon: 'turn', text: '끌어서 글로브를 돌려 보세요' },
+    treeDrop: { mode: 'tree', icon: 'drop', text: '접은 쪽지를 트리 위로 끌어다 놓으세요' },
+  };
+  const guideEl = $('guide');
+  let guideKey = null, guideTimer = 0;
+  function hideGuide() { clearTimeout(guideTimer); guideKey = null; guideEl.classList.remove('on'); }
+  function showGuide(k) {
+    const g = GUIDES[k];
+    if (!g) return;
+    $('guide-icon').innerHTML = `<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="${ICONS[g.icon]}" fill="currentColor"/></svg>`;
+    $('guide-text').textContent = g.text;
+    guideKey = k; guideEl.classList.add('on');
+    clearTimeout(guideTimer); guideTimer = setTimeout(hideGuide, GUIDE_MS);
+  }
+  const doneGuide = k => { if (guideKey === k) hideGuide(); };
+  ctx.onDispose(hideGuide);
+
   function syncUI() {
-    const seated = ctx.mode === 'sit';
-    $('stand').hidden = !(seated || ctx.perch);
+    if (guideKey && GUIDES[guideKey].mode !== ctx.mode) hideGuide();
     $('flip').hidden = !(ctx.mode === 'sit' && ctx.held);
     const isFan = c => c?.userData.reel.kind === 'fan';
     $('srclink').hidden = !(ctx.mode === 'sit' && ctx.held) || isFan(ctx.held);
     if (ctx.held && !isFan(ctx.held)) $('srclink').href = srcUrl(ctx.held.userData.reel);
     $('eject').hidden = true; $('ytlink').hidden = true; // 영사기를 걷어 내며 쓰지 않는다 (마크업은 heap-room.tsx)
-    $('sortexit').hidden = ctx.mode !== 'sort';
     $('albumrow').hidden = ctx.mode !== 'sort';
-    $('treeexit').hidden = ctx.mode !== 'tree';
-    $('globeexit').hidden = ctx.mode !== 'globe';
     $('tree-write').hidden = ctx.mode !== 'tree'; // 쪽지 쓰기 (tree-write.js)
     root.dispatchEvent(new CustomEvent('heap:mode', { detail: ctx.mode })); // heap-room.tsx shows its 꾸미기 button in room mode only
   }
@@ -71,5 +95,5 @@ export function setupHud(ctx) {
   ctx.toastTimer = 0;
   function toast(t) { $('toast').textContent = t; ctx.toastTimer = 2.2; }
 
-  Object.assign(ctx, { setHint, refreshHint, syncUI, toast, renderMeta, renderCreatorVisit, showName });
+  Object.assign(ctx, { setHint, refreshHint, syncUI, showGuide, doneGuide, toast, renderMeta, renderCreatorVisit, showName });
 }

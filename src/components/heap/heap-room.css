@@ -100,6 +100,18 @@
 /* 스노우 글로브 모드의 눈 표시 (engine/globe.js 가 .on 을 붙였다 뗀다) */
 .heap-room #globe-snow { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); color: #fff8ec; font-size: 14px; backdrop-filter: blur(4px); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; }
 .heap-room #globe-snow.on { opacity: 1; visibility: visible; }
+/* 끌기 안내 (engine/hud.js 의 showGuide): 화면 가운데에 아이콘과 글. 온보딩의 '스크롤' 안내와 같은 모양이다 */
+.heap-room #guide {
+  position: absolute; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 18px; border-radius: 12px;
+  background: rgba(12, 10, 8, 0.45); color: #fff; font: 700 14px/1.4 var(--cp-ui); text-align: center; text-wrap: balance;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+}
+.heap-room #guide.on { opacity: 1; visibility: visible; }
+.heap-room #guide-icon { display: flex; animation: guide-nudge 1.4s ease-in-out infinite; }
+@keyframes guide-nudge { 0%, 100% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .heap-room #guide-icon { animation: none; } }
 /* 방명록: 가이드의 text-input 과 hairline-divider */
 .heap-room .gb-list { display: flex; flex-direction: column; border-top: 1px solid var(--cp-ink); }
 .heap-room .gb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--cp-hair); font: 400 16px/1.5 var(--cp-ui); }
@@ -454,9 +466,22 @@
 .heap-room .setup-pill { position: absolute; overflow: hidden; border: 0; border-radius: 4px; padding: 6px 14px 8px; background: rgba(243, 234, 219, 0.96); color: var(--ink); font: 600 13px var(--ui); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
 .heap-room .setup-pill i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--olive); }
 
-/* 공유 (J5, share-button.tsx): 아래 단추 줄 위에 뜨는 작은 판 */
+/* 공유 (J5, share-button.tsx): 글자 없는 아이콘 단추. 바닥에서 띄워 가운데에 두고 위아래로 40px 오르내린다. 마우스를 올리면 멈춘다 */
+.heap-room .share-fab {
+  position: absolute; left: 50%; bottom: 110px; z-index: 4; pointer-events: auto;
+  display: inline-flex; align-items: center; justify-content: center; padding: 12px; margin: 0;
+  border: 0; background: transparent; color: #EEE7E4; cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  transform: translateX(-50%); animation: share-bob 2.4s ease-in-out infinite;
+}
+.heap-room .share-fab:hover, .heap-room .share-fab:focus-visible { animation-play-state: paused; }
+.heap-room .share-fab:focus-visible { outline: 2px solid #EEE7E4; outline-offset: 0; border-radius: 4px; }
+.heap-room .share-fab:disabled { cursor: progress; opacity: 0.6; }
+@keyframes share-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -40px); } }
+@media (prefers-reduced-motion: reduce) { .heap-room .share-fab { animation: none; } }
+/* 공유를 누른 뒤의 안내 판: 오르내리는 아이콘 위에 뜬다 */
 .heap-room .share-pop {
-  position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); z-index: 6; pointer-events: auto;
+  position: absolute; left: 50%; bottom: 190px; transform: translateX(-50%); z-index: 6; pointer-events: auto;
   width: min(380px, calc(100% - 32px)); box-sizing: border-box; padding: 10px 12px; border-radius: 12px;
   background: var(--paper); color: var(--ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); font-size: 13px;
 }

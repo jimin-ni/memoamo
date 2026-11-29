@@ -128,7 +128,7 @@ export function SetupChecklist({
         <div className="setup-meter" aria-hidden="true">
           <i style={{ width: "100%" }} />
         </div>
-        <p>첫 방 꾸미기를 모두 마쳤어요. 저장한 뒤에는 위의 ‘공유’로 방을 알릴 수 있어요.</p>
+        <p>첫 방 꾸미기를 모두 마쳤어요. 저장한 뒤에는 공유 아이콘으로 방을 알릴 수 있어요.</p>
       </section>
     );
   }

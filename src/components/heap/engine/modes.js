@@ -6,7 +6,6 @@ export function setupModes(ctx) {
   const {
     controls, me, SEAT, setHint, SIT_CAM, syncUI, requestPile, NEAR, settle, request, CLOSE, clampPlace,
     HOST, gauss, toTop, startAnim, on, $,
-    unperch,
   } = ctx;
 
   ctx.mode = 'room'; ctx.camGoal = null; ctx.held = null; ctx.heldFlipped = false; ctx.heldTurn = 0; ctx.loaded = null; ctx.hovered = null; ctx.dragging = null;
@@ -21,7 +20,7 @@ export function setupModes(ctx) {
     ctx.mode = 'sit'; ctx.walkTo = null; ctx.arrive = null; ctx.waypoints = []; ctx.perch = null; ctx.sitMove = null;
     // 방석으로 옮겨 앉는다 (loop.js 가 SETTLE_TIME 동안 옮긴다). 서서 보는 더미는 옆에 서서 더미를 본다 (props.js)
     ctx.heapMove = { t: 0, stand: me.position.clone().setY(0), seat: new THREE.Vector3(SEAT.x, HEAP_SIT_Y, SEAT.z), yawStand: me.rotation.y, yawSeat: ctx.seatFace ?? Math.PI };
-    setHint('sit'); goTo(SIT_CAM); syncUI();
+    setHint('sit'); goTo(SIT_CAM); syncUI(); ctx.showGuide('sit');
     requestPile(NEAR);
   }
   function stand() {
@@ -65,7 +64,6 @@ export function setupModes(ctx) {
   }
   on($('flip'), 'click', () => flip());
 
-  on($('stand'), 'click', () => (ctx.perch ? unperch() : stand()));
 
   Object.assign(ctx, { sit, pickUp, goTo, flip, flipAt, putBack, stand });
 }

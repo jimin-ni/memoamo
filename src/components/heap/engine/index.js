@@ -48,7 +48,7 @@ import { DEBUG_ON } from './debug-flags.js';
 
 // heap-room.tsx 가 그리고 엔진이 채우거나 보이게 하는 노드의 id. dispose 가 첫 렌더 상태로 되돌린다.
 const LISTS = ['cardview', 'albumrow', 'player-frame', 'music-frame', 'phone-feed', 'pc-list', 'ks-body', 'cal-body', 'gb-list', 'roomlist', 'ts-tints', 'ts-fonts'];
-const HIDDEN = ['cardview', 'visit', 'albumrow', 'stand', 'flip', 'srclink', 'eject', 'ytlink', 'sortexit', 'treeexit', 'globeexit', 'tree-write', 'tree-prev', 'tree-next', 'tree-sheet', 'ts-text', 'ts-ctl', 'ts-drag', 'tree-del', 'tree-confirm', 'player', 'player-shade', 'player-note', 'music', 'music-note', 'music-link', 'phone', 'pc', 'keepsake', 'calendar', 'grid', 'guestbook', 'rooms', 'rooms-legend'];
+const HIDDEN = ['cardview', 'visit', 'albumrow', 'flip', 'srclink', 'eject', 'ytlink', 'tree-write', 'tree-prev', 'tree-next', 'tree-sheet', 'ts-text', 'ts-ctl', 'ts-drag', 'tree-del', 'tree-confirm', 'player', 'player-shade', 'player-note', 'music', 'music-note', 'music-link', 'phone', 'pc', 'keepsake', 'calendar', 'grid', 'guestbook', 'rooms', 'rooms-legend'];
 
 /**
  * 방을 `root`(heap-room.tsx 가 그린 요소)에 올리고 dispose 함수를 돌려준다.

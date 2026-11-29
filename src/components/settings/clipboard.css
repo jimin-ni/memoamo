@@ -38,8 +38,8 @@
     --base: min(calc(100vw / 1600), calc(100dvh / 1800));
   }
 }
-/* 띄워 둔 동안에도 내비게이션 바는 위에 보이고 누를 수 있다 (Figma Home - Setting) */
-.cb-overlay ~ .oc-nav {
+/* 띄워 둔 동안에도 메뉴 단추는 위에 보이고 누를 수 있다 (Figma Home - Setting) */
+.cb-overlay ~ .oc-menu {
   z-index: 46;
 }
 .cb-root.cb-overlay .cb-stage {
