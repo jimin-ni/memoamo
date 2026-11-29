@@ -2,7 +2,7 @@
 import { el, bindOverlay } from './dom.js';
 import { fmtDay, reelKey } from './format.js';
 import { toEngineNote } from './tree-ids.js';
-import { tr, msg } from './lang.js';
+import { tr, msg, onLanguage } from './lang.js';
 
 export function setupLive(ctx) {
   const {
@@ -130,7 +130,8 @@ export function setupLive(ctx) {
   ctx.hideGuestbookRows = hideGuestbookRows;
   const gbRows = new Map((DATA.guestbook || []).map(e => [e.id, gbRow(e)]));
   const gbSorted = () => [...gbRows.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (a.id < b.id ? 1 : -1));
-  // 방명록 카드 한 장 (Figma "방명록" 템플릿): 이름, 날짜(월.일.년), 오른쪽 아래 HOST(방 주인) 또는 PUBLIC(방문자)
+  // 방명록 카드 한 장 (Figma "방명록" 템플릿): 이름, 날짜(월.일.년), 오른쪽 아래 주인(HOST) 또는 방문자(PUBLIC).
+  // 사람이 쓴 이름은 그대로 두고, 표시 글만 고른 언어로 쓴다
   const mdy = day => { const [y, m, d] = String(day).split('.'); return d ? `${m}.${d}.${y}` : String(day); };
   function gbCard(cls, name, date, badge) {
     const card = el('div', `gb-card ${cls}`.trim());
@@ -141,13 +142,13 @@ export function setupLive(ctx) {
   }
   function renderGuestbook() {
     const list = $('gb-list'); list.innerHTML = '';
-    if (ctx.creatorDay) list.appendChild(gbCard('owner', creator.name, mdy(ctx.creatorDay), 'HOST')); // 다녀감: 방 주인의 카드가 맨 앞
+    if (ctx.creatorDay) list.appendChild(gbCard('owner', creator.name, mdy(ctx.creatorDay), tr('주인', 'Host'))); // 다녀감: 방 주인의 카드가 맨 앞
     for (const e of gbSorted()) {
       const day = mdy(fmtDay(e.createdAt));
       const card = gbCard(e.screen ? (e.screen === 'removed' ? 'removed' : 'mine-only') : '',
         e.screen === 'removed' ? msg(e.name) : e.name, // 내려간 줄은 이름 대신 삭제 안내(서버 원문)
         e.screen === 'blocked' || e.screen === 'held' ? `${day} · ${tr('나에게만 보여요', 'Only visible to you')}` : day,
-        'PUBLIC');
+        tr('방문자', 'Public'));
       if (opts.signedIn && !e.mine && !e.screen?.match(/^(blocked|held)$/)) card.appendChild(gbTools(e));
       list.appendChild(card);
     }
@@ -205,6 +206,8 @@ export function setupLive(ctx) {
       if (!ctx.disposed) $('gb-msg').textContent = tr('지금은 남기지 못했어요. 잠시 뒤에 다시 시도해 주세요.', 'Couldn’t sign right now. Please try again in a moment.');
     } finally { gbBusy = false; if (!ctx.disposed) $('gb-submit').disabled = false; }
   });
+  // 열린 채로 언어를 바꾸면 카드의 표시 글을 다시 쓴다
+  onDispose(onLanguage(() => { if (!ctx.disposed && !$('guestbook').hidden) renderGuestbook(); }));
   bindOverlay(ctx, 'guestbook', null, { backdrop: true }); // 닫기 단추 없이 창 바깥을 누르면 닫힌다 (PC 와 같다)
 
   // polling: what others changed (guestbook rows, visit counts, 다녀감, landed pieces) every opts.pollMs while the tab is visible.

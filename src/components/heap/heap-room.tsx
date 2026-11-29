@@ -25,6 +25,7 @@ import { SHELL_KEYS } from "@/lib/heap/template-move";
 import { usePrefs, useLanguage } from "@/lib/settings/prefs";
 import type { HeapChannelPlatform } from "@/lib/heap/platform";
 import type { ReelClass } from "@/lib/heap/caps";
+import type { FeaturedShort } from "@/lib/heap/featured-short";
 import { toEngineNote } from "./engine/tree-ids";
 import { blockHeapAuthorAction, hidePersonAction, reportHeapPostAction } from "@/lib/heap/moderation-actions";
 import type { HeapSurface } from "@/lib/moderation/repo";
@@ -80,6 +81,8 @@ export type HeapNoteWire = {
 export type HeapRoomData = {
   // 0013: 이 방의 글을 신고하고 쓰기를 막을 수 있는가 (방 주인이나 관리자). 서버가 다시 확인한다.
   canModerate?: boolean;
+  // 방 이동 창의 폴라로이드: 이 방의 가장 최근 쇼츠 (featured-short.ts, 한 달에 한 번 다시 고른다). 없으면 null
+  featuredShort?: FeaturedShort | null;
   // heap_rooms.id (uuid). 서버 액션과 실시간 읽기 주소가 이 값을 쓴다. 주소의 slug와 다르다.
   roomUuid: string;
   // 방 이름(heap_rooms.name). 화면 제목과 카드 뒷면에 쓴다.
@@ -888,20 +891,21 @@ export function HeapRoom({
           document.body,
         )}
 
-      {/* 방명록 (Figma "방명록"): 필름 두 줄 -> 종이 -> 집게 세 겹 그림 위에 템플릿 (paper-sheet.css). 종이 둘레의 빈 자리를 누르면 닫힌다 */}
-      <div id="guestbook" className="overlay ps-overlay" hidden>
-        <div className="ps-stage ps-guestbook" data-backdrop="" role="dialog" aria-modal="true" aria-labelledby="gb-title">
+      {/* 방명록 (Figma "방명록"): 설정·마이페이지와 같은 클립보드 틀(settings/clipboard.css). 배경만 필름 두 줄 -> 종이 -> 집게 (paper-sheet.css).
+          종이 바깥을 누르면 닫힌다 (engine/dom.js 의 bindOverlay) */}
+      <div id="guestbook" className="overlay cb-root cb-overlay cb-guestbook" hidden>
+        <div className="cb-stage" role="dialog" aria-modal="true" aria-labelledby="gb-title">
           {/* eslint-disable-next-line @next/next/no-img-element -- 겹쳐 놓는 장식 그림. 크기와 자리는 CSS 가 정한다 */}
-          <img className="ps-layer ps-film" src="/guestbook/film.webp" alt="" draggable={false} />
+          <img className="cb-layer gb-film" src="/guestbook/film.webp" alt="" draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="ps-layer ps-paper" src="/guestbook/paper.webp" alt="" draggable={false} />
+          <img className="cb-layer cb-paper" src="/guestbook/paper.webp" alt="" draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="ps-layer ps-clip" src="/guestbook/clip.webp" alt="" draggable={false} />
-          <div className="ps-scroll">
-            <div className="ps-body">
-              <h2 className="cb-title" id="gb-title">GUESTBOOK</h2>
-              <section className="ps-section">
-                <h3 className="cb-head">LEAVE NAME</h3>
+          <img className="cb-layer cb-clip gb-clip" src="/guestbook/clip.webp" alt="" draggable={false} />
+          <div className="cb-scroll">
+            <div className="cb-body">
+              <h2 className="cb-title" id="gb-title">{t("방명록", "Guestbook")}</h2>
+              <section className="cb-section">
+                <h3 className="cb-head">{t("이름 남기기", "Leave name")}</h3>
                 {signedIn ? (
                   <form className="gb-form" id="gb-form">
                     <input
@@ -913,11 +917,11 @@ export function HeapRoom({
                       aria-label={t("방명록에 남길 이름", "Name to leave in the guestbook")}
                     />
                     <button className="cb-btn" type="submit" id="gb-submit">
-                      LEAVE NAME
+                      {t("남기기", "Leave name")}
                     </button>
                   </form>
                 ) : (
-                  <p className="ps-note" id="gb-login">
+                  <p className="cb-empty gb-note" id="gb-login">
                     {t("이름을 남기려면", "To sign, please")}{" "}
                     {signInHere ? (
                       // 온보딩 방: 방 안의 로그인 팝업 (heap:signin, 둘러보기가 띄운다)
@@ -934,34 +938,34 @@ export function HeapRoom({
                     {t("이 필요해요.", ".")}
                   </p>
                 )}
-                <p className="ps-note" id="gb-msg" role="status" />
+                <p className="cb-empty gb-note" id="gb-msg" role="status" />
               </section>
-              <section className="ps-section">
-                <h3 className="cb-head">GUESTBOOK</h3>
+              <section className="cb-section">
+                <h3 className="cb-head">{t("남긴 이름", "Guestbook")}</h3>
                 <div className="gb-list" id="gb-list" />
-                <p className="ps-note">{t("이름과 날짜만 남아요.", "Only your name and the date are kept.")}</p>
+                <p className="cb-empty gb-note">{t("이름과 날짜만 남아요.", "Only your name and the date are kept.")}</p>
               </section>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 방 이동 (Figma "방 이동"): 폴라로이드 -> 종이 -> 집게 세 겹 그림 위에 방 카드 (paper-sheet.css) */}
-      <div id="rooms" className="overlay ps-overlay" hidden>
-        <div className="ps-stage ps-explore" data-backdrop="" role="dialog" aria-modal="true" aria-labelledby="rooms-title">
+      {/* 방 이동 (Figma "방 이동"): 같은 클립보드 틀. 배경만 폴라로이드 -> 종이 -> 집게 (paper-sheet.css).
+          폴라로이드에는 이 방의 가장 최근 쇼츠(썸네일, 제목, 올린 날짜, 조회수)가 들어간다 (featured-short.ts, 한 달에 한 번 다시 고른다) */}
+      <div id="rooms" className="overlay cb-root cb-overlay cb-explore" hidden>
+        <div className="cb-stage" role="dialog" aria-modal="true" aria-labelledby="rooms-title">
+          <ShortPolaroid short={data.featuredShort ?? null} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="ps-layer ps-polaroid" src="/explore/polaroid.webp" alt="" draggable={false} />
+          <img className="cb-layer cb-paper" src="/explore/paper.webp" alt="" draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="ps-layer ps-paper" src="/explore/paper.webp" alt="" draggable={false} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="ps-layer ps-clip" src="/explore/clip.webp" alt="" draggable={false} />
-          <div className="ps-scroll">
-            <div className="ps-body">
-              <h2 className="cb-title" id="rooms-title">EXPLORE ROOMS</h2>
-              <section className="ps-section">
-                <h3 className="cb-head">VISIT ROOMS</h3>
+          <img className="cb-layer cb-clip ex-clip" src="/explore/clip.webp" alt="" draggable={false} />
+          <div className="cb-scroll">
+            <div className="cb-body">
+              <h2 className="cb-title" id="rooms-title">{t("방 둘러보기", "Explore rooms")}</h2>
+              <section className="cb-section">
+                <h3 className="cb-head">{t("다른 방 가기", "Visit rooms")}</h3>
                 <div className="roomlist" id="roomlist" />
-                <p className="ps-note" id="rooms-legend" hidden>
+                <p className="cb-empty gb-note" id="rooms-legend" hidden>
                   <span className="dot" aria-hidden="true" />
                   {t("다녀간 뒤 바뀐 방이에요.", "Changed since your last visit.")}
                 </p>
@@ -969,14 +973,67 @@ export function HeapRoom({
             </div>
           </div>
           {/* 키보드로만 보이는 닫기 단추 (바깥 누르기, Esc 로도 닫힌다) */}
-          <button id="rooms-close" className="ps-close" type="button">
+          <button id="rooms-close" className="cb-close" type="button">
             {t("닫기", "Close")}
           </button>
         </div>
       </div>
+
       <div id="fade" />
       <p id="status">{t("방 꾸미는 중…", "Setting up the room…")}</p>
     </div>
+  );
+}
+
+// 방 이동 창 왼쪽의 폴라로이드 (Figma "EXPLORE ROOMS - BACKGROUND-01"): 이 방의 가장 최근 쇼츠의 세로 썸네일, 제목, 올린 날짜, 조회수.
+// 제목은 영상 원래 제목 그대로 둔다(번역하지 않는다). 날짜는 그림처럼 2026.11.16, 조회수는 2,032,197.
+// 썸네일은 쇼츠가 고른 세로 그림(oardefault)을 먼저 쓰고, 없으면 저장된 썸네일 주소로 바꾼다. 쇼츠가 없으면 빈 폴라로이드다.
+const SEOUL_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
+function ShortPolaroid({ short }: { short: FeaturedShort | null }) {
+  const lang = useLanguage();
+  const t = (ko: string, en: string) => (lang === "en" ? en : ko);
+  const [fallback, setFallback] = useState(false);
+  const pic = short ? (fallback ? short.thumbnailUrl : `https://i.ytimg.com/vi/${encodeURIComponent(short.id)}/oardefault.jpg`) : null;
+  const day = short?.publishedAt ? SEOUL_DAY.format(new Date(short.publishedAt)).replace(/-/g, ".") : null;
+  return (
+    <figure className="cb-layer ex-polaroid" aria-label={short ? t(`가장 최근 쇼츠: ${short.title}`, `Latest short: ${short.title}`) : undefined} aria-hidden={short ? undefined : true}>
+      <div className="ex-pol-pic">
+        {pic && (
+          // eslint-disable-next-line @next/next/no-img-element -- 유튜브 썸네일. 크기는 CSS 가 정한다
+          <img
+            src={pic}
+            alt=""
+            draggable={false}
+            onLoad={(e) => {
+              // 없는 세로 썸네일은 120px 자리 표시 그림이다
+              if (!fallback && e.currentTarget.naturalWidth <= 120 && short?.thumbnailUrl) setFallback(true);
+            }}
+            onError={() => !fallback && setFallback(true)}
+          />
+        )}
+      </div>
+      {short && (
+        <figcaption>
+          <b className="ex-pol-title">{short.title}</b>
+          {day && (
+            <span className="ex-pol-row ex-pol-date">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 2h2V1h1v1h4V1h1v1h2v1h1v11h-1v1H3v-1H2V3h1V2zm0 4v8h10V6H3zm1 1h2v2H4V7zm3 0h2v2H7V7zm3 0h2v2h-2V7zm-6 3h2v2H4v-2zm3 0h2v2H7v-2z" />
+              </svg>
+              {day}
+            </span>
+          )}
+          {short.viewCount !== null && (
+            <span className="ex-pol-row ex-pol-views">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 2h2v1h2v1h2v1h2v1h1v4h-1v1h-2v1H8v1H6v1H4V2z" />
+              </svg>
+              {short.viewCount.toLocaleString("en-US")}
+            </span>
+          )}
+        </figcaption>
+      )}
+    </figure>
   );
 }
 

@@ -9,6 +9,7 @@ import {
   type HeapRoomSnapshot,
 } from "@/lib/heap/repo";
 import { classifyReel } from "@/lib/heap/caps";
+import { getFeaturedShort } from "@/lib/heap/featured-short";
 import { publicLayout } from "@/lib/heap/layout";
 import type { Viewer } from "@/lib/session";
 import type { HeapOwnerData, HeapRoomData } from "@/components/heap/heap-room";
@@ -155,5 +156,11 @@ export async function loadRoomView(
   // 꾸미기의 채널 탭이 읽는 연결한 채널과 이 방의 영상 전부(뺀 것 포함).
   const owner = canEdit ? toOwnerData(snapshot, await listOwnerReels(snapshot.room.id, snapshot.room.layout)) : null;
   const canModerate = viewer !== null && (viewer.role === "admin" || viewer.id === snapshot.room.creatorId);
-  return { data: { ...toRoomData(snapshot, rooms, bubbleHref, changedSlugs, shotTimes), canModerate }, canEdit, owner };
+  // 방 이동 창의 폴라로이드: 이 방의 가장 최근 쇼츠 (한 달에 한 번 다시 고른다)
+  const featuredShort = await getFeaturedShort(snapshot.room.id, snapshot.room.layout);
+  return {
+    data: { ...toRoomData(snapshot, rooms, bubbleHref, changedSlugs, shotTimes), canModerate, featuredShort },
+    canEdit,
+    owner,
+  };
 }

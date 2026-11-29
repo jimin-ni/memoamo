@@ -1,163 +1,120 @@
-/* 방명록(#guestbook)과 방 이동(#rooms) 창: 설정 화면 클립보드(settings/clipboard.css)와 같은 컨셉.
-   세 겹 배경 그림(public/guestbook, public/explore) 위에 Figma 템플릿("방명록", "방 이동")의 글과 단추를 올린다.
-   모든 크기는 템플릿 px(종이 가로 = 920)에 --u 를 곱한다. 배경 그림의 자리는 Figma 합성본(GUESTBOOK BACKGROUNG, EXPLORE ROOMS - BACKGROUND)을
-   종이 가로 920 에 맞춰 옮긴 값이다. 제목, 칸 제목, 단추는 클립보드의 cb-title, cb-head, cb-btn 을 그대로 쓴다.
-   종이는 화면 가운데에 둔다. 좁은 화면에서는 종이 둘레 그림(필름, 폴라로이드)이 화면 밖으로 넘친다. */
+/* 방명록(#guestbook)과 방 이동(#rooms) 창. 틀(종이 916 × 1234 를 화면 가운데에, 글 칸, 제목·칸 제목·단추·안내 글의 글꼴과 여백)은
+   설정·마이페이지와 같은 settings/clipboard.css 를 쓴다. 여기에는 창마다 다른 배경 그림의 자리와, 이 두 창에만 있는 카드의 모양만 둔다.
+   - 배경 그림의 자리는 Figma 합성본(GUESTBOOK BACKGROUNG, EXPLORE ROOMS - BACKGROUND)에서 종이 왼쪽 위를 0 으로 옮기고 종이 가로 916 에 맞춘 값이다 (--u = --base).
+   - 카드는 글 칸(.cb-body, --u = --base × 1.1025) 안에 있다. 글 칸의 너비 732 를 세 칸으로 나눈다 (228 + 24 + 228 + 24 + 228). */
 
-.heap-room .ps-overlay {
-  --ink: #1a1c20;
-  --brown: #451400;
-  --rule: #6b321b;
-  --paper-text: #451400;
-  display: block;
+/* 방 화면의 겹쳐 뜨는 창(.overlay) 규칙을 클립보드 틀로 덮는다 */
+.heap-room .overlay.cb-root:not([hidden]) {
+  display: flex;
+}
+.heap-room .overlay.cb-root {
   padding: 0;
-  overflow: hidden;
-  background: rgb(12 10 8 / 0.35);
+  background: rgb(12 10 8 / 0.08);
   color: var(--paper-text);
   font-family: var(--font-text);
   line-height: normal;
 }
-/* 방 화면은 content-box 가 기본이다 (heap-room.css). 템플릿의 크기는 테두리까지 포함한 값이라 border-box 로 잰다 */
-.heap-room .ps-overlay,
-.heap-room .ps-overlay * {
+/* 음악 플레이어가 떠 있어도 종이는 화면 가운데 */
+.heap-room:has(#music:not([hidden])) .overlay.cb-root {
+  right: 0;
+}
+/* 방 화면은 content-box 가 기본이다 (heap-room.css). 클립보드 틀은 border-box 로 잰다 (설정·마이페이지와 같게) */
+.heap-room .cb-root,
+.heap-room .cb-root * {
   box-sizing: border-box;
 }
 
-/* ─── 합성본 자리 (템플릿 px) ─── */
-.heap-room .ps-guestbook {
-  --W: 1150;
-  --H: 1651;
-  /* 종이 가운데 (가로) */
-  --paper-cx: 689.3;
+/* ─── 방명록 배경: 필름 두 줄, 집게 ─── */
+.cb-guestbook .gb-film {
+  left: calc(-228.1 * var(--u));
+  top: calc(-35.2 * var(--u));
+  width: calc(491.5 * var(--u));
+  height: calc(1506.3 * var(--u));
 }
-.heap-room .ps-explore {
-  --W: 1172;
-  --H: 1535;
-  --paper-cx: 711.4;
-}
-
-.heap-room .ps-stage {
-  /* 넓은 화면: 합성본 전체가 화면 높이에 들어간다. 좁은 화면: 종이가 화면 가로를 거의 채운다 */
-  --u: min(calc((100cqw - 16px) / 960), calc((100cqh - 24px) / var(--H)));
-  position: absolute;
-  left: calc(50% - var(--paper-cx) * var(--u));
-  top: calc(50% - var(--H) * var(--u) / 2);
-  width: calc(var(--W) * var(--u));
-  height: calc(var(--H) * var(--u));
-  animation: ps-in 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.1);
-}
-@keyframes ps-in {
-  from {
-    transform: translateY(6%) rotate(-1deg);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .heap-room .ps-stage {
-    animation: none;
-  }
+.cb-guestbook .gb-clip {
+  left: calc(41.2 * var(--u));
+  top: calc(-159.2 * var(--u));
+  width: calc(310.4 * var(--u));
+  height: calc(216.9 * var(--u));
 }
 
-.heap-room .ps-layer {
+/* ─── 방 이동 배경: 폴라로이드(이 방의 최근 쇼츠), 집게 ─── */
+.cb-explore .ex-clip {
+  left: calc(410.1 * var(--u));
+  top: calc(-146.5 * var(--u));
+  width: calc(325.8 * var(--u));
+  height: calc(186.7 * var(--u));
+}
+/* 폴라로이드: 340 × 654 (그림 px) 를 8.2° 돌린 흰 카드. 안의 자리는 그림의 사진 칸과 글 줄을 카드 기준으로 옮긴 값 */
+.cb-explore .ex-polaroid {
+  left: calc(-63 * var(--u));
+  top: calc(-102.2 * var(--u));
+  width: calc(682.5 * var(--u));
+  height: calc(1312.8 * var(--u));
+  margin: 0;
+  background: #fff;
+  transform: rotate(8.20351deg);
+  transform-origin: 0 0;
+  color: #6b4e37;
+}
+.cb-explore .ex-pol-pic {
   position: absolute;
-  max-width: none;
-  pointer-events: none;
-  user-select: none;
+  left: calc(42.2 * var(--u));
+  top: calc(40.1 * var(--u));
+  width: calc(600.2 * var(--u));
+  height: calc(1067.9 * var(--u));
+  background: #a6613c;
+  overflow: hidden;
 }
-.heap-room .ps-paper {
-  box-shadow: 0 calc(10 * var(--u)) calc(40 * var(--u)) rgb(0 0 0 / 0.25);
+.cb-explore .ex-pol-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.heap-room .ps-clip {
-  z-index: 2;
+.cb-explore .ex-pol-title {
+  position: absolute;
+  left: calc(46.2 * var(--u));
+  top: calc(1146 * var(--u));
+  width: calc(590 * var(--u));
+  font: 600 calc(42 * var(--u)) / 1 var(--font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.heap-room .ps-guestbook .ps-film {
-  left: 0;
-  top: calc(137.3 * var(--u));
-  width: calc(494 * var(--u));
-  height: calc(1514 * var(--u));
+.cb-explore .ex-pol-row {
+  position: absolute;
+  left: calc(42.2 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  height: calc(32 * var(--u));
+  font: 400 calc(28 * var(--u)) / 1 var(--font-text);
+  font-variant-numeric: tabular-nums;
 }
-.heap-room .ps-guestbook .ps-paper {
-  left: calc(229.3 * var(--u));
-  top: calc(172.7 * var(--u));
-  width: calc(920.7 * var(--u));
-  height: calc(1380.7 * var(--u));
+.cb-explore .ex-pol-date {
+  top: calc(1208.5 * var(--u));
 }
-.heap-room .ps-guestbook .ps-clip {
-  left: calc(270.7 * var(--u));
-  top: calc(12.7 * var(--u));
-  width: calc(312 * var(--u));
-  height: calc(218 * var(--u));
+.cb-explore .ex-pol-views {
+  top: calc(1252.6 * var(--u));
 }
-.heap-room .ps-explore .ps-polaroid {
-  left: 0;
-  top: calc(54.4 * var(--u));
-  width: calc(867 * var(--u));
-  height: calc(1403.3 * var(--u));
-}
-.heap-room .ps-explore .ps-paper {
-  left: calc(251.4 * var(--u));
-  top: calc(157.3 * var(--u));
-  width: calc(920 * var(--u));
-  height: calc(1377 * var(--u));
-}
-.heap-room .ps-explore .ps-clip {
-  left: calc(663.3 * var(--u));
-  top: calc(10.1 * var(--u));
-  width: calc(327.2 * var(--u));
-  height: calc(187.5 * var(--u));
+.cb-explore .ex-pol-row svg {
+  flex: none;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  fill: currentColor;
 }
 
-/* 글이 들어가는 칸: 집게 아래부터 종이 아래 끝 조금 위까지. 넘치면 스크롤하고 스크롤바는 숨긴다 */
-.heap-room .ps-scroll {
-  position: absolute;
-  z-index: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
+/* ─── 안내 글 (로그인 안내, 남기기 결과, 바뀐 방 표시): 마이페이지의 cb-empty 와 같은 글꼴 ─── */
+.cb-root .gb-note {
+  margin-top: calc(12 * var(--u));
 }
-.heap-room .ps-scroll::-webkit-scrollbar {
+.cb-root .gb-note:empty {
   display: none;
 }
-.heap-room .ps-guestbook .ps-scroll {
-  left: calc(229.3 * var(--u));
-  top: calc(200 * var(--u));
-  width: calc(920 * var(--u));
-  height: calc(1323 * var(--u));
-}
-.heap-room .ps-explore .ps-scroll {
-  left: calc(251.4 * var(--u));
-  top: calc(170 * var(--u));
-  width: calc(920 * var(--u));
-  height: calc(1334 * var(--u));
-}
-/* 템플릿의 글 칸: 왼쪽 56 에서 오른쪽 863 까지 */
-.heap-room .ps-body {
-  padding: calc(28 * var(--u)) 0 calc(48 * var(--u)) calc(56 * var(--u));
-  width: calc(864 * var(--u));
-}
-.heap-room .ps-overlay .cb-title {
-  color: var(--ink);
-}
-.heap-room .ps-section {
-  margin-top: calc(50 * var(--u));
-}
-.heap-room .ps-section + .ps-section {
-  margin-top: calc(65 * var(--u));
-}
-.heap-room .ps-overlay .cb-head {
-  border-bottom: calc(1 * var(--u)) solid var(--rule);
-  margin-bottom: calc(12 * var(--u));
-}
-.heap-room .ps-note {
-  margin: calc(10 * var(--u)) 0 0;
-  font: 600 max(12px, calc(17 * var(--u))) / 1.4 var(--font-text);
-  color: #786259;
-}
-.heap-room .ps-note:empty {
-  display: none;
-}
-.heap-room .ps-note a,
-.heap-room .ps-note .link-btn {
+.cb-root .gb-note a,
+.cb-root .gb-note .link-btn {
   font: inherit;
   font-weight: 800;
   color: var(--brown);
@@ -167,7 +124,7 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.heap-room .ps-overlay .dot {
+.cb-root .dot {
   display: inline-block;
   width: calc(11 * var(--u));
   height: calc(11 * var(--u));
@@ -176,173 +133,156 @@
   margin-left: calc(10 * var(--u));
   vertical-align: middle;
 }
-.heap-room .ps-note .dot {
+.cb-root .gb-note .dot {
   margin: 0 calc(8 * var(--u)) 0 0;
 }
-.heap-room .ps-overlay .cb-btn:disabled {
+.cb-root .roomlist .cb-btn:disabled {
   opacity: 1;
+  cursor: default;
 }
 
-/* 키보드로만 보이는 닫기 단추 */
-.heap-room .ps-close {
-  position: absolute;
-  z-index: 3;
-  right: 8px;
-  top: 8px;
-  opacity: 0;
-  padding: 4px 10px;
-  border: 1px solid var(--ink);
-  border-radius: 4px;
-  background: #fff;
-  color: var(--ink);
-  font: 700 13px var(--font-text);
-}
-.heap-room .ps-close:focus-visible {
-  opacity: 1;
-}
-
-/* ─── 방명록: 이름 칸 (529 × 41) + LEAVE NAME 단추, 카드 세 칸 (252 × 100) ─── */
-.heap-room .gb-form {
+/* ─── 방명록: 이름 칸 + 단추 한 줄, 카드 세 칸 ─── */
+.cb-root .gb-form {
   display: flex;
   gap: calc(24 * var(--u));
   align-items: center;
 }
-.heap-room .gb-form input {
-  width: calc(530 * var(--u));
-  height: calc(42 * var(--u));
+.cb-root .gb-form input {
+  width: calc(476 * var(--u));
+  height: calc(41 * var(--u));
   padding: 0 calc(16 * var(--u));
-  border: calc(1 * var(--u)) solid #786259;
-  border-radius: calc(4.5 * var(--u));
+  border: calc(1.5 * var(--u)) solid #786259;
+  border-radius: calc(5 * var(--u));
   background: #fff;
-  color: var(--brown);
-  font: 400 max(13px, calc(17 * var(--u))) var(--font-text);
+  color: var(--ink);
+  font: 400 max(13px, calc(22 * var(--u))) var(--font-oc-body), var(--font-text);
 }
-.heap-room .gb-form input::placeholder {
+.cb-root .gb-form input::placeholder {
   color: #9b8c85;
 }
-.heap-room .gb-form input:focus-visible {
+.cb-root .gb-form input:focus-visible {
   outline: 2px solid var(--brown);
   outline-offset: 1px;
 }
-.heap-room .gb-list {
+.cb-root .gb-list {
   display: grid;
-  grid-template-columns: repeat(3, calc(252 * var(--u)));
-  column-gap: calc(25 * var(--u));
+  grid-template-columns: repeat(3, calc(228 * var(--u)));
+  column-gap: calc(24 * var(--u));
   row-gap: calc(12 * var(--u));
 }
-.heap-room .gb-card {
+.cb-root .gb-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: calc(100 * var(--u));
-  padding: calc(12 * var(--u)) calc(10 * var(--u)) calc(30 * var(--u));
-  border: calc(1 * var(--u)) solid var(--brown);
-  border-radius: calc(4.5 * var(--u));
+  min-height: calc(91 * var(--u));
+  padding: calc(10 * var(--u)) calc(10 * var(--u)) calc(28 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--brown);
+  border-radius: calc(5 * var(--u));
   background: #f2f2f2;
   color: var(--brown);
 }
-.heap-room .gb-name {
-  font: 500 calc(28 * var(--u)) / 1.2 var(--font-display);
+.cb-root .gb-name {
+  font: 500 calc(27 * var(--u)) / 1.2 var(--font-display);
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-.heap-room .gb-date {
-  font: 400 max(11px, calc(17 * var(--u))) / 1.3 var(--font-text);
+.cb-root .gb-date {
+  font: 400 max(11px, calc(20 * var(--u))) / 1.3 var(--font-oc-body), var(--font-text);
   font-variant-numeric: tabular-nums;
 }
-.heap-room .gb-badge {
+.cb-root .gb-badge {
   position: absolute;
   right: calc(10 * var(--u));
-  bottom: calc(10 * var(--u));
+  bottom: calc(8 * var(--u));
   font: 600 max(11px, calc(17 * var(--u))) / 1 var(--font-display);
   text-transform: uppercase;
 }
 /* 0013: 내려간 이름(삭제 문구)과 판정에 걸려 쓴 사람에게만 보이는 이름 */
-.heap-room .gb-card.removed .gb-name {
-  font: 400 calc(17 * var(--u)) / 1.4 var(--font-text);
+.cb-root .gb-card.removed .gb-name {
+  font: 400 max(12px, calc(20 * var(--u))) / 1.4 var(--font-oc-body), var(--font-text);
   text-transform: none;
   color: #786259;
 }
-.heap-room .gb-card.mine-only .gb-name {
+.cb-root .gb-card.mine-only .gb-name {
   opacity: 0.55;
 }
 /* 신고·차단: 카드 왼쪽 아래 */
-.heap-room .gb-tools {
+.cb-root .gb-tools {
   position: absolute;
   left: calc(6 * var(--u));
-  bottom: calc(6 * var(--u));
+  bottom: calc(4 * var(--u));
   display: inline-flex;
   align-items: baseline;
   gap: calc(4 * var(--u));
 }
-.heap-room .gb-tools em {
-  font: 400 max(11px, calc(14 * var(--u))) / 1.4 var(--font-text);
+.cb-root .gb-tools em {
+  font: 400 max(11px, calc(16 * var(--u))) / 1.4 var(--font-text);
   font-style: normal;
   color: #786259;
 }
-.heap-room .gb-act {
+.cb-root .gb-act {
   border: 0;
   background: none;
   padding: calc(2 * var(--u)) calc(4 * var(--u));
-  font: 600 max(11px, calc(14 * var(--u))) / 1.4 var(--font-text);
+  font: 600 max(11px, calc(16 * var(--u))) / 1.4 var(--font-text);
   color: #786259;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.heap-room .gb-act:hover {
+.cb-root .gb-act:hover {
   color: var(--brown);
 }
-.heap-room .gb-empty {
+.cb-root .gb-empty {
   grid-column: 1 / -1;
   margin: 0;
-  font: 400 max(12px, calc(17 * var(--u))) / 1.4 var(--font-text);
-  color: #786259;
+  font: 400 calc(25 * var(--u)) / calc(29 * var(--u)) var(--font-oc-body), var(--font-text);
+  color: #6b625b;
 }
 
-/* ─── 방 이동: 방 카드 세 칸 (253 × 300). 위쪽 80 은 방 사진 ─── */
-.heap-room .roomlist {
+/* ─── 방 이동: 방 카드 세 칸. 위쪽은 방 사진(점심 빛) ─── */
+.cb-root .roomlist {
   display: grid;
-  grid-template-columns: repeat(3, calc(253 * var(--u)));
+  grid-template-columns: repeat(3, calc(228 * var(--u)));
   column-gap: calc(24 * var(--u));
   row-gap: calc(12 * var(--u));
 }
-.heap-room .room-card {
+.cb-root .room-card {
   display: flex;
   flex-direction: column;
-  height: calc(300 * var(--u));
-  border: calc(1 * var(--u)) solid var(--brown);
+  height: calc(272 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--brown);
   background: #fff;
   color: var(--brown);
   overflow: hidden;
 }
 /* 방 사진이 없으면 체크무늬 자리 (템플릿 그대로) */
-.heap-room .room-shot {
+.cb-root .room-shot {
   flex: none;
-  height: calc(80 * var(--u));
+  height: calc(73 * var(--u));
   background-color: #f7f7f7;
   background-image: conic-gradient(#e6eaec 25%, transparent 0 50%, #e6eaec 0 75%, transparent 0);
-  background-size: calc(32 * var(--u)) calc(32 * var(--u));
+  background-size: calc(29 * var(--u)) calc(29 * var(--u));
 }
-.heap-room .room-shot img {
+.cb-root .room-shot img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 55%;
 }
-.heap-room .room-name {
-  margin: calc(18 * var(--u)) calc(16 * var(--u)) 0 calc(20 * var(--u));
-  font: 500 calc(34 * var(--u)) / 1.2 var(--font-display);
+.cb-root .room-name {
+  margin: calc(16 * var(--u)) calc(14 * var(--u)) 0 calc(18 * var(--u));
+  font: 500 calc(30 * var(--u)) / 1.2 var(--font-display);
   text-transform: uppercase;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.heap-room .room-blurb {
+.cb-root .room-blurb {
   flex: 1;
-  margin: calc(10 * var(--u)) calc(20 * var(--u)) 0;
-  font: 400 max(11px, calc(16 * var(--u))) / 1.25 var(--font-text);
+  margin: calc(9 * var(--u)) calc(18 * var(--u)) 0;
+  font: 400 max(11px, calc(18 * var(--u))) / 1.25 var(--font-oc-body), var(--font-text);
   color: var(--ink);
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -350,10 +290,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.heap-room .room-card .cb-btn {
+.cb-root .room-card .cb-btn {
   flex: none;
-  margin: 0 0 calc(18 * var(--u)) calc(23 * var(--u));
-}
-.heap-room .room-card.here .cb-btn {
-  cursor: default;
+  margin: 0 auto calc(16 * var(--u));
 }

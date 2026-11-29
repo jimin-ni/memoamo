@@ -13,6 +13,5 @@ export const shortUrl = u => { const t = u.replace(/^(https?:\/\/(www\.)?|mailto
 export function bindOverlay({ $, on }, id, closeId, { backdrop = false } = {}) {
   const hide = () => { $(id).hidden = true; };
   if (closeId) on($(closeId), 'click', hide);
-  // 창 바깥: 오버레이 자신, 또는 data-backdrop 이 붙은 요소 (종이 그림 둘레의 빈 자리, heap-room.tsx 의 ps-stage)
-  if (backdrop) on($(id), 'click', e => { if (e.target.id === id || e.target.dataset?.backdrop != null) hide(); });
+  if (backdrop) on($(id), 'click', e => { if (e.target.id === id) hide(); });
 }

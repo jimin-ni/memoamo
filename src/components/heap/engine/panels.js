@@ -2,10 +2,10 @@
 import { thumbUrl } from './util.js';
 import { el, link, shortUrl, bindOverlay } from './dom.js';
 import { srcUrl, ksDay, seoulDay } from './format.js';
-import { tr } from './lang.js';
+import { tr, onLanguage } from './lang.js';
 
 export function setupPanels(ctx) {
-  const { opts, creator, $, keepsakeLook, newestReel, toast, openMusic, ROOMS, roomId } = ctx;
+  const { opts, creator, $, keepsakeLook, newestReel, toast, openMusic, ROOMS, roomId, onDispose } = ctx;
 
   const safeHref = u => (opts.isSafeLink(u) ? u : null); // 서버가 저장 전에 레이아웃 링크를 검사한다. 이것은 DOM 이 받는 값에 하는 같은 검사다
 
@@ -170,7 +170,8 @@ export function setupPanels(ctx) {
   };
 
   // 방 목록: 문 앞에서 다른 방을 보여 준다. 이동은 화면을 어둡게 한 뒤 고른 id 를 opts.onNavigate 에 넘긴다.
-  // 방 카드 (Figma "방 이동" 템플릿): 위쪽에 방 사진(점심 빛, r.shot), 방 이름, 소개, 단추(지금 있는 방 = CURRENT ROOM, 다른 방 = ENTER)
+  // 방 카드 (Figma "방 이동" 템플릿): 위쪽에 방 사진(점심 빛, r.shot), 방 이름, 소개, 단추(지금 있는 방 = CURRENT ROOM, 다른 방 = ENTER).
+  // 방 이름과 소개는 크리에이터가 쓴 그대로 두고, 단추 글만 고른 언어로 쓴다
   function openRooms() {
     const list = $('roomlist'); list.innerHTML = '';
     let anyChanged = false;
@@ -191,7 +192,7 @@ export function setupPanels(ctx) {
       }
       card.appendChild(name);
       card.appendChild(el('p', 'room-blurb', r.blurb || '-'));
-      const b = el('button', here ? 'cb-btn on' : 'cb-btn', here ? 'CURRENT ROOM' : 'ENTER'); b.type = 'button'; b.disabled = here;
+      const b = el('button', here ? 'cb-btn on' : 'cb-btn', here ? tr('지금 있는 방', 'Current room') : tr('들어가기', 'Enter')); b.type = 'button'; b.disabled = here;
       b.setAttribute('aria-label', here ? tr(`${r.name}: 지금 있는 방`, `${r.name}: current room`) : tr(`${r.name} 방으로 들어가기`, `Enter ${r.name}`));
       b.addEventListener('click', () => jump(r.id));
       card.appendChild(b);
@@ -204,6 +205,8 @@ export function setupPanels(ctx) {
     $('rooms').hidden = true; $('fade').classList.add('on');
     setTimeout(() => { if (!ctx.disposed) opts.onNavigate(id); }, 380);
   }
+  // 열린 채로 언어를 바꾸면 카드를 다시 쓴다
+  onDispose(onLanguage(() => { if (!ctx.disposed && !$('rooms').hidden) openRooms(); }));
   bindOverlay(ctx, 'rooms', 'rooms-close', { backdrop: true }); // 창 바깥을 누르면 닫힌다 (PC 와 같다)
 
   Object.assign(ctx, { showPhonePic, openRooms, openPhone, openSlot });
