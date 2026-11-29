@@ -7,6 +7,7 @@ import { BUBBLE_POLICY } from "@/lib/bubble/policy";
 import { trackEvent } from "@/lib/analytics";
 import type { PreviewResult } from "@/lib/bubble/ai-preview";
 import { ReactionView } from "./reaction-view";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 
 export type SendAction = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
 
@@ -34,6 +35,8 @@ export function Composer({
   onCancelReply?: () => void;
 }) {
   const router = useRouter();
+  const tx = useTx();
+  const localize = useLocalize();
   const formRef = useRef<HTMLFormElement>(null);
   // AI 스크리닝 안내. 확인을 누를 때까지 입력창 위에 둔다.
   const [notice, setNotice] = useState<ModerationNotice | null>(null);
@@ -115,31 +118,33 @@ export function Composer({
             notice.tone === "warn" ? "border-red-700 text-red-700" : "border-hairline text-ink"
           }`}
         >
-          <p className="flex-1">{notice.text}</p>
+          <p className="flex-1">{localize(notice.text)}</p>
           <button
             type="button"
             onClick={() => setNotice(null)}
             className="shrink-0 text-xs font-bold uppercase underline"
           >
-            확인
+            {tx("확인", "OK")}
           </button>
         </div>
       )}
       {preview?.status === "ok" && (
         <div className="flex items-center gap-2 rounded-sm bg-cream px-3 py-2 text-sm">
           <ReactionView reaction={preview.reaction} size={28} />
-          <span className="text-xs text-ash">예상 반응 (AI 참고용)</span>
+          <span className="text-xs text-ash">{tx("예상 반응 (AI 참고용)", "Expected reaction (AI guess)")}</span>
         </div>
       )}
-      {previewLoading && <p className="text-xs text-ash">예상 반응을 확인하는 중...</p>}
+      {previewLoading && <p className="text-xs text-ash">{tx("예상 반응을 확인하는 중...", "Checking the expected reaction…")}</p>}
 
       {reply && (
         <div className="flex items-start gap-2 border-l-2 border-ink bg-white px-2 py-1 text-[10px] text-ash">
           <p className="min-w-0 flex-1 truncate">
-            <span className="font-semibold text-[#462500]">{reply.senderName}</span>에게 답장 · {reply.body}
+            {tx("", "Reply to ")}
+            <span className="font-semibold text-[#462500]">{reply.senderName}</span>
+            {tx("에게 답장", "")} · {reply.body}
           </p>
           <button type="button" onClick={onCancelReply} className="shrink-0 underline">
-            취소
+            {tx("취소", "Cancel")}
           </button>
         </div>
       )}
@@ -157,13 +162,13 @@ export function Composer({
               onKeyDown={sendOnEnter}
               rows={1}
               placeholder="Text Here"
-              aria-label="메시지 입력"
+              aria-label={tx("메시지 입력", "Message")}
               className="h-[38px] w-[248px] resize-none overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-[0.5px] border-[#9b8c85] bg-white px-2.5 py-[10px] font-[family-name:var(--font-oc-body)] text-[13.5px] leading-[17px] text-key-brown outline-none placeholder:text-[12px] placeholder:text-[#9b8c85]"
             />
             <button
               type="submit"
               disabled={pending || length === 0}
-              aria-label="보내기"
+              aria-label={tx("보내기", "Send")}
               className="flex size-[22px] shrink-0 items-center justify-center"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -179,7 +184,7 @@ export function Composer({
             <span className={length > maxChars ? "text-red-700" : "text-[#9b8c85]"}>
               {length} / {maxChars}
             </span>
-            {state && !state.ok && <span className="text-[10px] text-red-700">{state.error}</span>}
+            {state && !state.ok && <span className="text-[10px] text-red-700">{localize(state.error)}</span>}
           </div>
         </form>
       ) : (
@@ -193,7 +198,7 @@ export function Composer({
             onChange={onDraftChange}
             onKeyDown={sendOnEnter}
             rows={2}
-            placeholder="메시지 입력"
+            placeholder={tx("메시지 입력", "Type a message")}
             className="flex-1 resize-none bg-transparent px-1 py-1 text-sm outline-none"
           />
           <button
@@ -201,14 +206,15 @@ export function Composer({
             disabled={pending || length === 0}
             className="inline-flex h-10 items-center rounded-sm border border-black bg-ink px-3 text-sm font-bold uppercase text-white hover:bg-ink-soft disabled:border-hairline disabled:bg-cream disabled:text-ash"
           >
-            {pending ? "..." : "전송"}
+            {pending ? "..." : tx("전송", "Send")}
           </button>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className={length > maxChars ? "text-red-700" : "text-ash"}>
-            {length} / {maxChars}자
+            {length} / {maxChars}
+            {tx("자", "")}
           </span>
-          {state && !state.ok && <span className="text-red-700">{state.error}</span>}
+          {state && !state.ok && <span className="text-red-700">{localize(state.error)}</span>}
         </div>
       </form>
       )}

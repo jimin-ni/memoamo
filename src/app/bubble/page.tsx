@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { T } from "@/components/t";
 import { redirect } from "next/navigation";
 import { canAccessRoom, canJoinRoom, listRoomsFor } from "@/lib/bubble/repo";
 import { getViewer } from "@/lib/session";
@@ -11,7 +12,7 @@ import { canUseTalk } from "@/lib/bubble/talk-repo";
 export default function BubbleListPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-10">
-      <Suspense fallback={<p className="text-sm text-ash">불러오는 중...</p>}>
+      <Suspense fallback={<p className="text-sm text-ash"><T ko="불러오는 중..." en="Loading…" /></p>}>
         <BubbleListContent />
       </Suspense>
     </main>
@@ -27,17 +28,17 @@ async function BubbleListContent() {
   return (
     <section className="flex flex-col rounded-sm bg-white">
       <header className="flex items-center justify-between px-5 pt-5 pb-3">
-        <h1 className="text-xl font-medium text-ink">채팅</h1>
+        <h1 className="text-xl font-medium text-ink"><T ko="채팅" en="Chat" /></h1>
         {viewer.role === "creator" && (
           <Link href="/creator" className="text-sm text-ink underline">
-            내 대화방 관리
+            <T ko="내 대화방 관리" en="Manage my chat rooms" />
           </Link>
         )}
       </header>
       {canUseTalk(viewer) && <ChatTabs active="subscribers" />}
       {rooms.length === 0 && (
         <p className="px-5 pb-6 text-sm text-ash">
-          {viewer.role === "creator" ? "아직 연 대화방이 없어요." : "열린 대화방이 없어요."}
+          {viewer.role === "creator" ? <T ko="아직 연 대화방이 없어요." en="You haven’t opened a chat room yet." /> : <T ko="열린 대화방이 없어요." en="No open chat rooms." />}
         </p>
       )}
       <ul className="flex flex-col pb-2">
@@ -48,14 +49,14 @@ async function BubbleListContent() {
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-medium text-ink">{room.title}</span>
                 <span className="truncate text-xs text-ash">
-                  {room.creator_name} · 참여 {room.member_count}명
+                  {room.creator_name} · <T ko={`참여 ${room.member_count}명`} en={`${room.member_count} members`} />
                 </span>
               </span>
             </>
           );
           const status = (
             <span className="text-xs text-ash">
-              {room.status === "open" ? "열림" : "닫힘"}
+              {room.status === "open" ? <T ko="열림" en="Open" /> : <T ko="닫힘" en="Closed" />}
             </span>
           );
 

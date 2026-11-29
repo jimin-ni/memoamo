@@ -32,6 +32,7 @@ gtag('js', new Date());`}
         </Script>
       </head>
       <body className="flex min-h-full flex-col">
+        <LanguageSync />
         {children}
       </body>
     </html>
