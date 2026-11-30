@@ -15,6 +15,7 @@ import { CHAT_DOCK_OPEN, ChatDock } from "@/components/bubble/chat-dock";
 import { SettingsBook } from "@/components/settings/settings-book";
 import { MyPageSheet } from "@/components/mypage/my-page-sheet";
 import { useLanguage } from "@/lib/settings/prefs";
+import { Logo } from "@/components/brand/logo";
 
 const LOGIN_REASON = "Sign in to leave your mark in this room.";
 // 로그인 전에 방 안에서 로그인이 필요한 것을 누를 때 (HeapRoom 이 보내는 heap:signin 의 detail)
@@ -39,7 +40,7 @@ const GUIDE_CENTER_MS = 3000;
 const SHOW_GUIDE = false;
 
 // 오른쪽 위 메뉴 단추: 홈, 로그인(로그인하면 마이페이지), 설정. 글자 없이 아이콘만 둔다. 챗은 오른쪽 아래 채팅 창(ChatDock)이다.
-// 왼쪽 위 "MEMOAMO"(.oc-corner)와 같은 위·옆 여백에 둔다.
+// 왼쪽 위 로고(.oc-corner)와 같은 위·옆 여백에 둔다.
 const MENU_ICON = 28;
 
 // 안내 팝업 자리: 가운데, 아래, 숨김(Esc 로 건너뛴 뒤 아직 아무 곳도 둘러보지 않음)
@@ -226,7 +227,7 @@ export function RoomTour({
   return (
     <>
       {/* 왼쪽 위 방 이름(엔진의 #cname) 대신 서비스 이름. 이름 칸은 CSS 가 자리만 남기고 감춘다. */}
-      <span className="oc-corner oc-display">MEMOAMO</span>
+      <Logo className="oc-corner" />
 
       <div
         className={`oc-guide${guideShown ? (spot === "center" ? " open center" : " open") : ""}`}
