@@ -165,3 +165,13 @@ export function parseIsoDuration(value) {
   const [, d, h, m, s] = match.map((part) => Number(part ?? 0));
   return d * 86400 + h * 3600 + m * 60 + s;
 }
+
+// videos.list(part=player, maxWidth)의 player로 영상이 가로인지 본다. 세로가 가로보다 길 때만 세로다.
+// 크기가 없거나 이상하면 가로로 본다 (유튜브 영상의 기본 모양이다).
+/** @param {unknown} player @returns {boolean} */
+export function isWideEmbed(player) {
+  const p = /** @type {{ embedWidth?: unknown, embedHeight?: unknown } | null | undefined} */ (player);
+  const w = Number(p?.embedWidth), h = Number(p?.embedHeight);
+  if (!(w > 0) || !(h > 0)) return true;
+  return h <= w;
+}

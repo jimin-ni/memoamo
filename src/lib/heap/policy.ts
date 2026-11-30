@@ -138,9 +138,6 @@ export const HEAP_FUNNEL_POLICY = {
   importMaxPages: 8,
   // 크리에이터 한 명이 연결할 수 있는 유튜브 채널 수
   importChannelsMax: 5,
-  // 영상 길이가 이 초 이하면 쇼츠로 본다 (가로 여부는 wide = false). 쇼츠는 2024년 10월부터 3분까지 올릴 수 있다.
-  // 길이로 짐작하는 값이다. Data API에는 쇼츠 표시가 없어서 3분 이하의 가로 영상이 쇼츠로 잘못 분류될 수 있다.
-  shortMaxSeconds: 180,
   // 방 layout의 excludedReels(힙에서 뺀 영상 목록) 상한
   excludedReelsMax: 600,
 

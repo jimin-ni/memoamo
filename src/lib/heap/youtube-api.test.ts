@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { parseChannelInput, parseYoutubeSource } from "./youtube-api.mjs";
+import { isWideEmbed, parseChannelInput, parseYoutubeSource } from "./youtube-api.mjs";
+
+// 실제 응답 값 (2026-11-30, maxWidth=1000): 19초 쇼츠 1000x1778, 2분 56초 가로 영상 1000x563.
+// 3분 이하의 가로 영상이 세로 카드가 되면 썸네일에 검은 띠가 들어가고 9:16 플레이어에 작게 뜬다.
+describe("isWideEmbed", () => {
+  it("세로 영상만 세로로 본다", () => {
+    expect(isWideEmbed({ embedWidth: 1000, embedHeight: 1778 })).toBe(false);
+    expect(isWideEmbed({ embedWidth: 1000, embedHeight: 563 })).toBe(true);
+  });
+  it("API가 주는 문자열 크기를 숫자로 비교한다", () => {
+    // 문자열끼리 비교하면 "563" > "1000" 이라 가로 영상이 세로가 된다
+    expect(isWideEmbed({ embedWidth: "1000", embedHeight: "563" })).toBe(true);
+    expect(isWideEmbed({ embedWidth: "1000", embedHeight: "1778" })).toBe(false);
+  });
+  it("크기를 모르면 가로로 본다", () => {
+    expect(isWideEmbed(undefined)).toBe(true);
+    expect(isWideEmbed({ embedHtml: "<iframe>" })).toBe(true);
+  });
+});
 
 // 주소 해석이 조용히 틀리면 남의 영상이 엉뚱한 종류로 들어가거나, 받아야 할 주소가 거절된다.
 const VID = "dQw4w9WgXcQ";

@@ -1,5 +1,5 @@
 import { HEAP_FUNNEL_POLICY } from "@/lib/heap/policy";
-import { createYoutubeClient, parseIsoDuration } from "./youtube-api.mjs";
+import { createYoutubeClient, isWideEmbed, parseIsoDuration } from "./youtube-api.mjs";
 
 // YouTube 채널 가져오기와 영상 고르기의 API 쪽. 네트워크만 쓰고 DB는 건드리지 않는다 (DB는 repo.importReels, repo.addPickedReels가 한다).
 // 서버에서만 불러 쓴다. YOUTUBE_API_KEY는 여기서 환경 변수로만 읽고 반환값에도 오류에도 싣지 않는다.
@@ -102,9 +102,11 @@ export async function fetchYoutubeVideos(
   const found = new Map<string, ImportCandidate>();
   for (let i = 0; i < ids.length; i += 50) {
     const data = await client.get("videos", {
-      part: "snippet,contentDetails,statistics,status",
+      part: "snippet,contentDetails,statistics,status,player",
       id: ids.slice(i, i + 50).join(","),
       maxResults: "50",
+      // maxWidth를 주면 player.embedWidth/embedHeight가 영상의 실제 가로세로 비율을 따른다 (같은 호출, 추가 쿼터 없음).
+      maxWidth: "1000",
     });
     for (const item of data?.items ?? []) {
       const id = item?.id;
@@ -117,7 +119,8 @@ export async function fetchYoutubeVideos(
       const seconds = parseIsoDuration(item?.contentDetails?.duration);
       if (seconds === null || seconds <= 0) continue;
 
-      const short = seconds <= HEAP_FUNNEL_POLICY.shortMaxSeconds;
+      // 카드 모양은 영상 길이가 아니라 화면 비율로 정한다. 3분 이하의 가로 영상도 가로 카드다.
+      const short = !isWideEmbed(item?.player);
       const views = Number(item?.statistics?.viewCount);
       const published = new Date(item?.snippet?.publishedAt);
       found.set(id, {
