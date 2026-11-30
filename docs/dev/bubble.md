@@ -17,7 +17,8 @@
 | 채팅 탭 | `src/components/bubble/chat-tabs.tsx` | 크리에이터에게만 "구독자" / "크리에이터 톡" 탭 |
 | 크리에이터 톡 | `src/lib/bubble/talk-repo.ts`, `talk-actions.ts`, `src/app/bubble/talk/`, `src/app/api/bubble/talk/[chatId]/messages/route.ts`, `src/components/bubble/creator-picker.tsx` | 크리에이터끼리 1:1·그룹 대화. 역할과 참여 여부를 서버에서 매번 확인 |
 | 프로필 사진 | `src/lib/creator/avatar.ts`, `src/app/api/creator/avatar/[userId]/route.ts`, `src/components/avatar.tsx`, `src/components/creator/avatar-form.tsx` | 크리에이터만 등록. 사진이 없으면 이름 첫 글자 |
-| AI 미리보기 | `src/lib/bubble/ai-preview.ts`, `src/app/api/bubble/preview/route.ts` | Jev 호출. 구독자만 사용 |
+| AI 미리보기 | `src/lib/bubble/ai-preview.ts`, `src/app/api/bubble/preview/route.ts` | Jev 호출. 방 주인이 아닌 사람만 사용 (다른 방에 간 크리에이터 포함, 2026-11-30) |
+| 채팅 창 | `src/lib/bubble/dock.ts`, `src/components/bubble/chat-dock.tsx` | 방 오른쪽 아래 채팅. 언제나 지금 들어와 있는 방 주인의 대화방 (2026-11-30, #151) |
 | 반응 목록 | `src/lib/bubble/reactions.ts` | 얼굴 이모지 14개. `kind`로 이모지와 이미지를 구분 |
 | 크리에이터 성격 | `src/lib/creator/`, `src/components/creator/persona-form.tsx` | `/creator`에서 저장. 다른 사람에게 보이지 않음 |
 
@@ -25,7 +26,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 글자 수 | 구독자 200자, 크리에이터 500자 |
+| 글자 수 | 방 주인 500자, 그 밖 200자 (`maxCharsFor(isRoomOwner)`. 역할이 아니라 자기 방인지로 나눔, 2026-11-30) |
 | 본인 메시지 삭제 | 보낸 뒤 10분 안 |
 | 전송 제한 | 10초 간격, 10분에 15건 |
 | 미리보기 | 입력이 3초 동안 바뀌지 않으면 요청. 최근 대화 10개, 메시지당 200자까지 문맥으로 사용 |
@@ -33,8 +34,11 @@
 
 ## 보이는 범위
 
-- 크리에이터(방 주인)와 관리자: 방의 모든 메시지와 참여 인원
-- 구독자: 자신과 크리에이터의 메시지만. AI 미리보기 문맥도 같은 범위로 만듦
+- 방 주인과 관리자: 방의 모든 메시지와 참여 인원
+- 참여자(구독자, 다른 방에 간 크리에이터): 자신과 방 주인의 메시지만. AI 미리보기 문맥도 같은 범위로 만듦
+- 참여: 방 주인과 관리자가 아닌 누구나 열린 방에 참여 (`canJoinRoom`). 크리에이터의 `/bubble` 목록에는 자기가 연 방과 참여한 방이 보임
+- 판정: 방 주인과 관리자 글은 바로 게시(판정은 함), 그 밖은 역할과 상관없이 판정·도배 방지·쓰기 차단을 받음 (`sendMessageAction`의 `privileged`)
+- 대화방 열기: 크리에이터만
 - 크리에이터 톡: 그 대화에 참여한 크리에이터만. 관리자와 구독자는 볼 수 없음
 - 다른 크리에이터의 정보: 프로필 사진과 닉네임만. 성격은 본인과 AI 미리보기(서버)만 씀
 
