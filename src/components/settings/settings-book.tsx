@@ -2,7 +2,7 @@
 
 // 설정 화면 (/settings): 클립보드 종이 한 장 (틀은 clipboard.tsx, Figma "6차" Home - Setting).
 // LANGUAGE: 화면 글을 영어/한국어로 바꾼다. ROOM TIME: 방의 빛 (실시간 또는 아침·점심·저녁·밤).
-// ROOM EFFECTS: 방 효과 묶음 (끔, 기본, 높음). 고르지 않았으면 데스크톱은 높음, 터치 기기는 끔이 켜져 보인다.
+// GRAPHICS: 방 그래픽 효과 켬/끔. 고르지 않았으면 데스크톱은 켬, 터치 기기는 끔이 켜져 보인다.
 // 고른 값은 이 브라우저에 남는다 (src/lib/settings/prefs.ts). 갈색 단추가 지금 고른 값이다.
 import { Clipboard, Section } from "./clipboard";
 import { FX_LEVELS, setPrefs, useFxLevel, usePrefs, type Language, type RoomTime } from "@/lib/settings/prefs";
@@ -14,8 +14,8 @@ const TEXT = {
     language: "언어",
     roomTime: "방 시간대",
     times: { auto: "실시간", morning: "아침", noon: "점심", dusk: "저녁", night: "밤" },
-    fx: "방 효과",
-    fxLevels: { off: "끔", basic: "기본", high: "높음" },
+    fx: "그래픽",
+    fxLevels: { on: "켬", off: "끔" },
   },
   en: {
     title: "Setting",
@@ -23,8 +23,8 @@ const TEXT = {
     language: "Language",
     roomTime: "Room time",
     times: { auto: "Live", morning: "Morning", noon: "Noon", dusk: "Evening", night: "Night" },
-    fx: "Room effects",
-    fxLevels: { off: "Off", basic: "Basic", high: "High" },
+    fx: "Graphics",
+    fxLevels: { on: "On", off: "Off" },
   },
 };
 

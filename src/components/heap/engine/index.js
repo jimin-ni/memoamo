@@ -142,7 +142,7 @@ async function run(ctx) {
   setupEdit(ctx); // 꾸미기. 포인터를 방 루트의 capture 단계에서 먼저 받으므로 input.js 뒤에 세워도 된다
   if (DEBUG_ON) (await import('./fx.js')).setupFx(ctx); // 방 효과 시험 (?debug=1: 사이드바의 값으로)
   else {
-    // 보는 사람이 설정에서 고른 방 효과 묶음 (heap-room.tsx 가 heap:fxpreset 으로 보낸다). fx.js 는 처음 켤 때만 받는다.
+    // 보는 사람이 설정에서 고른 그래픽 켬/끔 (heap-room.tsx 가 heap:fxpreset 으로 보낸다). fx.js 는 처음 켤 때만 받는다.
     // 체인은 방이 뜬 뒤에 붙어도 된다: loop.js 가 매 장 ctx.draw 와 ctx.fxResize 를 읽는다.
     let fxLoad = null;
     ctx.on(ctx.root, 'heap:fxpreset', async e => {
@@ -152,7 +152,7 @@ async function run(ctx) {
       fxLoad ??= import('./fx.js');
       const { setupFx } = await fxLoad;
       if (ctx.disposed) return;
-      if (ctx.fxApply) ctx.fxApply(); else setupFx(ctx); // 받는 동안 다른 묶음이 왔으면 FX 에 이미 들어 있다
+      if (ctx.fxApply) ctx.fxApply(); else setupFx(ctx); // 받는 동안 다른 값이 왔으면 FX 에 이미 들어 있다
     });
   }
   if (ctx.disposed) return;

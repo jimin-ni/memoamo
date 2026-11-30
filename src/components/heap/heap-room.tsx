@@ -378,7 +378,7 @@ export function HeapRoom({
     rootRef.current?.dispatchEvent(new CustomEvent("heap:viewtime", { detail: viewTime }));
   }, [viewTime]);
 
-  // 보는 사람이 설정 화면에서 고른 방 효과 묶음 (engine/fx-flags.js 의 FX_PRESETS). ?debug=1 이면 엔진이 듣지 않는다 (사이드바 값).
+  // 보는 사람이 설정 화면에서 고른 그래픽 켬/끔 (engine/fx-flags.js 의 FX_PRESETS). ?debug=1 이면 엔진이 듣지 않는다 (사이드바 값).
   // 엔진이 새로 뜰 때(heap:ready)도 다시 보낸다.
   const fxLevel = useFxLevel();
   const fxLevelRef = useRef<FxLevel>(fxLevel);

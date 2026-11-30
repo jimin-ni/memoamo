@@ -5,7 +5,7 @@
 //   heap-room.tsx 가 꾸미기 밖에서 heap:viewtime 으로 엔진에 넘긴다. 아직 고르지 않았으면(null) 방 주인이 정한 시간대 그대로다.
 // - language: 화면 글의 언어 (ko 한국어, en 영어). useLanguage() 로 읽는다. 반영하는 곳: 방, 설정, 마이페이지,
 //   로그인, 회원가입 등 모든 화면 (src/lib/i18n/index.ts). 화면마다 { ko, en } 글 묶음을 두고 고른다. localStorage 값이라 서버 렌더는 기본값(ko)으로 그리고, 영어를 고른 사람은 뜬 뒤 바뀐다.
-// - fx: 방 효과 묶음 (off, basic, high). heap-room.tsx 가 heap:fxpreset 으로 엔진에 넘긴다. 고르지 않았으면(null) useFxLevel 이 기기에 맞춰 고른다.
+// - fx: 그래픽 켬/끔 (on, off). heap-room.tsx 가 heap:fxpreset 으로 엔진에 넘긴다. 고르지 않았으면(null) useFxLevel 이 기기에 맞춰 고른다.
 // - 테마(라이트/다크)는 지웠다 (2026-11-27). 예전에 저장된 theme 값은 읽을 때 버린다.
 // - 소리 크기 설정(volume)과 방 배경음악은 지웠다. 예전에 저장된 volume 값은 읽을 때 버린다.
 // - presence: 방 함께 있기 (heap-room.tsx, docs/dev/presence.md). show 는 이름 공개 규칙(입장 티켓에 서명된다),
@@ -16,8 +16,8 @@ import { LANGUAGES, LANGUAGE_COOKIE, type Language } from "@/lib/i18n";
 export { LANGUAGES, type Language };
 export const ROOM_TIMES = ["auto", "morning", "noon", "dusk", "night"] as const;
 export const NAME_SHOWS = ["hidden", "creators", "followers"] as const;
-// 방 효과 묶음 (heap/engine/fx-flags.js 의 FX_PRESETS 와 같은 이름)
-export const FX_LEVELS = ["off", "basic", "high"] as const;
+// 그래픽 켬/끔 (heap/engine/fx-flags.js 의 FX_PRESETS 와 같은 이름)
+export const FX_LEVELS = ["on", "off"] as const;
 
 export type RoomTime = (typeof ROOM_TIMES)[number];
 export type FxLevel = (typeof FX_LEVELS)[number];
@@ -114,7 +114,7 @@ export function setPrefs(patch: Partial<Prefs>) {
   window.dispatchEvent(new Event(CHANGE));
 }
 
-// 지금 쓸 방 효과 묶음. 고르지 않았으면 마우스로 쓰는 기기(데스크톱)는 high, 터치 기기는 off.
+// 지금 쓸 그래픽 값. 고르지 않았으면 마우스로 쓰는 기기(데스크톱)는 on, 터치 기기는 off.
 // 휴대폰에서 효과의 비용을 아직 재지 않았다 (2026-11-30, 이 컴퓨터에서 한 장 약 7 → 11 ms).
 // 서버 렌더와 첫 하이드레이션은 off 로 그리고, 뜬 뒤 기기에 맞춘다.
 const DESKTOP = "(hover: hover) and (pointer: fine)";
@@ -126,7 +126,7 @@ function subscribeDesktop(onChange: () => void) {
 export function useFxLevel(): FxLevel {
   const fx = usePrefs().fx;
   const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => false);
-  return fx ?? (desktop ? "high" : "off");
+  return fx ?? (desktop ? "on" : "off");
 }
 
 // 지금 고른 언어 (React 밖에서: 확인 창, 엔진 등). 서버에서는 기본값

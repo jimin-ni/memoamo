@@ -95,9 +95,9 @@ else {
 }
 
 // 보는 사람의 설정(src/lib/settings/prefs.ts 의 fx)에서 고르는 묶음. 켠 묶음의 값은 FX_GROUPS 의 기본값이다.
-// 피사계 심도, 색 보정, 그레인·비네트는 아직 시험 중이라 어느 묶음에도 넣지 않는다.
-// basic 은 값싼 것만: 환경광은 재질 하나에 지도 하나, 블룸은 작은 패스. high 는 AO 와 부드러운 그림자를 더한다.
-export const FX_PRESETS = { off: [], basic: ['ibl', 'bloom'], high: ['ao', 'shadow', 'ibl', 'bloom'] };
+// 설정의 그래픽 켬/끔. 켜면 AO, 부드러운 그림자, 환경광, 블룸 넷이 켜진다.
+// 피사계 심도, 색 보정, 그레인·비네트는 아직 시험 중이라 넣지 않는다.
+export const FX_PRESETS = { off: [], on: ['ao', 'shadow', 'ibl', 'bloom'] };
 
 // 묶음을 FX 에 넣는다. 모르는 이름이면 아무것도 바꾸지 않고 false
 export function applyFxPreset(name) {
