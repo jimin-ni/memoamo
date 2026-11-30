@@ -13,7 +13,7 @@ Render Workflows로 돌리는 백그라운드·에이전트 작업입니다. Nex
 | `agentCheck.db` | 없음 | `agent_ro`로 테이블 수, 큰 테이블 5개 행 수. 인증 테이블이 막히는지 (`authBlocked: true`) |
 | `agentCheck.logs` | 없음 | 웹 서비스 최근 로그 20줄 (비밀값 가림) |
 | `agentCheck.llm` | 없음 | Claude 1회 호출, 구조화 출력과 토큰 사용량, 비용 |
-| `errorLog.analyze` | `windowDays`(선택, 7) | 최근 N일의 `app_errors` 를 묶어 원인·제안을 `app_error_proposals` 에 씀. `error_agent` 계정 (docs/dev/error-log-agent.md) |
+| `errorLog.analyze` | `windowDays`(선택, 7) | 최근 N일의 `app_errors` 를 묶어 원인·제안을 `app_error_proposals` 에 씀. 규칙에 안 맞는 묶음만 OpenAI(`OPENAI_API_KEY_ERROR_AGENT`). `error_agent` 계정 (docs/dev/error-log-agent.md) |
 
 ## Environment (Render Workflow 서비스)
 

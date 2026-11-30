@@ -43,6 +43,9 @@ export interface AskJsonOptions<S extends z.ZodType> {
   schema: S;
   effort?: Effort;
   maxTokens?: number;
+  // task 마다 공급자와 키를 고정할 때 쓴다. 없으면 AGENT_LLM_PROVIDER, OPENAI_API_KEY_CODE_REVIEW 를 따른다.
+  provider?: Provider;
+  apiKeyEnv?: string;
 }
 
 function provider(): Provider {
@@ -63,12 +66,22 @@ function toUsage(model: string, input: number, output: number, cached: number): 
   return { model, inputTokens: input, outputTokens: output, cacheReadTokens: cached, costUsd };
 }
 
-let openai: OpenAI | null = null;
+// 키 이름마다 클라이언트 하나. 키마다 사용량과 한도가 따로 잡힌다.
+const openaiClients = new Map<string, OpenAI>();
 let anthropic: Anthropic | null = null;
 
+function openaiFor(keyEnv: string): OpenAI {
+  let client = openaiClients.get(keyEnv);
+  if (!client) {
+    client = new OpenAI({ apiKey: requireEnv(keyEnv) });
+    openaiClients.set(keyEnv, client);
+  }
+  return client;
+}
+
 async function askOpenAI<S extends z.ZodType>(opts: AskJsonOptions<S>, model: string) {
-  // 스크리닝용 OPENAI_API_KEY와 한도를 나누려고 키를 따로 둔다.
-  openai ??= new OpenAI({ apiKey: requireEnv("OPENAI_API_KEY_CODE_REVIEW") });
+  // 스크리닝용 OPENAI_API_KEY와 한도를 나누려고 키를 따로 둔다. task 가 apiKeyEnv 로 다른 키를 고를 수 있다.
+  const openai = openaiFor(opts.apiKeyEnv ?? "OPENAI_API_KEY_CODE_REVIEW");
   const res = await openai.responses.parse({
     model,
     instructions: opts.system,
@@ -114,8 +127,10 @@ async function askAnthropic<S extends z.ZodType>(opts: AskJsonOptions<S>, model:
 export async function askJson<S extends z.ZodType>(
   opts: AskJsonOptions<S>,
 ): Promise<{ data: z.infer<S>; usage: LlmUsage }> {
-  const p = provider();
-  const model = process.env.AGENT_LLM_MODEL || DEFAULT_MODEL[p];
+  const envProvider = provider();
+  const p = opts.provider ?? envProvider;
+  // AGENT_LLM_MODEL 은 서비스 공급자의 모델이다. task 가 다른 공급자를 고정했으면 그 공급자의 기본 모델을 쓴다.
+  const model = (p === envProvider && process.env.AGENT_LLM_MODEL) || DEFAULT_MODEL[p];
   const { parsed, usage } = p === "openai" ? await askOpenAI(opts, model) : await askAnthropic(opts, model);
   console.log(
     `[llm] ${usage.model} in=${usage.inputTokens} out=${usage.outputTokens} ` +

@@ -137,12 +137,17 @@ group by fp
 order by count(*) desc
 limit 200`;
 
+// $13 text_source, $14 keepText: 이미 LLM 이 쓴 문장을 다시 부르지 않을 때 true. 그때는 횟수·시각·상태만 고친다.
 const UPSERT_SQL = `
 insert into app_error_proposals as p
-  (fingerprint, rule, title, cause, proposal, sample_message, sample_frame, occurrences, users, paths, first_seen, last_seen, status, analyzed_at)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'open', now())
+  (fingerprint, rule, title, cause, proposal, sample_message, sample_frame, occurrences, users, paths, first_seen, last_seen, status, analyzed_at, text_source)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'open', now(), $13)
 on conflict (fingerprint) do update set
-  rule = excluded.rule, title = excluded.title, cause = excluded.cause, proposal = excluded.proposal,
+  rule = case when $14::boolean then p.rule else excluded.rule end,
+  title = case when $14::boolean then p.title else excluded.title end,
+  cause = case when $14::boolean then p.cause else excluded.cause end,
+  proposal = case when $14::boolean then p.proposal else excluded.proposal end,
+  text_source = case when $14::boolean then p.text_source else excluded.text_source end,
   sample_message = excluded.sample_message, sample_frame = excluded.sample_frame,
   occurrences = excluded.occurrences, users = excluded.users, paths = excluded.paths,
   first_seen = least(p.first_seen, excluded.first_seen), last_seen = excluded.last_seen,
@@ -150,6 +155,9 @@ on conflict (fingerprint) do update set
   status = case when p.status = 'done' and excluded.last_seen > p.last_seen then 'open' else p.status end,
   analyzed_at = now()
 returning (xmax = 0) as inserted, status`;
+
+const EXISTING_SQL = `
+select fingerprint, text_source, status, last_seen from app_error_proposals where fingerprint = any($1::text[])`;
 
 type GroupRow = {
   fingerprint: string;
@@ -162,22 +170,96 @@ type GroupRow = {
   sample: { name: string | null; message: string; stack: string | null };
 };
 
+type Existing = { text_source: "rule" | "llm"; status: string; last_seen: Date };
+
+// LLM 에 보내는 것. 숫자·id·따옴표 값을 지운 메시지, 맨 위 앱 코드 줄, 주소, 횟수만 보낸다. 스택 원문은 보내지 않는다 (#152).
+export type ExplainInput = {
+  name: string | null;
+  message: string;
+  frame: string | null;
+  paths: string[];
+  occurrences: number;
+  users: number;
+  seenOnScreen: number;
+};
+export type Explanation = { title: string; cause: string; proposal: string };
+export type Explain = (input: ExplainInput) => Promise<Explanation>;
+
+// main 의 src/lib/qa/repo.ts normalizeMessage 와 같은 규칙. 고치면 둘 다 고친다.
+export function normalizeMessage(message: string): string {
+  return message
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
+    .replace(/\b[0-9a-f]{12,}\b/gi, "<hex>")
+    .replace(/"[^"]{0,200}"|'[^']{0,200}'|`[^`]{0,200}`/g, "<str>")
+    .replace(/\d+/g, "<n>")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+}
+
+export type AnalyzeOptions = {
+  windowDays?: number;
+  // 없으면 LLM 을 부르지 않는다 (규칙만).
+  explain?: Explain;
+  // 한 번 실행에서 LLM 을 부르는 최대 횟수. 넘친 묶음은 규칙 문장으로 두고 다음 실행에서 부른다.
+  maxLlmCalls?: number;
+};
+
 // windowDays: 몇 일치 기록을 볼지.
-export async function analyze(pool: Pool, { windowDays = 7 }: { windowDays?: number } = {}) {
+export async function analyze(pool: Pool, { windowDays = 7, explain, maxLlmCalls = 10 }: AnalyzeOptions = {}) {
   const { rows } = await pool.query<GroupRow>(GROUPS_SQL, [windowDays]);
+  const existing = new Map<string, Existing>();
+  if (rows.length) {
+    const ex = await pool.query<Existing & { fingerprint: string }>(EXISTING_SQL, [rows.map((g) => g.fingerprint)]);
+    for (const r of ex.rows) existing.set(r.fingerprint, r);
+  }
+  let llmCalls = 0;
+  let llmFailed = 0;
   const out = [];
   for (const g of rows) {
     const s = g.sample;
     const e = { name: s.name, message: s.message, frame: topAppFrame(s.stack) };
     const c = classify(e);
+    let text = { title: c.title, cause: c.cause, proposal: c.proposal };
+    let source: "rule" | "llm" = "rule";
+    let keepText = false;
+
+    if (c.rule === "unknown") {
+      const prev = existing.get(g.fingerprint);
+      const reopening = prev?.status === "done" && g.last_seen > prev.last_seen;
+      if (prev?.text_source === "llm" && !reopening) {
+        keepText = true;
+      } else if (explain && llmCalls < maxLlmCalls) {
+        llmCalls += 1;
+        try {
+          const x = await explain({
+            name: e.name, message: normalizeMessage(e.message), frame: e.frame, paths: g.paths ?? [],
+            occurrences: g.occurrences, users: g.users, seenOnScreen: g.seen_on_screen,
+          });
+          text = { title: x.title, cause: x.cause, proposal: x.proposal };
+          source = "llm";
+        } catch (err) {
+          llmFailed += 1;
+          console.error(`[errorLog.analyze] LLM 실패 ${g.fingerprint}:`, err instanceof Error ? err.message : err);
+          // 실패하면 규칙 문장으로 두고 text_source 를 rule 로 남긴다. 다음 실행에서 다시 부른다.
+        }
+      }
+      // 한도가 찼거나 실패한 묶음도 규칙 문장(rule)으로 남아 다음 실행에서 다시 부른다.
+    }
+
     const res = await pool.query<{ inserted: boolean; status: string }>(UPSERT_SQL, [
-      g.fingerprint, c.rule, c.title.slice(0, 200), c.cause, c.proposal,
+      g.fingerprint, c.rule, text.title.slice(0, 200), text.cause, text.proposal,
       s.message.slice(0, 1000), e.frame, g.occurrences, g.users, g.paths ?? [], g.first_seen, g.last_seen,
+      source, keepText,
     ]);
     out.push({
-      fingerprint: g.fingerprint, rule: c.rule, title: c.title, occurrences: g.occurrences, users: g.users,
+      fingerprint: g.fingerprint, rule: c.rule, title: text.title, textSource: keepText ? "llm" : source,
+      occurrences: g.occurrences, users: g.users,
       seenOnScreen: g.seen_on_screen, paths: g.paths ?? [], isNew: res.rows[0].inserted, status: res.rows[0].status,
     });
   }
-  return { windowDays, groups: out.length, newProposals: out.filter((x) => x.isNew).length, proposals: out };
+  return {
+    windowDays, groups: out.length, newProposals: out.filter((x) => x.isNew).length,
+    llmCalls, llmFailed, proposals: out,
+  };
 }

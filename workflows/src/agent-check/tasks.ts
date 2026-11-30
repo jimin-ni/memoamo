@@ -16,6 +16,8 @@ const EXPECTED_ENV = [
   "RENDER_WEB_SERVICE_ID",
   "DATABASE_URL",
   "OPENAI_API_KEY",
+  "ERROR_AGENT_DATABASE_URL",
+  "OPENAI_API_KEY_ERROR_AGENT",
 ];
 
 // 환경 변수가 task 안에서 보이는지 확인한다. 값은 돌려주지 않는다.
