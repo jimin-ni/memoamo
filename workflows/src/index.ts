@@ -20,3 +20,4 @@ export const helloMany = task(
 
 export { recheck, sweep } from "./moderation/tasks";
 export { checkEnv, checkDb, checkLogs, checkLlm } from "./agent-check/tasks";
+export { analyzeErrors } from "./error-log/tasks";
