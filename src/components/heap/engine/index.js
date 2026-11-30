@@ -45,6 +45,7 @@ import { setupNav } from './nav.js';
 import { setupSparkle } from './sparkle.js';
 import { setupGlobe } from './globe.js';
 import { DEBUG_ON } from './debug-flags.js';
+import { applyFxPreset } from './fx-flags.js';
 
 // heap-room.tsx 가 그리고 엔진이 채우거나 보이게 하는 노드의 id. dispose 가 첫 렌더 상태로 되돌린다.
 const LISTS = ['cardview', 'albumrow', 'player-frame', 'music-frame', 'phone-feed', 'pc-list', 'ks-body', 'cal-body', 'gb-list', 'roomlist', 'ts-tints', 'ts-fonts'];
@@ -139,7 +140,21 @@ async function run(ctx) {
   setupEditCamera(ctx); // 꾸미기의 카메라: 맞춤, 확대, 이동, 평면도 (loop.js 의 ROOM_CAM 을 쓴다)
   setupRecolour(ctx); // 팔레트를 다시 마운트하지 않고 바꾼다 (ctx.recolour, edit.js 가 쓴다)
   setupEdit(ctx); // 꾸미기. 포인터를 방 루트의 capture 단계에서 먼저 받으므로 input.js 뒤에 세워도 된다
-  if (DEBUG_ON) (await import('./fx.js')).setupFx(ctx); // 방 효과 시험 (?debug=1 일 때만 받는다)
+  if (DEBUG_ON) (await import('./fx.js')).setupFx(ctx); // 방 효과 시험 (?debug=1: 사이드바의 값으로)
+  else {
+    // 보는 사람이 설정에서 고른 방 효과 묶음 (heap-room.tsx 가 heap:fxpreset 으로 보낸다). fx.js 는 처음 켤 때만 받는다.
+    // 체인은 방이 뜬 뒤에 붙어도 된다: loop.js 가 매 장 ctx.draw 와 ctx.fxResize 를 읽는다.
+    let fxLoad = null;
+    ctx.on(ctx.root, 'heap:fxpreset', async e => {
+      if (!applyFxPreset(e.detail)) return;
+      if (ctx.fxApply) { ctx.fxApply(); return; }
+      if (e.detail === 'off') return;
+      fxLoad ??= import('./fx.js');
+      const { setupFx } = await fxLoad;
+      if (ctx.disposed) return;
+      if (ctx.fxApply) ctx.fxApply(); else setupFx(ctx); // 받는 동안 다른 묶음이 왔으면 FX 에 이미 들어 있다
+    });
+  }
   if (ctx.disposed) return;
   if (process.env.NODE_ENV !== 'production') (await import('./dev.js')).setupDev(ctx); // 개발 전용: 겹친 면 검사, .glb 내보내기 (heap:dev)
 
