@@ -21,14 +21,14 @@
   align-items: center;
   justify-content: center;
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(72px, 21vw, 340px);
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
   color: rgba(243, 234, 219, 0.09);
   user-select: none;
+}
+/* 뒤에 깔린 로고 아이콘. 예전 "MEMOAMO" 글자와 같은 색(currentColor)으로, 화면 가운데에 크게 띄운다 */
+.ol-logo {
+  display: block;
+  width: min(72vw, 1100px);
+  height: auto;
 }
 .ol-sr {
   position: absolute;

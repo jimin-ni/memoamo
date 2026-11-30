@@ -109,13 +109,15 @@
   gap: 20px;
 }
 .oc-intro h1 {
-  font-family: var(--font-display);
-  font-size: clamp(48px, 8vw, 104px);
-  font-weight: 500;
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: 0;
   color: #ffffff;
   margin: 0;
+}
+/* 로고 (84 x 40). 예전 "MEMOAMO" 글자(Oswald, clamp(48px, 8vw, 104px))와 비슷한 너비로 맞춘다 */
+.oc-intro-logo {
+  display: block;
+  width: clamp(170px, 28vw, 360px);
+  height: auto;
 }
 .oc-intro p {
   font-family: var(--font-text);

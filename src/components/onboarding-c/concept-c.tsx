@@ -14,6 +14,7 @@ import { PaperFilters } from "./paper";
 import { PixelIcon } from "./icons";
 import { RoomTour } from "./room-tour";
 import { LoadingScreen } from "./loading-screen";
+import { Logo } from "@/components/brand/logo";
 
 type Phase = "scroll" | "zoom" | "room";
 
@@ -233,7 +234,9 @@ export function ConceptC({
 
           {/* 1. 첫 화면 */}
           <div ref={introRef} className="oc-layer oc-intro">
-            <h1 className="oc-display">MEMOAMO</h1>
+            <h1>
+              <Logo className="oc-intro-logo" />
+            </h1>
             <p className="oc-rounded">a room full of the moments you loved</p>
           </div>
 
