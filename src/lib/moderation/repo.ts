@@ -534,13 +534,21 @@ export const toExcerpt = (text: string) => Array.from(text.trim()).slice(0, BLOC
 
 export type BlockSource = { surface: "chat" | "note" | "guestbook"; excerpt: string };
 
+// 방 주인으로서 차단·검토를 할 수 있는지. 관리자, 크리에이터, 그리고 방을 만든 구독자(public).
+// 방은 역할과 상관없이 만들 수 있어서, 자기 방(채팅, 쪽지, 방명록)을 지키는 권한은 역할이 아니라 방이 있는지로 본다.
+export async function canModerateOwnRoom(viewer: Viewer): Promise<boolean> {
+  if (viewer.role === "admin" || viewer.role === "creator") return true;
+  const [room] = await db.select({ id: heapRooms.id }).from(heapRooms).where(eq(heapRooms.creatorId, viewer.id)).limit(1);
+  return !!room;
+}
+
 // source: 차단을 건 자리와 그때 글. 마이페이지 BLOCKED 목록이 자리별로 나눠 보여 준다.
 export async function blockUser(
   targetUserId: string,
   viewer: Viewer,
   source?: BlockSource,
 ): Promise<{ ok: boolean; error?: string }> {
-  if (viewer.role !== "admin" && viewer.role !== "creator") return { ok: false, error: "차단할 권한이 없어요." };
+  if (!(await canModerateOwnRoom(viewer))) return { ok: false, error: "차단할 권한이 없어요." };
   if (targetUserId === viewer.id) return { ok: false, error: "자기 자신은 차단할 수 없어요." };
   const role = await roleOf(targetUserId);
   if (role === null) return { ok: false, error: "사용자를 찾을 수 없어요." };
@@ -590,7 +598,7 @@ export async function decideSanction(
   viewer: Viewer,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!UUID.test(sanctionId)) return { ok: false, error: "잘못된 요청이에요." };
-  if (viewer.role !== "admin" && viewer.role !== "creator") return { ok: false, error: "권한이 없어요." };
+  if (!(await canModerateOwnRoom(viewer))) return { ok: false, error: "권한이 없어요." };
   const set =
     decision === "revoke"
       ? { revokedAt: sql`now()`, revokedBy: viewer.id }

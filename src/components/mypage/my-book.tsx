@@ -52,6 +52,8 @@ const BUTTON_ORDER: HeapChannelPlatform[] = ["youtube", "instagram", "chzzk", "t
 
 const MY_ROOM_HREF = "/room/me";
 const CREATOR_HREF = "/creator";
+// 방 주인(크리에이터, 방을 만든 구독자)의 신고·차단 검토 화면. 자기 방(채팅, 쪽지, 방명록)의 기록만 보인다.
+const REVIEW_HREF = "/creator/moderation";
 // 관리자 페이지. 지금은 AI 스크리닝 검토 화면 하나다 (docs/planning/12-ai-screening.md 11장).
 const ADMIN_HREF = "/admin/moderation";
 
@@ -74,6 +76,7 @@ const TEXT = {
     today: "오늘 방문",
     total: "전체 방문",
     editRoom: "방 꾸미기",
+    review: "신고·차단 검토",
     makeRoom: "방 만들기",
     createRoom: "내 방 만들기",
     creator: "크리에이터",
@@ -112,6 +115,7 @@ const TEXT = {
     today: "Today’s visitors",
     total: "Total visitors",
     editRoom: "Edit room",
+    review: "Reports & blocks",
     makeRoom: "Make room",
     createRoom: "Create my room",
     creator: "Creator",
@@ -178,6 +182,11 @@ export function MyBook({
             <Link href={roomHref} className="cb-btn">
               {creator.room ? t.editRoom : t.makeRoom}
             </Link>
+            {creator.room && !account.isAdmin && (
+              <Link href={REVIEW_HREF} className="cb-btn">
+                {t.review}
+              </Link>
+            )}
           </div>
         </Section>
       )}
