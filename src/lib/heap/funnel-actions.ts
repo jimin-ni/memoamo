@@ -45,7 +45,7 @@ import {
 } from "./repo";
 
 // 크리에이터 깔때기의 쓰기: 방 만들기, 유튜브 채널 연결(영상 가져오기), 영상 빼기·되돌리기.
-// 모든 액션이 세션과 역할(creator)을 서버에서 다시 확인한다. 방 주인은 세션의 사용자 ID로 찾고, 클라이언트가 보낸 방 ID나 사용자 ID는 쓰지 않는다.
+// 모든 액션이 세션을 서버에서 다시 확인한다. 방은 역할과 상관없이 로그인한 누구나 하나 만들 수 있다 (크리에이터 전환은 따로, 마이페이지). 방 주인은 세션의 사용자 ID로 찾고, 클라이언트가 보낸 방 ID나 사용자 ID는 쓰지 않는다.
 // 입력은 형식과 길이를 검사한 뒤에 쓴다.
 
 type Fail<R extends HeapReason> = { ok: false; reason: R; message: string };
@@ -54,11 +54,10 @@ function fail<R extends HeapReason>(reason: R): Fail<R> {
   return { ok: false, reason, message: HEAP_MESSAGES[reason] };
 }
 
-// 로그인했고 크리에이터 역할인 사용자. 아니면 실패 결과를 돌려준다.
-async function requireCreator(): Promise<{ viewer: Viewer } | Fail<"not-signed-in" | "not-creator">> {
+// 로그인한 사용자. 방 만들기와 방 주인의 일은 역할(public, creator)을 따지지 않는다. 아니면 실패 결과를 돌려준다.
+async function requireSignedIn(): Promise<{ viewer: Viewer } | Fail<"not-signed-in">> {
   const viewer = await getViewer();
   if (!viewer) return fail("not-signed-in");
-  if (viewer.role !== "creator") return fail("not-creator");
   return { viewer };
 }
 
@@ -80,9 +79,9 @@ export type ClaimRoomFail =
   | (Fail<"slug-taken"> & { suggestion: string | null });
 
 // 방 만들기: 템플릿, 주소, 방 이름을 받아 heap_rooms 한 줄을 만들고 /room/<주소>로 이동한다. 성공하면 돌아오지 않는다(redirect).
-// 크리에이터 한 명에 방 하나다 (두 번째는 already-has-room). 주소는 만든 뒤 바꾸지 않는다.
+// 사용자 한 명에 방 하나다 (두 번째는 already-has-room). 주소는 만든 뒤 바꾸지 않는다.
 export async function claimRoomAction(input: ClaimRoomInput): Promise<ClaimRoomFail> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -152,7 +151,7 @@ export type ConnectChannelResult =
 // 한계: 이 채널이 정말 이 크리에이터의 것인지는 확인하지 못한다 (소유 증명은 OAuth가 필요하다). 대신 이미 다른 크리에이터가
 // 연결한 채널은 거절한다 (channel-taken). 채널 설명에 확인 코드를 적게 하는 식의 증명은 다음 단계다.
 export async function connectYoutubeChannelAction(channel: string): Promise<ConnectChannelResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -246,7 +245,7 @@ export type AddPostLinksResult =
 // 네트워크를 쓰지 않는다: 제목도 썸네일도 주소와 창작자가 적은 글에서만 온다 (판정 F2/F3, 공식 임베드로만 재생).
 // 방은 세션의 사용자로 찾고, 상한과 중복은 repo가 한 트랜잭션에서 지킨다.
 export async function addPostLinksAction(text: unknown): Promise<AddPostLinksResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -370,7 +369,7 @@ function toPickCandidate(video: ImportCandidate, keys: { existing: Set<string>; 
 
 // 후보 보기. DB에는 쓰지 않는다 (방의 영상 목록만 읽어 이미 있는지 표시한다).
 export async function browseYoutubeAction(input: unknown): Promise<BrowseYoutubeResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -445,7 +444,7 @@ export type AddYoutubePicksResult =
 // 고른 영상(유튜브 영상 ID 목록)을 힙에 넣는다. 제목과 길이 같은 정보는 클라이언트 값을 믿지 않고 API로 다시 읽는다.
 // 상한과 중복, 뺀 영상은 repo가 한 트랜잭션에서 지킨다.
 export async function addYoutubePicksAction(ids: unknown): Promise<AddYoutubePicksResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -503,7 +502,7 @@ export type SetExcludedResult =
   | Fail<"not-signed-in" | "not-creator" | "no-room" | "reel-not-found" | "excluded-full">;
 
 async function setExcluded(reelId: unknown, excluded: boolean): Promise<SetExcludedResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   if (typeof reelId !== "string") return fail("reel-not-found");
   const result = await setReelExcluded(auth.viewer.id, reelId, excluded);

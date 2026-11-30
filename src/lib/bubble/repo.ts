@@ -5,9 +5,9 @@ import { bubbleMembers, bubbleMessages, bubbleRooms, creatorAvatars, user } from
 import { avatarUrl } from "@/lib/creator/avatar";
 import type { Viewer } from "@/lib/session";
 
-// 버블 대화방: 크리에이터 1명이 열고, 구독자 여러 명이 직접 참여한다.
-// 크리에이터와 관리자는 방의 모든 메시지를 보고,
-// 구독자는 자신의 메시지와 크리에이터의 메시지만 본다.
+// 버블 대화방: 크리에이터 1명이 열고, 방 주인이 아닌 사람(구독자, 다른 크리에이터) 여러 명이 직접 참여한다.
+// 방 주인과 관리자는 방의 모든 메시지를 보고,
+// 참여자는 자신의 메시지와 방 주인의 메시지만 본다. 판단은 역할이 아니라 이 방의 주인인지로 한다.
 
 export type RoomRow = {
   id: string;
@@ -101,8 +101,9 @@ export function canSendInRoom(room: RoomRow, viewer: Viewer): boolean {
 }
 
 export function canJoinRoom(room: RoomRow, viewer: Viewer): boolean {
-  // 구독·결제가 없는 동안은 구독자 누구나 열린 방에 참여할 수 있다.
-  return room.status === "open" && viewer.role === "public" && !room.joined;
+  // 구독·결제가 없는 동안은 방 주인이 아닌 누구나(다른 방에 간 크리에이터 포함) 열린 방에 참여할 수 있다.
+  // 관리자는 대화에 끼지 않고 보기만 한다.
+  return room.status === "open" && viewer.role !== "admin" && viewer.id !== room.creator_id && !room.joined;
 }
 
 export async function listRoomsFor(viewer: Viewer): Promise<RoomRow[]> {
@@ -111,9 +112,10 @@ export async function listRoomsFor(viewer: Viewer): Promise<RoomRow[]> {
       return roomSelect(viewer.id).orderBy(desc(bubbleRooms.createdAt));
     }
     // 'open'이 'closed'보다 뒤라서 status 내림차순이면 열린 방이 먼저 온다.
+    // 크리에이터: 자기가 연 방과, 다른 크리에이터의 방 중 참여한 방
     if (viewer.role === "creator") {
       return roomSelect(viewer.id)
-        .where(eq(bubbleRooms.creatorId, viewer.id))
+        .where(or(eq(bubbleRooms.creatorId, viewer.id), isMember(viewer.id)))
         .orderBy(desc(bubbleRooms.status), desc(bubbleRooms.createdAt));
     }
     // 구독자: 참여한 방(닫힌 방 포함)과 참여할 수 있는 열린 방

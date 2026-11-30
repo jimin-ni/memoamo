@@ -85,9 +85,9 @@ async function RoomContent({ params }: { params: Promise<{ roomId: string }> }) 
         memberCount={seesAllMessages(room, viewer) ? room.member_count : null}
         canSend={canSendInRoom(room, viewer)}
         moderation={{ roomOwnerId: room.creator_id, moderator, writeBlock }}
-        maxChars={maxCharsFor(viewer.role)}
+        maxChars={maxCharsFor(viewer.id === room.creator_id)}
         previewRoomId={
-          FEATURE_ON.aiPreview && viewer.role === "public" && viewer.id !== room.creator_id
+          FEATURE_ON.aiPreview && viewer.role !== "admin" && viewer.id !== room.creator_id
             ? room.id
             : null
         }

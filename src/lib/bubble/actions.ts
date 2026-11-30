@@ -77,7 +77,7 @@ export async function sendMessageAction(
   if (room.status === "closed") return { ok: false, error: "닫힌 대화방입니다." };
   if (!canSendInRoom(room, viewer)) return { ok: false, error: "이 대화방에서는 메시지를 보낼 수 없어요." };
 
-  const check = validateBody(String(formData.get("body") ?? ""), maxCharsFor(viewer.role));
+  const check = validateBody(String(formData.get("body") ?? ""), maxCharsFor(viewer.id === room.creator_id));
   if (!check.ok) return check;
 
   // 인용 답장: 이 방에서 보내는 사람이 볼 수 있는 공개 글만 가리킬 수 있다.

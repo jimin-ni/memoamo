@@ -27,12 +27,12 @@ export async function POST(request: Request) {
   if (!room || !canSendInRoom(room, viewer)) {
     return NextResponse.json({ error: "이 대화방을 볼 수 없어요." }, { status: 403 });
   }
-  // 크리에이터의 예상 반응을 미리 보는 기능이라 구독자만 쓴다.
-  if (viewer.role !== "public" || viewer.id === room.creator_id) {
-    return NextResponse.json({ error: "구독자만 반응 미리보기를 쓸 수 있어요." }, { status: 403 });
+  // 방 주인의 예상 반응을 미리 보는 기능이라 그 방의 주인이 아닌 사람만 쓴다 (다른 방에 간 크리에이터도 쓴다).
+  if (viewer.id === room.creator_id) {
+    return NextResponse.json({ error: "방 주인은 반응 미리보기를 쓰지 않아요." }, { status: 403 });
   }
 
-  const check = validateBody(draft, maxCharsFor(viewer.role));
+  const check = validateBody(draft, maxCharsFor(viewer.id === room.creator_id));
   if (!check.ok) {
     return NextResponse.json({ error: check.error }, { status: 400 });
   }

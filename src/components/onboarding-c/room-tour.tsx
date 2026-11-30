@@ -49,7 +49,6 @@ type GuideSpot = "center" | "bottom" | "hidden";
 // hostRef: HeapRoom 을 감싼 요소 (.oc-room-host). 엔진 모드를 data-mode 로 달아 CSS 가 방의 단추를 감추거나 보인다.
 // live: 방 안을 둘러보는 단계인지. 그 전에는 아무것도 세지 않고 보이지 않는다.
 // skipped: Esc 로 온보딩을 건너뛰었는지. 모두 둘러본 것으로 세어 내비게이션 바를 연다.
-// homeHref: 있으면 홈 버튼이 방 안의 처음 자리 대신 이 주소로 간다 (문으로 옮겨 간 다른 방, visit-room.tsx).
 // chatRoom: 오른쪽 아래 채팅 창이 대화를 여는 방(미니룸 slug). 내비게이션 바가 열릴 때 함께 뜬다. 없으면 채팅 창도 없다.
 export function RoomTour({
   hostRef,
@@ -58,7 +57,6 @@ export function RoomTour({
   layoutItems,
   viewerName,
   signedIn,
-  homeHref,
   chatRoom,
   together = false,
   isOwner = false,
@@ -69,7 +67,6 @@ export function RoomTour({
   layoutItems: unknown;
   viewerName: string | null;
   signedIn: boolean;
-  homeHref?: string;
   chatRoom?: string;
   // together: 메뉴 맨 오른쪽에 함께 있기 단추를 둘지 (방 함께 있기가 켜진 방에서 로그인했을 때). isOwner: 팝업의 안내 글에 쓴다
   together?: boolean;
@@ -193,13 +190,9 @@ export function RoomTour({
     else if (loginAction) hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:signedin", { detail: loginAction }));
     router.refresh();
   }, [router, hostRef, loginAction, chatRoom]);
-  // 홈: 방 안의 처음 들어온 자리로 옮긴다 (엔진의 heap:go, engine/nav.js). 다른 방으로 옮겨 왔으면 homeHref 로 간다
+  // 홈: 지금 있는 방의 처음 들어온 자리로 옮긴다 (엔진의 heap:go, engine/nav.js). 문으로 옮겨 간 방에서도 그 방 안에서 움직인다
   const goHome = () => {
     setSheet(null);
-    if (homeHref) {
-      router.push(homeHref);
-      return;
-    }
     // 홈은 온보딩이 끝난 처음 상태라 안내 팝업도 내린다
     setGuideSpot("hidden");
     hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:go", { detail: "room" }));

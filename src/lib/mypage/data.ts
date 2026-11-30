@@ -16,12 +16,13 @@ export async function loadMyPageData(): Promise<MyPageData | null> {
   const { user } = session;
   const role = (user as { role?: string | null }).role ?? null;
 
-  const blocks = await listMyBlocks(user.id);
+  // 방은 역할과 상관없이 만들 수 있으므로 누구나 방을 찾아 본다. 대화방(chat)은 크리에이터·관리자만 연다.
+  const canChat = role === "creator" || role === "admin";
+  const [blocks, room] = await Promise.all([listMyBlocks(user.id), getRoomByCreator(user.id)]);
   let creator: MyCreatorData | null = null;
-  if (role === "creator" || role === "admin") {
-    const [room, openRoomId, channels] = await Promise.all([
-      getRoomByCreator(user.id),
-      getOpenBubbleRoomId(user.id),
+  if (canChat || room) {
+    const [openRoomId, channels] = await Promise.all([
+      canChat ? getOpenBubbleRoomId(user.id) : null,
       listCreatorChannels(user.id),
     ]);
     const [visits, notes, chatRoom] = await Promise.all([
@@ -33,7 +34,7 @@ export async function loadMyPageData(): Promise<MyPageData | null> {
       room: room && { slug: room.slug, name: room.name },
       visits,
       notes,
-      chat: { openRoomId, members: chatRoom?.member_count ?? 0 },
+      chat: canChat ? { openRoomId, members: chatRoom?.member_count ?? 0 } : null,
       channels: channels.map((c) => ({ platform: c.platform, title: c.title, url: c.channelUrl })),
     };
   }
