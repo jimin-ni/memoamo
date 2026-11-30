@@ -43,7 +43,7 @@ import { AlbumBook, type Album } from "./album-book";
 import { SetupChecklist, setupFlags, type ChecklistAction } from "./setup-checklist";
 import { ShareButton } from "./share-button";
 import { createPresenceClient, createPresenceHub, type PresenceClient, type PresenceHub } from "./presence-client";
-import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
+import { pretendard } from "@/app/fonts/onboarding";
 import "./heap-room.css";
 import "../settings/clipboard.css";
 import "./paper-sheet.css";
@@ -53,11 +53,11 @@ import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 // 크리에이터 정보(creator.json)는 public/heap/rooms/ 아래의 정적 파일이다. 나머지 방 데이터는 서버가 DB에서 읽어 data로 넘긴다.
 const DATA_BASE = "/heap/rooms/";
 // 엔진이 캔버스에 글자를 그릴 때 이 두 글꼴 이름을 그대로 쓴다.
-// 영상 카드의 앞뒷면은 온보딩 글꼴(머니그라피, Pretendard)을 쓴다. 루트에 붙인 CSS 변수에서 엔진이 이름을 읽는다 (card-art.js).
+// 영상 카드의 앞뒷면은 제목 글꼴(카페24 PRO Slim)과 Pretendard 를 쓴다. 루트에 붙인 CSS 변수에서 엔진이 이름을 읽는다 (card-art.js).
 const FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Nanum+Pen+Script&display=swap";
 
-const CARD_FONTS = `${moneygraphyPixel.variable} ${moneygraphyRounded.variable} ${pretendard.variable}`;
+const CARD_FONTS = `${pretendard.variable}`;
 
 // 쪽지 하나의 전송 모양. notes-repo.ts의 HeapNote에서 Date만 ISO 문자열로 바꾼 것이다 (실시간 읽기의 notes와 같다). 엔진의 tree-ids.js가 엔진 모양으로 바꾼다.
 export type HeapNoteWire = {

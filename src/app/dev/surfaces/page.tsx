@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { VisitRoom } from "@/components/onboarding-c/visit-room";
 import type { HeapRoomData } from "@/components/heap/heap-room";
-import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
+import { pretendard } from "@/app/fonts/onboarding";
 import { simLayout } from "./sim-layout";
 
 // 개발 전용: 받침 시험 방. DB 를 읽지도 쓰지도 않는다. 배포에서는 404.
@@ -45,7 +45,7 @@ async function SimRoom({ searchParams }: Props) {
     unreadNotes: 0,
   };
   return (
-    <div className={`${moneygraphyPixel.variable} ${moneygraphyRounded.variable} ${pretendard.variable}`}>
+    <div className={`${pretendard.variable}`}>
       <VisitRoom
         roomId={`dev-surfaces-${set}`}
         owner={{ nickname: "시험", channels: [], reels: [] }}

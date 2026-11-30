@@ -55,10 +55,10 @@ export function setupCardArt(ctx) {
     g.restore();
   }
 
-  // 영상 카드의 글꼴과 색 (시안 「폴라로이드 - 쇼츠·롱폼」 앞뒷면). 온보딩 컨셉의 머니그라피(Pixel, Rounded)와 Pretendard 다.
+  // 영상 카드의 글꼴과 색 (시안 「폴라로이드 - 쇼츠·롱폼」 앞뒷면). 제목은 카페24 PRO Slim(Max, Fit), 본문은 Pretendard 다.
   // heap-room.tsx 가 루트에 붙인 next/font 의 CSS 변수에서 글꼴 이름을 읽는다. index.js 의 fontsReady 가 이 글꼴을 기다린다.
   const cssFont = (name, fallback) => getComputedStyle(ctx.root).getPropertyValue(name).trim() || fallback;
-  const F = { pixel: cssFont('--font-oc-pixel', 'sans-serif'), rounded: cssFont('--font-oc-rounded', 'sans-serif'), body: cssFont('--font-oc-body', 'system-ui, sans-serif') };
+  const F = { pixel: cssFont('--font-title-max', 'sans-serif'), rounded: cssFont('--font-title-fit', 'sans-serif'), body: cssFont('--font-oc-body', 'system-ui, sans-serif') };
   const INK = '#6B4E37';
   // 시안 SVG 를 그대로 쓰는 방. 뒷면은 방 폴더의 SVG(시안의 뒷면 파일 그대로)를 그리고, 앞면은 흰 바탕에 조회수를 쉼표를 넣은 전체 수로 적는다.
   // 다른 방은 위 시안을 본뜬 그림(종이 바탕, 채널 이름 로고, 방 소개, @핸들)이다.
@@ -103,7 +103,7 @@ export function setupCardArt(ctx) {
     return ch.join('') + '…';
   }
 
-  // 앞면의 자리: 사진, 그 아래 띠에 제목(머니그라피 Pixel), 달력과 날짜, 재생과 조회수. 텍스처(drawCard)와 집어 든 HTML 카드(card-view.js)가 함께 쓴다.
+  // 앞면의 자리: 사진, 그 아래 띠에 제목(카페24 PRO Slim Max), 달력과 날짜, 재생과 조회수. 텍스처(drawCard)와 집어 든 HTML 카드(card-view.js)가 함께 쓴다.
   // PX(340) 가 시안의 쇼츠 폭과 같아서 시안의 px 를 그대로 쓴다 (롱폼 510 = 1.5 × PX). 롱폼은 띠가 낮아 줄들이 4px 위에 있다.
   // title.size, title.text: 한 줄에 맞춘 글자 크기와 글 · rows: 아이콘(k)의 왼쪽 ix, 글의 왼쪽 tx, 가운데 높이 cy
   const measure = makeCanvas(1, 1).getContext('2d');

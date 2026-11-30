@@ -7,7 +7,7 @@
   color-scheme: dark;
   --olive: #565344;
   /* 사이트 디자인 기준 (Chipotle DESIGN.md, globals.css). clay 자리는 ink, 종이 자리는 흰 바탕.
-     ui 는 본문 글꼴(Nunito, Pretendard), hand 는 제목 글꼴(Oswald, 양진체) */
+     ui 는 본문 글꼴(Nunito, Pretendard), hand 는 제목 글꼴(Oswald, 카페24 PRO Slim) */
   --clay: #451400;
   --paper: #FFFFFF;
   --paper-dim: rgba(255, 255, 255, 0.74);
@@ -15,7 +15,7 @@
   --ui: var(--font-text);
   --hand: var(--font-display);
   /* 치폴레 디자인 가이드(chipotle.design.md)의 토큰. 단추, 안내 줄, 창(.panel), 쪽지 쓰기 조작 줄이 쓴다.
-     글꼴은 사이트 공통 변수다: 제목 --font-display(Oswald, 양진체), 단추와 본문 --font-text(Nunito, Pretendard).
+     글꼴은 사이트 공통 변수다: 제목 --font-display(Oswald, 카페24 PRO Slim), 단추와 본문 --font-text(Nunito, Pretendard).
      루트 레이아웃이 <html> 에 붙인 글꼴 클래스가 정한다 (src/app/fonts/brand.ts, globals.css). */
   --cp-ink: #451400;
   --cp-ink-soft: #6b321b;

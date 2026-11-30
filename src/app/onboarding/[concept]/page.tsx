@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ONBOARDING_CONCEPTS, findOnboardingConcept } from "@/lib/onboarding";
 import { OnboardingRoom } from "@/components/onboarding-c/onboarding-room";
 import { LoadingScreen } from "@/components/onboarding-c/loading-screen";
-import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
+import { pretendard } from "@/app/fonts/onboarding";
 
 type OnboardingPageProps = {
   params: Promise<{ concept: string }>;
@@ -54,7 +54,7 @@ async function ConceptContent({ params }: OnboardingPageProps) {
 
 export default function OnboardingConceptPage({ params }: OnboardingPageProps) {
   return (
-    <div className={`${moneygraphyPixel.variable} ${moneygraphyRounded.variable} ${pretendard.variable}`}>
+    <div className={`${pretendard.variable}`}>
       <Suspense fallback={null}>
         <ConceptContent params={params} />
       </Suspense>
