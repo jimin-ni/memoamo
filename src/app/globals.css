@@ -26,7 +26,7 @@
 
 /* 글꼴 묶음 (src/app/fonts/brand.ts). 영문 글꼴이 먼저, 한글은 뒤 글꼴이 맡는다.
    display: 제목 (대문자로 쓴다). display-sub: 부제목(h2, h3). text: 본문, 단추, 링크.
-   한글 제목은 카페24 PRO Slim(Max, Fit, Air)이고 자간은 -1% 다. */
+   한글 제목은 카페24 PRO Slim(Max, Fit, Air)이고 자간은 -1% 다. 영문 제목(Oswald)에는 자간을 주지 않는다. */
 :root {
   --font-display: var(--font-oswald), var(--font-title-max), "Helvetica Neue", Arial, sans-serif;
   --font-display-sub: var(--font-oswald), var(--font-title-fit), "Helvetica Neue", Arial, sans-serif;
@@ -46,8 +46,13 @@ body {
   h3 {
     font-family: var(--font-display);
     font-weight: 500;
-    letter-spacing: -0.01em;
     text-transform: uppercase;
+  }
+  /* 한국어 화면에서만 제목 자간 -1%. 영어 화면의 영문 제목은 그대로 둔다 (<html lang> 은 LanguageSync 가 맞춘다) */
+  h1:lang(ko),
+  h2:lang(ko),
+  h3:lang(ko) {
+    letter-spacing: -0.01em;
   }
   h2,
   h3 {

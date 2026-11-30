@@ -7,7 +7,7 @@ export function Badge({ count, className = "" }: { count: number; className?: st
   const text = count > 999 ? "999+" : String(count);
   return (
     <span
-      className={`flex size-[18px] items-center justify-center rounded-full bg-rewards-red font-[family-name:var(--font-display)] tracking-[-0.01em] leading-none font-bold text-white ${
+      className={`flex size-[18px] items-center justify-center rounded-full bg-rewards-red font-[family-name:var(--font-display)] leading-none font-bold text-white ${
         text.length > 2 ? "text-[7px]" : "text-[9.5px]"
       } ${className}`}
     >
@@ -26,7 +26,7 @@ export function DockAvatar({ name, url, size }: { name: string; url: string | nu
   return (
     <span
       aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-full bg-white font-[family-name:var(--font-display)] tracking-[-0.01em] text-ink"
+      className="flex shrink-0 items-center justify-center rounded-full bg-white font-[family-name:var(--font-display)] text-ink"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
     >
       {Array.from(name)[0] ?? "?"}

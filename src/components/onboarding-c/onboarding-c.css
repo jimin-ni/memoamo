@@ -32,7 +32,6 @@
 .oc-display {
   font-family: var(--font-display);
   font-weight: 500;
-  letter-spacing: -0.01em;
   text-transform: uppercase; /* 가이드: 제목 글꼴은 늘 대문자 */
 }
 .oc-rounded {

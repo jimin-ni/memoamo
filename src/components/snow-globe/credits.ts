@@ -31,7 +31,12 @@ export const CREDITS: CreditGroup[] = [
       { name: "Oswald", license: "SIL OFL 1.1", url: "https://fonts.google.com/specimen/Oswald" },
       { name: "Nunito", license: "SIL OFL 1.1", url: "https://fonts.google.com/specimen/Nunito" },
       { name: "Pretendard", by: "orioncactus", license: "SIL OFL 1.1", url: "https://github.com/orioncactus/pretendard" },
-      { name: ["카페24 PRO Slim", "Cafe24 PRO Slim"], license: ["확인 중", "Checking"] },
+      {
+        name: ["카페24 PRO Slim", "Cafe24 PRO Slim"],
+        by: "Cafe24",
+        license: ["무료, 상업적 사용 가능 (수정본은 SIL OFL)", "Free, commercial use allowed (modified versions under SIL OFL)"],
+        url: "https://fonts.cafe24.com/",
+      },
     ],
   },
 ];
