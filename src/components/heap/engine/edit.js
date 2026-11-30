@@ -2,7 +2,7 @@
 // 편집 중의 가구 목록, 고른 가구, 되돌리기 기록은 이 모듈이 갖는다. 화면 위 단추(위 막대, 가구 목록, 가구 위 막대, 기능 칸)는
 // room-editor.tsx 가 그리고, 이 모듈과는 방 루트의 이벤트로만 이야기한다.
 //   받는 것  heap:edit (true 면 들어오고 false 면 나간다, heap-room.tsx)
-//            heap:editcmd { op, ... }  op: arm(template), rotate(dir), copy, remove, undo, redo, time(value), fn(index, fn), lit, select(index | null), cancel, reset(처음으로), discard(나가며 버리기),
+//            heap:editcmd { op, ... }  op: arm(template), rotate(dir), copy, remove, undo, redo, time(value), fn(index, fn), lit, level(dir: 1 | -1, 작은 빛의 세기), select(index | null), cancel, reset(처음으로), discard(나가며 버리기),
 //                                     palette(palette | null), swap(index, to { type, model? }), plan(value?: 위에서 보기를 켜고 끈다), fit(구도 맞추기),
 //                                     lift(dir: 1 | -1, 벽 가구의 높이. PageUp/PageDown 과 같다),
 //                                     name(value: 방 이름, 검사는 room-editor.tsx 와 서버가 한다), load(layout { items, palette, shell?, time? }, name?: 템플릿이나 저장 전 모습을 한 걸음으로 깐다),
@@ -34,6 +34,8 @@
 // 바닥 가구를 들고 있는 동안 비워 둘 바닥(문 앞)이 옅은 빗금과 이름으로 보인다. 벽 손 가구(스크린, 포스터, 창)는 액자처럼 벽을 따르고 PageUp/PageDown 으로 높이를 바꾼다.
 import * as THREE from 'three';
 import { makeCanvas, canvasTexture } from './draw.js';
+import { tr, msg, lang } from './lang.js';
+import { catalogueLabel } from '../../../lib/heap/catalogue-label';
 
 const GRID = 0.25, WALL_SNAP = 0.3, EDGE_SNAP = 0.2, UNDO_MAX = 50, FN_DELAY = 300;
 // 벽·천장 가구 (catalogue.json 의 mount). 높이는 모델의 경계 상자(models.js 의 modelSize)에서 읽는다.
@@ -51,17 +53,19 @@ const WALL_SPOT = [
 const OK = '#7d9a4a', BAD = '#c2452d', PICKED = '#A6613C';
 // 엔진이 직접 만드는 가구의 이름 (알림 문구용). 모델은 카탈로그의 label 을 쓴다.
 const HAND_LABEL = {
-  bed: '침대', shelf: '앨범 책장', plant: '화분', snake: '산세베리아', lamp: '조명', books: '책 더미', frame: '벽 액자', calendar: '탁상 달력',
-  heap: '사진 더미', lowTable: '좌식 탁자', phone: '휴대폰', guestbook: '방명록', screen: '스크린', poster: '포스터', window: '창문', projector: '영사기',
+  bed: ['침대', 'Bed'], shelf: ['앨범 책장', 'Album shelf'], plant: ['화분', 'Plant'], snake: ['산세베리아', 'Snake plant'], lamp: ['조명', 'Lamp'], books: ['책 더미', 'Book stack'], frame: ['벽 액자', 'Wall frame'], calendar: ['탁상 달력', 'Desk calendar'],
+  heap: ['사진 더미', 'Photo pile'], lowTable: ['좌식 탁자', 'Low table'], phone: ['휴대폰', 'Phone'], guestbook: ['방명록', 'Guestbook'], screen: ['스크린', 'Screen'], poster: ['포스터', 'Poster'], window: ['창문', 'Window'], projector: ['영사기', 'Projector'], glow: ['작은 빛', 'Small light'], globe: ['스노우 글로브', 'Snow globe'],
 };
 // 모양 바꾸기(swap)를 하지 않는 손 가구: 하는 일이 그 가구에 묶여 있다
-const NO_SWAP = new Set(['frame', 'calendar', 'heap', 'lowTable', 'phone', 'guestbook', 'screen', 'poster', 'window', 'projector']);
+const NO_SWAP = new Set(['frame', 'calendar', 'heap', 'lowTable', 'phone', 'guestbook', 'screen', 'poster', 'window', 'projector', 'glow', 'globe']);
 const OVERLAYS = ['phone', 'pc', 'keepsake', 'calendar', 'grid', 'rooms', 'guestbook'];
 // 방의 틀의 레이아웃 열쇠. 순서가 비교 문자열(snap)의 순서다. 방 v2 에서 창, 스크린, 방명록, 포스터, 사진 탁자는 가구다 (template-move.ts 와 같다)
 const SHELL_KEYS = ['room', 'door'];
 // 마운트 때 정해지는 가구: 사진 더미(더미 자리, 카드)와 창(벽 구멍, 햇빛). 이것들이 바뀌면 방을 다시 마운트한다 (rebuild)
 const MOUNT_TYPES = new Set(['heap', 'window']);
 const mountKeyOf = items => JSON.stringify((items || []).filter(it => MOUNT_TYPES.has(it?.type)).map(it => [it.type, it.x, it.z, it.y ?? 0, it.rot ?? 0, it.style ?? '', it.w ?? 0, it.h ?? 0]));
+// mountKeyOf 에서 더미의 자리만 뺀 것. 이것이 같고 mountKeyOf 만 다르면 더미가 옮겨졌을 뿐이다: 다시 마운트하지 않고 그 자리에서 옮긴다 (heap.js 의 rehostHeap)
+const mountShapeOf = items => JSON.stringify((items || []).filter(it => MOUNT_TYPES.has(it?.type)).map(it => (it.type === 'heap' ? ['heap', it.style ?? ''] : [it.type, it.x, it.z, it.y ?? 0, it.rot ?? 0, it.style ?? '', it.w ?? 0, it.h ?? 0])));
 const shellOf = l => Object.fromEntries(SHELL_KEYS.filter(k => l && l[k] !== undefined).map(k => [k, structuredClone(l[k])]));
 
 const r2 = v => Math.round(v * 100) / 100;
@@ -92,6 +96,7 @@ export function setupEdit(ctx) {
     shell: {}, name: '', preview: false,
     // mountKey: 이 마운트에서 지은 사진 더미와 창 (mountKeyOf). 지금 목록과 다르면 다시 마운트한다
     mountKey: mountKeyOf(ctx.layout.items),
+    mountShape: mountShapeOf(ctx.layout.items),
   };
   // 이 마운트의 번호. 칠한 색(look)은 ctx.look 이다: 가구 목록의 그림은 그 색으로 그려진다 (dock-thumbs.js)
   const MOUNT = Math.floor(Math.random() * 1e9);
@@ -100,7 +105,7 @@ export function setupEdit(ctx) {
   // ---------- 규칙 ----------
   const entryOf = it => (it.type === 'model' ? ctx.catalogue?.models?.find(m => m.id === it.model) : null);
   const isRug = it => entryOf(it)?.category === 'rug';
-  const labelOf = it => entryOf(it)?.label ?? HAND_LABEL[it.type] ?? it.model ?? it.type;
+  const labelOf = it => { const e = entryOf(it); if (e) return catalogueLabel(e, lang()); const h = HAND_LABEL[it.type]; return h ? tr(...h) : it.model ?? it.type; };
   // 바닥에서 차지하는 반쪽 크기 (회전한 뒤). 액자는 벽을 따라 FRAME_M 이다. 크기를 모르는 가구는 0.25 로 본다.
   const ext = it => (isFrameLike(it) ? { hx: alongHalf(it), hz: 0.06 } : opts.itemHalfExtents(it) ?? { hx: 0.25, hz: 0.25 });
   // ---------- 벽에 거는 손 가구 (방 v2: screen, poster, window) ----------
@@ -170,22 +175,23 @@ export function setupEdit(ctx) {
   // 위에 선 것(kidsOf)은 저장하지 않고 끌기를 시작할 때마다 다시 찾는다: 가운데가 받침의 바닥 크기 안에 있고 밑면이 받침의 윗면에서 SURFACE_REST(0.08) 안인 가구.
   const SURF = opts.surfaces;
   const isHost = it => !!it && !!SURF.surfaceTops(it);
-  const isSmall = it => SURF.isSmallItem(it);
   const inRect = (x, z, h, e = ext(h)) => Math.abs(x - h.x) <= e.hx && Math.abs(z - h.z) <= e.hz;
   const hostBox = new THREE.Box3(), hitP = new THREE.Vector3();
   // 커서(rayFrom 을 마친 ray) 아래의 받침 윗면 { j, y, x, z }. 없으면 null. skip 의 번호는 받침으로 보지 않는다 (들고 있는 것과 그 위의 것).
   // 받침마다: 커서가 상자를 지나지 않으면 건너뛴다. 지나면 높은 윗면부터, 커서가 그 높이의 평면을 받침의 바닥 크기 안에서 지나는 첫 면을 고른다
   // (위에서 보면 꼭대기, 책장의 칸을 가리키면 그 칸). 어느 면도 안에서 지나지 않으면(책상 앞판을 가리킨다) 커서가 상자에 들어간 높이 아래의 가장 높은 면
   // (없으면 가장 낮은 면)에, 들어간 자리를 바닥 크기 안으로 당겨 둔다. 여러 받침이 걸리면 카메라에 가장 가까운 것.
-  function surfaceUnder(skip) {
+  // kid: 들고 있는 것. 얹을 수 없는 받침(canRestOn)은 건너뛰고, 안쪽 칸은 kid 가 그 칸에 들어갈 때만 고른다(fitsOnTop): 들어가지 않으면 그 위의 면으로 간다.
+  function surfaceUnder(skip, kid) {
     const o = ray.ray.origin, d = ray.ray.direction;
     let best = null;
     ed.items.forEach((h, j) => {
-      const tops = !skip.has(j) && SURF.surfaceTops(h);
-      if (!tops) return;
-      const e = ext(h), y0 = h.y || 0, top = y0 + (SURF.itemHeight(h) ?? Math.max(...tops));
+      const all = !skip.has(j) && SURF.canRestOn(kid, h) && SURF.surfaceTops(h);
+      if (!all) return;
+      const e = ext(h), y0 = h.y || 0, top = y0 + (SURF.itemHeight(h) ?? Math.max(...all));
       hostBox.min.set(h.x - e.hx, y0, h.z - e.hz); hostBox.max.set(h.x + e.hx, top, h.z + e.hz);
       if (!ray.ray.intersectBox(hostBox, hitP)) return;
+      const tops = all.filter((_, n) => SURF.fitsOnTop(kid, h, n));
       let pick = null;
       if (d.y < -1e-6) for (let n = tops.length - 1; n >= 0; n--) {
         const y = r2(y0 + tops[n]), t = (y - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t;
@@ -208,8 +214,8 @@ export function setupEdit(ctx) {
     while (todo.length) {
       const k = todo.shift(), h = ed.items[k];
       ed.items.forEach((o, j) => {
-        // 작은 가구만 딸려 간다 (하부장 높이에 놓인 스피커처럼 큰 것은 제자리에 남는다, codex)
-        if (j === i || parent.has(j) || !(o.y > 0) || isFrameLike(o) || mountOf(o) || !isSmall(o)) return;
+        // 그 받침에 얹을 수 있는 것만 딸려 간다 (canRestOn: 작은 가구, 또는 받침보다 넓지 않은 모델. 침대·앉는 가구는 제자리에 남는다)
+        if (j === i || parent.has(j) || !(o.y > 0) || isFrameLike(o) || mountOf(o) || !SURF.canRestOn(o, h)) return;
         if (SURF.restingTop(o, h) == null) return;
         list.push(j); parent.set(j, k);
         if (isHost(o)) todo.push(j);
@@ -226,9 +232,9 @@ export function setupEdit(ctx) {
     ed.items.forEach((o, j) => {
       if (j === skip || (o.type !== 'window' && o.type !== 'screen')) return;
       const wall = wallOf(o);
-      out.push({ wall, at: wall === 'back' ? o.x : o.z, half: alongHalf(o), name: o.type === 'window' ? '창문' : '스크린' });
+      out.push({ wall, at: wall === 'back' ? o.x : o.z, half: alongHalf(o), name: o.type === 'window' ? tr('창문', 'window') : tr('스크린', 'screen') });
     });
-    if (DOOR) out.push({ wall: DOOR.wall, at: DOOR.at, half: 0.56, name: '문' });
+    if (DOOR) out.push({ wall: DOOR.wall, at: DOOR.at, half: 0.56, name: tr('문', 'door') });
     return out;
   }
   // 비워 둘 바닥: 문 앞. 바닥에 선 가구만 본다 (러그와 가구 위의 물건은 길을 막지 않는다).
@@ -238,18 +244,18 @@ export function setupEdit(ctx) {
     return wall === 'back' ? { x: p.x, z: p.z, hx: along, hz: off, why, name } : { x: p.x, z: p.z, hx: off, hz: along, why, name };
   };
   const ZONES = [
-    DOOR && zoneAt(DOOR.wall, DOOR.at, 0.6, 0.6, '문 앞은 비워 둬요', '문 앞'),
+    DOOR && zoneAt(DOOR.wall, DOOR.at, 0.6, 0.6, tr('문 앞은 비워 둬요', 'Keep the doorway clear'), tr('문 앞', 'Doorway')),
   ].filter(Boolean);
   // 이 자리가 왜 안 되는지, 되면 null. 서버의 문구가 먼저다.
   function why(it, skip = ed.move ? ed.move.i : ed.sel) {
     const server = opts.placementError(it, room);
-    if (server) return server;
-    if (!isHung(it) && (it.y || 0) > Y_MAX) return '너무 높아요'; // 높이 띄운 받침 위: 서버의 높이 범위(0..layoutItemYMax)를 넘는다
+    if (server) return msg(server);
+    if (!isHung(it) && (it.y || 0) > Y_MAX) return tr('너무 높아요', 'Too high'); // 높이 띄운 받침 위: 서버의 높이 범위(0..layoutItemYMax)를 넘는다
     if (onWallType(it)) { // 액자와 벽 가구: 창문, 스크린, 문 위에는 걸 수 없다 (높이는 보지 않는다). 서로, 그리고 액자와는 겹쳐도 된다
       const wall = wallOf(it), u = wall === 'back' ? it.x : it.z, e = ext(it);
       const al = isFrameLike(it) ? alongHalf(it) : wall === 'back' ? e.hx : e.hz;
       const o = openings(skip).find(o => o.wall === wall && Math.abs(u - o.at) < al + o.half - 0.02);
-      return o ? `${o.name} 자리와 겹쳐요` : null;
+      return o ? tr(`${o.name} 자리와 겹쳐요`, `Overlaps the ${o.name}`) : null;
     }
     if (it.y || isRug(it) || isHung(it)) return null; // 천장 가구는 바닥의 비워 둘 자리와 상관없다
     const e = ext(it);
@@ -267,8 +273,8 @@ export function setupEdit(ctx) {
   const kidsWhy = (m, cand) => {
     for (const k of m.kidsBase) {
       const c = kidAt(k, m.base, cand);
-      if ((c.y || 0) > Y_MAX) return `위에 올린 ${labelOf(k)}이(가) 너무 높아져요`;
-      const w = opts.placementError(c, room); if (w) return `위에 올린 ${labelOf(k)}: ${w}`;
+      if ((c.y || 0) > Y_MAX) return tr(`위에 올린 ${labelOf(k)}이(가) 너무 높아져요`, `The ${labelOf(k)} on top would be too high`);
+      const w = opts.placementError(c, room); if (w) return `${tr('위에 올린', 'On top:')} ${labelOf(k)}: ${msg(w)}`;
     }
     return null;
   };
@@ -447,7 +453,7 @@ export function setupEdit(ctx) {
     }
     if (look.backdrop !== undefined && palKey(colourBackdrop(look.backdrop)) !== palKey(ed.backdrop)) { ed.backdrop = colourBackdrop(look.backdrop); ctx.setBackdrop(ed.backdrop); }
     // 방의 틀이나 마운트 때 정해지는 가구(더미, 창)가 바뀌었으면 다시 마운트한다 (again 이 false 면 꾸미기 밖으로: 나가며 버리기)
-    if (shellChanged || (ed.on && mountKeyOf(ed.items) !== ed.mountKey)) { remount(again); return; }
+    if (shellChanged || (ed.on && mountKeyOf(ed.items) !== ed.mountKey && !(again && heapMovedOnly()))) { remount(again); return; }
     if (palChanged || hovering) { hovering = false; ctx.recolour(pal); }
     rebuild();
   }
@@ -541,13 +547,18 @@ export function setupEdit(ctx) {
   function rebuild() {
     clearTimeout(ed.fnTimer); ed.fnTimer = 0;
     // 사진 더미나 창을 넣고, 빼고, 옮기고, 모양을 바꿨으면 다시 마운트한다 (더미 자리와 벽 구멍은 마운트 때 정해진다). 들고 있는 동안은 기다린다
-    if (ed.on && !ed.move && mountKeyOf(ed.items) !== ed.mountKey) { remount(true); return; }
+    const heapMoved = ed.on && !ed.move && mountKeyOf(ed.items) !== ed.mountKey;
+    if (heapMoved && !heapMovedOnly()) { remount(true); return; }
     const list = ed.move?.isNew ? [...ed.items, ed.move.cand ?? ed.move.base] : ed.items;
     ctx.applyItems(list);
+    // 더미만 옮겨졌다: 가구를 지은 뒤(보는 자리가 새 가구의 막힘을 본다) 카드를 새 자리에 다시 쌓는다. 안 되면 다시 마운트한다
+    if (heapMoved) { if (!ctx.rehostHeap(ed.items)) { remount(true); return; } ed.mountKey = ctx.mountKeyNow = mountKeyOf(ed.items); }
+    if (!ed.move) ctx.hideHeap(false); // 들고 있던 더미를 내려놓았거나 제자리로 돌렸다
     if (ed.move) ed.move.builtY = list[ed.move.i]?.y || 0; // 들고 있는 그룹이 지어진 높이 (끄는 동안 오르내린 만큼만 그룹을 옮긴다: showMove)
     if (ed.move) showMove();
   }
   function flushFn() { if (ed.fnTimer) rebuild(); }
+  const heapMovedOnly = () => !!ctx.HOST && mountShapeOf(ed.items) === ed.mountShape;
 
   // ---------- 커서 아래 ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitV = new THREE.Vector3();
@@ -559,7 +570,7 @@ export function setupEdit(ctx) {
     ray.setFromCamera(ndc, camera);
   }
   // 꾸미기에서 옮기지 않는 것: 문뿐이다 (방 v2: 나머지는 모두 가구)
-  const FIXED = new Map(doorParts.map(m => [m, '문은']));
+  const FIXED = new Map(doorParts.map(m => [m, 'door']));
   // 누른 곳의 가구 번호(item) 또는 고정된 것의 이름(fixed)
   function pick(ev) {
     rayFrom(ev);
@@ -631,7 +642,7 @@ export function setupEdit(ctx) {
     }
     // 작은 가구는 커서 아래의 받침 윗면을 먼저 본다 (surfaceUnder). 있으면 그 면 위의 점을 따르고, 없으면 바닥을 따른다.
     // 큰 가구는 전처럼 자기 높이의 평면에서 커서를 따른다 (저장된 높이가 있으면 그대로 둔다).
-    const small = isSmall(it), on = small ? surfaceUnder(new Set([m.i, ...m.kids])) : null;
+    const small = SURF.canStack(it), on = small ? surfaceUnder(new Set([m.i, ...m.kids]), it) : null;
     let x, z;
     if (on) { x = on.x + m.grab.x; z = on.z + m.grab.z; }
     else {
@@ -688,7 +699,8 @@ export function setupEdit(ctx) {
   function arm(template) {
     endMove(); ed.sel = null;
     // 사진 더미는 방에 하나까지 (서버: layout.ts)
-    if (template?.type === 'heap' && ed.items.some(o => o.type === 'heap')) { notice('사진 더미는 방에 하나까지예요'); return; }
+    if (template?.type === 'heap' && ed.items.some(o => o.type === 'heap')) { notice(tr('사진 더미는 방에 하나까지예요', 'Only one photo pile per room')); return; }
+    if (template?.type === 'globe' && ed.items.some(o => o.type === 'globe')) { notice(tr('스노우 글로브는 방에 하나까지예요', 'Only one snow globe per room')); return; }
     const base = { ...template, x: 0, z: 0, rot: normRot(template.rot || 0) };
     if (isWallHand(base) && base.y == null) base.y = handDefaultY(base);
     // 벽·천장 가구는 모델의 키로 높이를 정한다 (복제는 원래 높이를 지닌다). 모델을 아직 못 읽었으면 임시 높이로 커서에 붙이되
@@ -725,6 +737,7 @@ export function setupEdit(ctx) {
       if (ray.ray.intersectPlane(floorPlane, hitV)) grab = { x: base.x - hitV.x, z: base.z - hitV.z };
     }
     ed.move = { i, isNew: false, base, rot: normRot(base.rot || 0), kids, kidsBase: kids.map(j => ({ ...ed.items[j] })), grab, cand: base, why: null };
+    if (base.type === 'heap' || kids.some(j => ed.items[j].type === 'heap')) ctx.hideHeap(true); // 더미를 드는 동안 카드와 상자는 감춘다 (놓으면 새 자리에 다시 쌓인다)
     grid.visible = true; ed.press = null;
     try { canvas.setPointerCapture?.(ev.pointerId); } catch { /* 이미 떨어진 포인터: 붙잡지 않아도 root 에서 계속 받는다 */ }
     update(ev);
@@ -742,8 +755,8 @@ export function setupEdit(ctx) {
     const m = ed.move;
     update(ev);
     if (!m.cand) return;
-    if (m.pending) { notice('가구를 불러오는 중이에요 · 잠시 뒤에 놓아 주세요'); return; }
-    if (m.why) { notice(`거기엔 놓을 수 없어요 · ${m.why}`); return; }
+    if (m.pending) { notice(tr('가구를 불러오는 중이에요 · 잠시 뒤에 놓아 주세요', 'Loading furniture · place it in a moment')); return; }
+    if (m.why) { notice(`${tr('거기엔 놓을 수 없어요', 'Can’t place it there')} · ${m.why}`); return; }
     pushUndo();
     ed.items = [...ed.items, m.cand];
     if (keep) { m.i = ed.items.length; m.base = { ...m.cand }; }
@@ -756,7 +769,7 @@ export function setupEdit(ctx) {
     if (overDock(ev)) { ed.move = null; grid.visible = false; remove(m.i, m.kids); return; }
     ed.move = null; grid.visible = false;
     const c = m.cand;
-    if (m.why || !c) { notice(`제자리로 돌아갔어요 · ${m.why}`); rebuild(); return; }
+    if (m.why || !c) { notice(`${tr('제자리로 돌아갔어요', 'Moved back')} · ${m.why}`); rebuild(); return; }
     if (c.x === m.base.x && c.z === m.base.z && (c.y || 0) === (m.base.y || 0) && c.rot === normRot(m.base.rot || 0)) { rebuild(); return; }
     pushUndo();
     const next = ed.items.slice();
@@ -773,13 +786,13 @@ export function setupEdit(ctx) {
     }
     if (ed.sel == null) return;
     const i = ed.sel, base = ed.items[i];
-    if (isFrameLike(base)) { notice(`${labelOf(base)}은(는) 벽을 따라서만 움직여요`); return; }
-    if (isWallPiece(base)) { notice('벽에 거는 가구는 벽을 따라서만 움직여요 · 다른 벽으로 끌면 그 벽을 봐요'); return; }
+    if (isFrameLike(base)) { notice(tr(`${labelOf(base)}은(는) 벽을 따라서만 움직여요`, `The ${labelOf(base)} only moves along the wall`)); return; }
+    if (isWallPiece(base)) { notice(tr('벽에 거는 가구는 벽을 따라서만 움직여요 · 다른 벽으로 끌면 그 벽을 봐요', 'Wall pieces only move along the wall · drag to another wall to face it')); return; }
     const c = { ...base, rot: normRot((base.rot || 0) + 90 * dir) }, e = ext(c);
     if (!c.y || mountOf(c) === 'ceiling') { c.x = r2(clamp(c.x, -RX + e.hx, RX - e.hx)); c.z = r2(clamp(c.z, -RZ + e.hz, RZ - e.hz)); }
     const kids = kidsOf(i), m = { base, kidsBase: kids.map(j => ed.items[j]) };
     const w = why(c) ?? kidsWhy(m, c);
-    if (w) { notice(`돌릴 자리가 없어요 · ${w}`); return; }
+    if (w) { notice(`${tr('돌릴 자리가 없어요', 'No room to turn')} · ${w}`); return; }
     pushUndo();
     const next = ed.items.slice();
     next[i] = c; kids.forEach((j, n) => { next[j] = kidAt(m.kidsBase[n], base, c); });
@@ -791,11 +804,11 @@ export function setupEdit(ctx) {
   function remove(i, kidList = null) {
     if (ed.move?.isNew) { endMove(); return; }
     const it = ed.items[i]; if (!it) return;
-    if (it.type === 'heap' && keepHeap) { notice('이 방의 사진 더미는 넣어 둘 수 없어요 · 온보딩 방이에요'); rebuild(); return; }
+    if (it.type === 'heap' && keepHeap) { notice(tr('이 방의 사진 더미는 넣어 둘 수 없어요 · 온보딩 방이에요', 'This room’s photo pile can’t be stored · it’s the onboarding room')); rebuild(); return; }
     const kids = new Set(kidList ?? kidsOf(i));
     pushUndo();
     ed.items = ed.items.filter((_, j) => j !== i && !kids.has(j)); ed.sel = null;
-    notice(`넣어 뒀어요 · ${labelOf(it)}${kids.size ? ` 외 ${kids.size}개` : ''}`, true);
+    notice(`${tr('넣어 뒀어요', 'Stored')} · ${labelOf(it)}${kids.size ? tr(` 외 ${kids.size}개`, ` + ${kids.size} more`) : ''}`, true);
     rebuild();
   }
   // 고른 가구와 같은 것을 커서에 붙인다. 기능은 따라가지 않는다 (달력은 빈 달력이 된다)
@@ -805,7 +818,7 @@ export function setupEdit(ctx) {
     delete t.fn;
     if (t.type === 'calendar') t.fn = { kind: 'calendar', entries: [] };
     arm(t);
-    notice(`${labelOf(t)} 하나 더 · 놓을 곳을 눌러 주세요`);
+    notice(tr(`${labelOf(t)} 하나 더 · 놓을 곳을 눌러 주세요`, `One more ${labelOf(t)} · tap where to place it`));
   }
   function setFn(i, fn) {
     const it = ed.items[i]; if (!it) return;
@@ -821,6 +834,15 @@ export function setupEdit(ctx) {
     ed.items = ed.items.map((o, j) => (j === i ? next : o));
     rebuild();
   }
+  // 작은 빛(glow)의 세기를 한 단계 올리거나(dir 1) 내린다 (1..5, 없으면 3). 이어서 누르는 동안 한 걸음으로 묶는다
+  function stepLevel(dir) {
+    const i = ed.sel, it = ed.items[i]; if (!it || it.type !== 'glow') return;
+    const level = clamp((it.level ?? 3) + dir, 1, 5);
+    if (level === (it.level ?? 3)) { notice(dir > 0 ? tr('가장 밝아요', 'Already brightest') : tr('가장 어두워요', 'Already darkest')); return; }
+    pushUndo(`level:${i}`);
+    ed.items = ed.items.map((o, j) => (j === i ? { ...it, level } : o)); ed.notice = null;
+    rebuild();
+  }
   // 벽 가구의 높이를 NUDGE 만큼 올리거나(dir 1) 내린다. 바닥 위, 천장 아래, 서버 범위 안으로 자른다.
   // 고른 가구는 이어서 누르는 동안 한 걸음으로 묶는다 (tag). 커서에 붙은 새 가구도 올리고 내릴 수 있다. 끌고 있는 가구는 놓은 뒤에 바꾼다.
   function lift(dir) {
@@ -834,11 +856,11 @@ export function setupEdit(ctx) {
     }
     const i = ed.sel, it = ed.items[i];
     if (!it) return;
-    if (!isWallPiece(it) && !isWallHand(it)) { if (mountOf(it) === 'ceiling') notice('천장 가구는 천장에 붙어 있어요'); return; }
+    if (!isWallPiece(it) && !isWallHand(it)) { if (mountOf(it) === 'ceiling') notice(tr('천장 가구는 천장에 붙어 있어요', 'Ceiling pieces stay on the ceiling')); return; }
     const [lo, hi] = isWallHand(it) ? handYRange(it) : yRange(it), y = r2(clamp((it.y || 0) + NUDGE * dir, lo, hi));
-    if (y === it.y) { notice(dir > 0 ? '더 올리면 천장에 닿아요' : '더 내리면 바닥에 닿아요'); return; }
+    if (y === it.y) { notice(dir > 0 ? tr('더 올리면 천장에 닿아요', 'Any higher and it hits the ceiling') : tr('더 내리면 바닥에 닿아요', 'Any lower and it hits the floor')); return; }
     const c = { ...it, y }, w = why(c);
-    if (w) { notice(`그 높이엔 걸 수 없어요 · ${w}`); return; }
+    if (w) { notice(`${tr('그 높이엔 걸 수 없어요', 'Can’t hang it at that height')} · ${w}`); return; }
     pushUndo(`lift:${i}`);
     ed.items = ed.items.map((o, j) => (j === i ? c : o)); ed.notice = null;
     rebuild();
@@ -862,21 +884,21 @@ export function setupEdit(ctx) {
     const kind = mountOf(it);
     if (kind !== mountOf(next)) return; // 벽·천장 가구는 같은 자리에 거는 것끼리만 바꾼다
     if (kind === 'wall' || kind === 'ceiling') { // 천장: 새 키로 다시 매단다 · 벽: 높이는 두고(범위 안으로) 새 깊이로 벽에 다시 붙인다
-      if (heightOf(next) == null) { notice('모양을 읽는 중이에요. 잠시 뒤에 다시 눌러 주세요'); ctx.loadModel(next.model); return; }
+      if (heightOf(next) == null) { notice(tr('모양을 읽는 중이에요. 잠시 뒤에 다시 눌러 주세요', 'Loading the shape. Tap again in a moment')); ctx.loadModel(next.model); return; }
       const [lo, hi] = yRange(next);
       next.y = kind === 'ceiling' ? hi : r2(clamp(it.y || 0, lo, hi));
       if (kind === 'wall') Object.assign(next, hangAt(next, wallOf(it), wallOf(it) === 'back' ? it.x : it.z));
     }
     const { list: kids, parent } = kind ? { list: [], parent: new Map() } : kidsTree(i);
     if (!kind) { // 바닥 가구 (위에 얹는 것 포함)
-      const y = isSmall(it) && !isSmall(next) ? 0 : it.y || 0;
+      const y = SURF.canStack(it) && !SURF.canStack(next) ? 0 : it.y || 0;
       if (y > 0) next.y = y; else delete next.y;
     }
     if (!(next.type === 'lamp' || entryOf(next)?.category === 'lamp')) delete next.lit;
     const e = ext(next);
     if (!next.y || kind === 'ceiling') { next.x = r2(clamp(next.x, -RX + e.hx, RX - e.hx)); next.z = r2(clamp(next.z, -RZ + e.hz, RZ - e.hz)); }
     const w = why(next);
-    if (w) { notice(`그 모양은 이 자리에 맞지 않아요 · ${w}`); return; }
+    if (w) { notice(`${tr('그 모양은 이 자리에 맞지 않아요', 'That shape doesn’t fit here')} · ${w}`); return; }
     const placed = new Map([[i, next]]), tops = SURF.surfaceTops(next);
     for (const j of kids) { // kidsTree 는 받침을 그 위의 것보다 먼저 준다
       const k = ed.items[j], p = parent.get(j);
@@ -888,10 +910,10 @@ export function setupEdit(ctx) {
       placed.set(j, withY(k, y));
     }
     const high = kids.find(j => (placed.get(j).y || 0) > Y_MAX);
-    if (high != null) { notice(`그 모양은 이 자리에 맞지 않아요 · 위에 올린 ${labelOf(ed.items[high])}이(가) 너무 높아져요`); return; }
+    if (high != null) { notice(`${tr('그 모양은 이 자리에 맞지 않아요', 'That shape doesn’t fit here')} · ${tr(`위에 올린 ${labelOf(ed.items[high])}이(가) 너무 높아져요`, `the ${labelOf(ed.items[high])} on top would be too high`)}`); return; }
     endMove(); pushUndo();
     ed.items = ed.items.map((o, j) => placed.get(j) ?? o); ed.sel = i;
-    notice(`모양을 바꿨어요 · ${labelOf(it)} → ${labelOf(next)}`, true);
+    notice(`${tr('모양을 바꿨어요', 'Shape changed')} · ${labelOf(it)} → ${labelOf(next)}`, true);
     rebuild();
   }
 
@@ -901,7 +923,7 @@ export function setupEdit(ctx) {
     ed.items = ctx.original.items.map(it => ({ ...it })); ed.sel = null;
     if (ed.time !== ctx.original.time) setTime(ctx.original.time);
     setName(ctx.savedName);
-    notice('마지막으로 저장한 모습으로 돌아왔어요', true);
+    notice(tr('마지막으로 저장한 모습으로 돌아왔어요', 'Back to the last saved version'), true);
     setLook({ palette: ctx.original.palette ?? null, shell: shellOf(ctx.baseLayout), backdrop: ctx.original.backdrop ?? null, brand: ctx.original.brand ?? null });
   }
   // 템플릿이나 저장 전 모습을 깐다: 가구, 팔레트, (있으면) 방의 틀과 시간과 이름을 한 걸음으로 바꾼다. 기능을 옮기는 일은 room-editor.tsx 가 미리 한다.
@@ -928,7 +950,7 @@ export function setupEdit(ctx) {
       const f = ext(o);
       return Math.abs(it.x - o.x) < e.hx + f.hx - 0.01 && Math.abs(it.z - o.z) < e.hz + f.hz - 0.01;
     });
-    if (clash) notice('다른 가구와 겹쳐요. 저장은 되지만 이 자리에는 앉을 수 없어요.');
+    if (clash) notice(tr('다른 가구와 겹쳐요. 저장은 되지만 이 자리에는 앉을 수 없어요.', 'Overlaps other furniture. It can be saved, but no one can sit here.'));
   }
   function discard() {
     endMove();
@@ -944,6 +966,7 @@ export function setupEdit(ctx) {
     flushFn(); endMove(); ed.sel = null; ed.press = null; ed.notice = null;
     if (ed.rdown) { ed.rdown = null; ctx.editCam.panEnd(); }
     ed.preview = ctx.editPreview = v;
+    ctx.glowMarksOn = !v; ctx.syncGlowMarks(); // 팔로워로 보는 동안은 작은 빛의 구슬도 숨긴다
     canvas.style.cursor = '';
   }
   const overDock = ev => { const d = root.querySelector('.ed-dock')?.getBoundingClientRect(); return !!d && ev.clientX >= d.left && ev.clientX <= d.right && ev.clientY >= d.top && ev.clientY <= d.bottom; };
@@ -965,9 +988,10 @@ export function setupEdit(ctx) {
     ed.hist = resume?.hist ?? []; ed.seq = resume?.seq ?? ed.seq; // 알림과 내려놓기의 번호는 마운트를 건너 이어진다 (room-editor.tsx 가 번호로 새것을 가린다)
     ed.future = resume?.future ?? []; ed.tag = null; ed.notice = null; ed.move = null; ed.press = null;
     // 방의 틀은 지금 지은 방(ctx.layout)의 것이다. 이름은 다시 마운트했으면 그 전 마운트의 것, 아니면 저장된 이름이다.
-    ed.mountKey = mountKeyOf(ctx.layout.items); // 이 마운트의 더미와 창 (rebuild 가 비교한다)
+    ed.mountKey = ctx.mountKeyNow ?? mountKeyOf(ctx.layout.items); // 지금 지어진 더미와 창 (rebuild 가 비교한다). 더미를 그 자리에서 옮겼으면 그 뒤의 것
     ed.shell = shellOf(ctx.layout); ed.name = typeof resume?.name === 'string' ? resume.name : ctx.savedName; ctx.showName(ed.name);
     ed.preview = ctx.editPreview = false;
+    ctx.glowMarksOn = true; ctx.syncGlowMarks(); // 작은 빛(furniture.js)은 꾸미기에서만 구슬이 보인다
     ed.saved = savedKey();
     ctx.editCam.reset(); if (resume?.plan) ctx.editCam.setPlan(true); // 색을 바꾸며 다시 마운트해도 평면도는 이어 간다
     ed.rdown = null; viewKey = '';
@@ -980,6 +1004,7 @@ export function setupEdit(ctx) {
     const had = !!ed.move || !!ed.fnTimer;
     ed.move = null; ed.press = null; ed.sel = null; ed.on = false; ed.rdown = null; ed.preview = ctx.editPreview = false;
     grid.visible = tile.visible = wallTile.visible = false; clearGhosts(); showZones(null);
+    ctx.glowMarksOn = false; ctx.syncGlowMarks();
     ctx.editCam.reset(); // 방 카메라로는 loop.js 가 데려간다
     canvas.style.cursor = '';
     if (had) rebuild();
@@ -1001,8 +1026,8 @@ export function setupEdit(ctx) {
     if (c.op === 'palhover') { if (!ed.preview) previewPalette(c.palette ?? null); return; } // 걸음도 상태 알림도 아니다
     if (c.op === 'parthover') { if (!ed.preview && Number.isInteger(c.index)) previewPart(c.index, c.part, c.colour ?? null); return; }
     if (ed.preview) return; // 팔로워로 보는 동안에는 고치지 않는다
-    if (c.op !== 'fn' && c.op !== 'lift') { ed.tag = null; flushFn(); }
-    if (c.op === 'lift') flushFn();
+    if (c.op !== 'fn' && c.op !== 'lift' && c.op !== 'level') { ed.tag = null; flushFn(); }
+    if (c.op === 'lift' || c.op === 'level') flushFn();
     switch (c.op) {
       case 'arm': if (c.template && typeof c.template === 'object') arm(c.template); break;
       case 'rotate': rotate(c.dir === -1 ? -1 : 1); break;
@@ -1013,6 +1038,7 @@ export function setupEdit(ctx) {
       case 'time': if (c.value !== ed.time) { pushUndo(); setTime(c.value); } break;
       case 'fn': if (Number.isInteger(c.index)) setFn(c.index, c.fn); break;
       case 'lit': toggleLit(); break;
+      case 'level': stepLevel(c.dir === -1 ? -1 : 1); break;
       case 'select': endMove(); select(Number.isInteger(c.index) && c.index < ed.items.length ? c.index : null); break;
       case 'cancel': cancel(); break;
       case 'reset': reset(); break;
@@ -1050,7 +1076,7 @@ export function setupEdit(ctx) {
     if (ed.move?.isNew) { placeNew(ev, ev.shiftKey); emit(); return; }
     const hit = pick(ev);
     if (hit?.item != null) { ed.sel = hit.item; ed.press = { item: hit.item, clientX: ev.clientX, clientY: ev.clientY }; ed.notice = null; }
-    else { ed.sel = null; ed.notice = null; if (hit?.fixed) notice(`${hit.fixed} 이 화면에서 옮기지 않아요 (고정)`); }
+    else { ed.sel = null; ed.notice = null; if (hit?.fixed) notice(tr('문은 이 화면에서 옮기지 않아요 (고정)', 'The door can’t be moved here (fixed)')); }
     emit();
   }, { capture: true });
   on(root, 'pointermove', ev => {

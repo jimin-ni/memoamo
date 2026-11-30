@@ -225,6 +225,7 @@ export function ConceptC({
               canEdit={canEdit}
               owner={owner}
               signInHere
+              chatDock
             />
           </div>
           <div ref={vignetteRef} className="oc-layer oc-vignette" />
@@ -232,7 +233,7 @@ export function ConceptC({
 
           {/* 1. 첫 화면 */}
           <div ref={introRef} className="oc-layer oc-intro">
-            <h1 className="oc-display">Memories</h1>
+            <h1 className="oc-display">MEMOAMO</h1>
             <p className="oc-rounded">a room full of the moments you loved</p>
           </div>
 
@@ -277,6 +278,7 @@ export function ConceptC({
             layoutItems={data.layout.items}
             viewerName={viewerName}
             signedIn={signedIn}
+            chatRoom={ONBOARDING_ROOM_ID}
           />
         </div>
       </div>

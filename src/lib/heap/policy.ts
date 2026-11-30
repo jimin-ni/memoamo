@@ -6,6 +6,14 @@ export const HEAP_POLICY = {
   guestbookNameMaxChars: 12,
   pieceNoteMaxChars: 60,
 
+  // 방 사진 (방 이동 창의 방 카드 그림, 0017). 꾸미기를 저장하고 방으로 돌아오면 이 시간대 빛으로 찍는다.
+  roomShotTime: "dusk", // 저녁 (설정 화면의 Evening)
+  // 찍은 그림의 가로 px 과 한 장의 최대 바이트
+  roomShotWidth: 720,
+  roomShotMaxBytes: 300_000,
+  // 꾸미기를 닫고 방으로 돌아온 뒤 찍기까지 (가구와 썸네일이 자리 잡을 시간)
+  roomShotDelayMs: 1800,
+
   // 조각이 더미에 안착하는 투표 수. 방마다 크리에이터가 바꿀 수 있다.
   defaultVoteThreshold: 3,
   voteThresholdMin: 1,

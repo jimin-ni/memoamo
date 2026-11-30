@@ -1,6 +1,7 @@
 // 렌더러, 카메라, 기본 조명, 방 크기와 벽 좌표.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { disposeScene } from './util.js';
 import { tone } from './palette.js';
 import { makeCanvas, canvasTexture } from './draw.js';
@@ -37,6 +38,14 @@ export function setupScene(ctx) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = receive; parent.add(m); return m;
   }
+  // 모서리를 비스듬히 깎은 상자. 손으로 짓는 가구가 Kenney 모델처럼 보이게 쓴다 (모서리 한 단, 면마다 평평한 그늘).
+  // r: 깎는 폭. 가장 얇은 변의 0.4 를 넘지 않는다
+  function bevel(w, h, d, mat, x, y, z, { r = 0.015, cast = true, receive = true, parent = scene } = {}) {
+    const k = Math.min(r, Math.min(w, h, d) * 0.4);
+    const geo = new RoundedBoxGeometry(w, h, d, 1, k).toNonIndexed(); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = receive; parent.add(m); return m;
+  }
   // 벽: "back" 은 z = -RZ 에서 x 를 따라 달린다 (+z 를 본다). "left" 는 x = -RX 에서 z 를 따라 달린다 (+x 를 본다)
   // half: 벽 길이의 절반. 벽 위의 위치("at", u)는 벽 가운데에서 잰다.
   const WALLS = {
@@ -58,21 +67,29 @@ export function setupScene(ctx) {
     const solid = Math.hypot(RX, RZ) + 0.5, M = solid + 3 - Math.min(RX, RZ);
     const gw = 2 * RX + 2 * M, gd = 2 * RZ + 2 * M, px = 1024 / Math.max(gw, gd);
     const c = makeCanvas(Math.round(gw * px), Math.round(gd * px)), g = c.getContext('2d');
-    const cx = c.width / 2, cy = c.height / 2;
-    const fade = g.createRadialGradient(cx, cy, solid * px, cx, cy, (solid + 3) * px);
-    fade.addColorStop(0, groundColour); fade.addColorStop(1, groundColour + '00');
-    g.fillStyle = fade; g.fillRect(0, 0, c.width, c.height);
-    // 접지 그림자: 방 바닥(벽 두께 포함) 둘레를 흐리게 어둡힌다
-    g.filter = `blur(${Math.round(0.25 * px)}px)`; g.fillStyle = 'rgba(40, 28, 18, 0.35)';
-    g.fillRect(cx - (RX + 0.25) * px, cy - (RZ + 0.25) * px, (2 * RX + 0.35) * px, (2 * RZ + 0.35) * px);
-    g.filter = 'none';
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshStandardMaterial({ map: canvasTexture(c), transparent: true, roughness: 1 }));
+    const cx = c.width / 2, cy = c.height / 2, tex = canvasTexture(c);
+    // contact: 접지 그림자를 그릴지. 그림자는 방 안에만 보이므로 기본은 false. 디버그 그림자 보기(shell.js 의 applyShadowMode)의 all 만 true 로 다시 칠한다
+    const paint = (contact = false) => {
+      g.clearRect(0, 0, c.width, c.height);
+      const fade = g.createRadialGradient(cx, cy, solid * px, cx, cy, (solid + 3) * px);
+      fade.addColorStop(0, groundColour); fade.addColorStop(1, groundColour + '00');
+      g.fillStyle = fade; g.fillRect(0, 0, c.width, c.height);
+      if (contact) { // 접지 그림자: 방 바닥(벽 두께 포함) 둘레를 흐리게 어둡힌다
+        g.filter = `blur(${Math.round(0.25 * px)}px)`; g.fillStyle = 'rgba(40, 28, 18, 0.35)';
+        g.fillRect(cx - (RX + 0.25) * px, cy - (RZ + 0.25) * px, (2 * RX + 0.35) * px, (2 * RZ + 0.35) * px);
+        g.filter = 'none';
+      }
+      tex.needsUpdate = true;
+    };
+    paint();
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1 }));
     // 1 mm 아래: 바닥 널과 벽의 밑면과 한 평면에 두지 않는다
     ground.name = 'ground'; ground.rotation.x = -Math.PI / 2; ground.position.set(0, ctx.groundY - 0.001, 0);
-    ground.receiveShadow = true; scene.add(ground);
+    ground.receiveShadow = false; scene.add(ground); // 방 밖의 땅에는 해 그림자가 지지 않는다 (방 안의 바닥, 벽, 가구만 받는다)
+    ctx.ground = ground; ctx.paintGround = paint;
   }
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * RX, 2 * RZ), new THREE.MeshBasicMaterial({ visible: false }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
-  Object.assign(ctx, { WALLS, box, WALL_H, onWall, RX, RZ, scene, renderer, hemi, fill, Yv, Xv, camera, controls, canvas, floor });
+  Object.assign(ctx, { WALLS, box, bevel, WALL_H, onWall, RX, RZ, scene, renderer, hemi, fill, Yv, Xv, camera, controls, canvas, floor });
 }

@@ -63,7 +63,7 @@ export function stepOfItems(items: unknown): number[] {
 
 // 스크롤 진행도(0~1) 시간표
 export const TIMELINE = {
-  introOut: [0.025, 0.065] as const, // "Memories"와 스크롤 안내가 사라지는 구간
+  introOut: [0.025, 0.065] as const, // "MEMOAMO"와 스크롤 안내가 사라지는 구간
   reveal: [0.05, 0.16] as const, // 어둠이 걷히고 창문 빛과 빈 방이 보이는 구간
   stepsStart: 0.17,
   stepSpan: 0.11, // 한 단계: 글 → 가구 → 글이 사라짐. 마지막 단계가 dark 전에 끝나야 한다 (0.17 + 6 × 0.11 = 0.83)
@@ -93,18 +93,19 @@ export function stepWindow(index: number) {
 
 export type SpotId = "pile" | "projector" | "shelf" | "phone" | "guestbook" | "door" | "pc" | "keepsake" | "calendar" | "music" | "tree";
 
-export const SPOTS: Record<SpotId, { name: string; story: string }> = {
-  pile: { name: "The Polaroid Pile", story: "You sat down to dig. Pick one up, flip it, or feed it to the projector." },
-  projector: { name: "The Projector", story: "Your favorite moment, back on the wall, from the original." },
-  shelf: { name: "The Album Shelf", story: "Albums sorted for you. Some of these you may have forgotten." },
-  phone: { name: "The Phone", story: "Messages from the creator land here." },
-  guestbook: { name: "The Guestbook", story: "Names of everyone who stopped by. Today counts too." },
-  door: { name: "The Door", story: "Other rooms are only a step away." },
-  pc: { name: "The Computer", story: "All their links, kept in one place." },
-  keepsake: { name: "A Keepsake", story: "Something they wanted to keep, and share with you." },
-  calendar: { name: "The Calendar", story: "Dates they want you to remember." },
-  music: { name: "The Music", story: "The room's own soundtrack. Stay and listen." },
-  tree: { name: "The Note Tree", story: "Leave a note on a branch. It stays here for them to read." },
+// 방 안의 둘러보기 안내 (온보딩 첫 화면의 STORY 와 달리 두 언어로 보인다). name·story 는 영어, nameKo·storyKo 는 한국어
+export const SPOTS: Record<SpotId, { name: string; story: string; nameKo: string; storyKo: string }> = {
+  pile: { name: "The Polaroid Pile", story: "You sat down to dig. Pick one up, flip it, or feed it to the projector.", nameKo: "폴라로이드 더미", storyKo: "앉아서 뒤적여 보세요. 한 장 집어 뒤집거나 영사기에 넣어 보세요." },
+  projector: { name: "The Projector", story: "Your favorite moment, back on the wall, from the original.", nameKo: "영사기", storyKo: "좋아했던 순간이 원본 그대로 다시 벽에 비쳐요." },
+  shelf: { name: "The Album Shelf", story: "Albums sorted for you. Some of these you may have forgotten.", nameKo: "앨범 책장", storyKo: "앨범별로 정리해 두었어요. 잊고 있던 영상도 있을 거예요." },
+  phone: { name: "The Phone", story: "Messages from the creator land here.", nameKo: "휴대폰", storyKo: "크리에이터의 메시지가 여기로 와요." },
+  guestbook: { name: "The Guestbook", story: "Names of everyone who stopped by. Today counts too.", nameKo: "방명록", storyKo: "다녀간 사람들의 이름이에요. 오늘 다녀간 것도 남아요." },
+  door: { name: "The Door", story: "Other rooms are only a step away.", nameKo: "문", storyKo: "다른 방이 바로 문 너머에 있어요." },
+  pc: { name: "The Computer", story: "All their links, kept in one place.", nameKo: "컴퓨터", storyKo: "크리에이터의 링크를 한곳에 모아 두었어요." },
+  keepsake: { name: "A Keepsake", story: "Something they wanted to keep, and share with you.", nameKo: "기념품", storyKo: "간직하고 싶어서 여러분과 나누는 물건이에요." },
+  calendar: { name: "The Calendar", story: "Dates they want you to remember.", nameKo: "달력", storyKo: "기억해 주었으면 하는 날짜들이에요." },
+  music: { name: "The Music", story: "The room's own soundtrack. Stay and listen.", nameKo: "음악", storyKo: "이 방의 배경 음악이에요. 머물며 들어 보세요." },
+  tree: { name: "The Note Tree", story: "Leave a note on a branch. It stays here for them to read.", nameKo: "쪽지 트리", storyKo: "가지에 쪽지를 걸어 보세요. 크리에이터가 읽을 수 있게 남아요." },
 };
 
 // 엔진 모드 → 둘러본 곳 (tree: 쪽지 트리를 눌러 들어간 모드)

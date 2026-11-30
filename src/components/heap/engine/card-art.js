@@ -1,5 +1,6 @@
 // 카드 그림: 앞면, 뒷면, 팬 작품.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { mulberry32 } from './util.js';
 import { paper, drawFit, NO_PHOTO, wrap, crayon, ring, makeCanvas } from './draw.js';
 import { hasThumb, platformOf, PLATFORM_NAME } from './format.js';
@@ -122,11 +123,12 @@ export function setupCardArt(ctx) {
   const backLink = (W, H) => ({ x: W - 87, cy: H - 72, size: ICON.link.w });
 
   // 앞면 텍스처. 카드 자신의 캔버스를 넘기면 그 자리에서 다시 그린다. 시드가 같아 틀과 글씨는 그대로이고 사진만 바뀐다.
-  function drawCard(reel, img, c = document.createElement('canvas')) {
+  // k: 시안 px 의 몇 배로 그릴지. 더미에서는 LOW, 집어 든 카드는 화면 크기만큼 (thumbs.js 의 sharpen)
+  function drawCard(reel, img, c = document.createElement('canvas'), k = LOW) {
     const r = mulberry32(reel.seed), sp = frontSpec(reel), { W, H } = sp, { x: x0, y: y0, w, h } = sp.photo;
-    c.width = Math.round(W * LOW); c.height = Math.round(H * LOW);
+    c.width = Math.round(W * k); c.height = Math.round(H * k);
     const g = c.getContext('2d');
-    g.setTransform(LOW, 0, 0, LOW, 0, 0);
+    g.setTransform(k, 0, 0, k, 0, 0);
     ground(g, W, H, r, reel.age);
     const link = !hasThumb(reel); // 붙여 넣은 게시물 카드: 썸네일이 없어 플랫폼 표시로 그린다
     g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
@@ -245,10 +247,10 @@ export function setupCardArt(ctx) {
     const g = c.getContext('2d');
     paper(g, W, H, r, 0);
     const pad = W * 0.09; g.textBaseline = 'top';
-    g.fillStyle = C.accent; g.font = `${Math.round(PXB * 0.1)}px "Nanum Pen Script", cursive`; g.fillText('팬 작품', pad, pad);
+    g.fillStyle = C.accent; g.font = `${Math.round(PXB * 0.1)}px "Nanum Pen Script", cursive`; g.fillText(tr('팬 작품', 'Fan work'), pad, pad);
     g.fillStyle = 'rgba(86, 83, 68, 0.95)'; g.font = `${Math.round(PXB * 0.095)}px "Nanum Pen Script", cursive`;
     let y = pad + PXB * 0.16;
-    for (const l of [`보낸 사람 · ${p.by}`, p.date, ...wrap(g, p.caption, W - pad * 2)]) { g.fillText(l, pad, y); y += PXB * 0.1; }
+    for (const l of [`${tr('보낸 사람', 'From')} · ${p.by}`, p.date, ...wrap(g, p.caption, W - pad * 2)]) { g.fillText(l, pad, y); y += PXB * 0.1; }
     return c;
   }
 

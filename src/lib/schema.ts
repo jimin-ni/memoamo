@@ -9,6 +9,7 @@ import {
   pgTable,
   primaryKey,
   real,
+  serial,
   smallint,
   text,
   timestamp,
@@ -67,6 +68,8 @@ export const bubbleMessages = pgTable("bubble_messages", {
   // 상태가 바뀐 시각. 폴링 기준점이라 DB now()로만 넣는다.
   statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
   normalizedHash: text("normalized_hash"),
+  // 인용 답장 (0015). 가리키는 메시지가 없으면 null.
+  replyToId: uuid("reply_to_id"),
 });
 
 export const creatorProfiles = pgTable("creator_profiles", {
@@ -142,6 +145,26 @@ export const heapRooms = pgTable("heap_rooms", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// 방 사진 한 장 (0017). 방 이동 창의 방 카드 위쪽 그림. 방 주인이 꾸미기를 저장하면 저녁 빛으로 다시 찍는다.
+export const heapRoomShots = pgTable("heap_room_shots", {
+  roomId: uuid("room_id").primaryKey(),
+  image: bytea("image").notNull(),
+  mime: text("mime").notNull().default("image/webp"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// 방 이동 창의 폴라로이드에 보이는 쇼츠 한 편 (0018). 한 달에 한 번 다시 고른다 (month = 한국 시간 'YYYY-MM').
+export const heapRoomFeaturedShort = pgTable("heap_room_featured_short", {
+  roomId: uuid("room_id").primaryKey(),
+  externalId: text("external_id").notNull(),
+  title: text("title").notNull().default(""),
+  thumbnailUrl: text("thumbnail_url"),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  viewCount: bigint("view_count", { mode: "number" }),
+  month: text("month").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // 더미에 쌓이는 크리에이터의 영상. (room_id, platform, external_id)가 유니크다.
 export const heapReels = pgTable("heap_reels", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -168,6 +191,23 @@ export const heapGuestbook = pgTable("heap_guestbook", {
   roomId: uuid("room_id").notNull(),
   userId: text("user_id").notNull(),
   name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // 0013. 판정 상태. status_changed_at은 변경 읽기 커서다 (DB now()로만 넣는다).
+  screenStatus: text("screen_status", { enum: SCREEN_STATUSES }).notNull().default("published"),
+  screenedAt: timestamp("screened_at", { withTimezone: true }),
+  statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
+  normalizedHash: text("normalized_hash"),
+});
+
+// 개인 차단 (0013). 보는 사람에게서만 상대의 쪽지·방명록·방 안 캐릭터를 가린다. 쓰기는 막지 않는다.
+export const heapBlocks = pgTable("heap_blocks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  blockerId: text("blocker_id").notNull(),
+  blockedId: text("blocked_id").notNull(),
+  label: text("label").notNull(),
+  // 차단한 자리와 그때 글 (0016). 0016 전 행은 null
+  surface: text("surface", { enum: ["note", "guestbook"] }),
+  excerpt: text("excerpt"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -240,6 +280,10 @@ export const heapNotes = pgTable("heap_notes", {
   ownerReadAt: timestamp("owner_read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  // 0013. 판정 상태. 상태가 바뀌면 updated_at도 바꾼다 (쪽지의 변경 읽기 커서).
+  screenStatus: text("screen_status", { enum: SCREEN_STATUSES }).notNull().default("published"),
+  screenedAt: timestamp("screened_at", { withTimezone: true }),
+  normalizedHash: text("normalized_hash"),
 });
 
 // 방 주인의 답장. 쪽지 하나에 답장 하나.
@@ -307,6 +351,9 @@ export const sanctions = pgTable("sanctions", {
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   revokedBy: text("revoked_by"),
+  // 차단한 자리와 그때 글 (0016). 자동 차단과 0016 전 행은 null
+  surface: text("surface", { enum: ["chat", "note", "guestbook"] }),
+  excerpt: text("excerpt"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -354,7 +401,9 @@ export const moderationPatterns = pgTable("moderation_patterns", {
 });
 
 export const moderationAllowlist = pgTable("moderation_allowlist", {
-  id: integer("id").primaryKey(),
-  term: text("term").notNull(),
+  // 0011에서 serial로 만들었다. 관리 화면이 행을 넣으므로 기본값이 있는 열로 적는다.
+  id: serial("id").primaryKey(),
+  term: text("term").notNull().unique(),
   note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

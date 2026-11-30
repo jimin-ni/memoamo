@@ -58,7 +58,20 @@
 .heap-room .bottom { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 100%; }
 .heap-room .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .heap-room .row[hidden] { display: none; }
-.heap-room .hint { margin: 0; padding: 6px 12px; border: 1px solid var(--cp-ink); border-radius: 4px; background: var(--cp-white); color: var(--cp-ink); font: 600 13px/1.4 var(--cp-ui); text-align: center; text-wrap: balance; }
+/* 안내 글 (engine/hud.js 의 setHint): 끌기 안내(#guide)와 같은 모양으로 화면 가운데에 띄운다. .on 일 때만 보인다 */
+.heap-room #hint {
+  position: absolute; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%);
+  max-width: calc(100% - 48px); margin: 0; padding: 4px 18px 6px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--clay); border-radius: 4px;
+  font-family: var(--hand); font-size: 26px; line-height: 1.2; text-align: center; text-wrap: balance; white-space: pre-line; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+}
+.heap-room #hint.on:not(:empty) { opacity: 1; visibility: visible; }
+/* 끌기 안내가 가운데에 있으면 그 밑에 둔다 */
+.heap-room #guide.on:not(.held) + #hint { top: calc(50% + 34px); transform: translate(-50%, 0); }
+/* 든 사진은 가운데를 차지하므로 사진 위쪽에 둔다 */
+.heap-room #hint[data-k="held"] { top: 14%; transform: translate(-50%, 0); }
+.heap-room.editing #hint { display: none; }
 /* 단추: 가이드의 button-primary (짙은 갈색 바탕, 흰 글자, 4px 모서리, 35px 높이, 대문자 Nunito Extra Bold) */
 .heap-room .btn { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; height: 33px; font: 800 15px/1 var(--cp-ui); text-transform: uppercase; letter-spacing: 0.02em; color: var(--cp-white); background: var(--cp-ink); border: 1px solid #000; border-radius: 4px; padding: 0 12px; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .heap-room .btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--cp-ink-soft); }
@@ -82,20 +95,38 @@
 .heap-room .debug-body button { font: 600 13px var(--ui); color: var(--paper); background: rgba(243, 234, 219, 0.12); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; text-align: left; white-space: nowrap; }
 .heap-room .debug-body button[aria-pressed="true"] { background: var(--clay); }
 .heap-room .debug-side button:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+.heap-room .debug-select { display: flex; align-items: center; gap: 8px; font: 600 13px var(--ui); color: var(--paper); padding: 4px 6px; white-space: nowrap; }
+.heap-room .debug-body { max-height: 70vh; overflow-y: auto; }
+.heap-room .debug-fx { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid rgba(243, 234, 219, 0.2); width: 240px; }
+.heap-room .debug-fx-title { margin: 0; font: 600 12px var(--ui); color: var(--paper-dim, var(--paper)); }
+.heap-room .debug-fx-row { display: flex; gap: 4px; }
+.heap-room .debug-fx-row button:first-child { flex: 1; }
+.heap-room .debug-body .debug-fx-more { padding: 8px 10px; }
+.heap-room .debug-fx-slider { display: flex; flex-direction: column; gap: 2px; font: 500 12px var(--ui); color: var(--paper); padding: 2px 6px 4px; }
+.heap-room .debug-fx-slider span { display: flex; justify-content: space-between; }
+.heap-room .debug-fx-slider input { width: 100%; accent-color: var(--clay); }
+.heap-room .debug-fx-note { margin: 0; padding: 0 6px; font: 500 12px var(--ui); color: var(--paper); white-space: normal; }
+.heap-room .debug-select select { font: 600 13px var(--ui); color: var(--ink); background: var(--paper); border: 0; border-radius: 6px; padding: 4px 6px; }
 
 .heap-room #toast { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-family: var(--hand); font-size: 26px; line-height: 1.2; color: var(--ink); background: var(--paper); padding: 4px 18px 6px; border: 1px solid var(--clay); border-radius: 4px; pointer-events: none; text-align: center; }
 .heap-room #toast:empty { display: none; }
-/* 방명록: 가이드의 text-input 과 hairline-divider */
-.heap-room .gb-list { display: flex; flex-direction: column; border-top: 1px solid var(--cp-ink); }
-.heap-room .gb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--cp-hair); font: 400 16px/1.5 var(--cp-ui); }
-.heap-room .gb-row span:first-child { font-weight: 700; overflow-wrap: anywhere; }
-.heap-room .gb-row small { flex: none; font: 600 13px/1.4 var(--cp-ui); color: var(--cp-ash); font-variant-numeric: tabular-nums; }
-.heap-room .gb-row.owner small { color: var(--cp-ink); }
-.heap-room .gb-form { display: flex; gap: 10px; }
-.heap-room .gb-form input { flex: 1; min-width: 0; height: 38px; font: 400 16px var(--cp-ui); padding: 0 16px; border-radius: 4px; border: 1px solid var(--cp-ash); background: var(--cp-white); color: var(--cp-ink); }
-.heap-room .gb-form input::placeholder { color: var(--cp-ash); }
-.heap-room .gb-form input:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 1px; }
-.heap-room .gb-form .btn { height: 38px; padding: 0 16px; }
+/* 끌기 안내 (engine/hud.js 의 showGuide): 화면 가운데에 아이콘과 글. '거기까지 갈 길이 없어요' 알림(#toast)과 같은 모양이다 */
+.heap-room #guide {
+  position: absolute; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 48px); padding: 4px 18px 6px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--clay); border-radius: 4px;
+  font-family: var(--hand); font-size: 26px; line-height: 1.2; text-align: center; text-wrap: balance; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+}
+.heap-room #guide.on { opacity: 1; visibility: visible; }
+/* 가운데를 차지하는 것이 있으면 잠시 감춘다: 든 사진, 펼친 쪽지(‹ › 가 보일 때), 쪽지 쓰기 판 */
+.heap-room #guide.on.held,
+.heap-room:has(#tree-next:not([hidden])) #guide.on[data-k="tree"],
+.heap-room.tree-writing #guide.on[data-k="tree"],
+.heap-room.tree-replying #guide.on { opacity: 0; visibility: hidden; }
+.heap-room #guide-icon { display: flex; animation: guide-nudge 1.4s ease-in-out infinite; }
+@keyframes guide-nudge { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .heap-room #guide-icon { animation: none; } }
 
 .heap-room .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(28, 10, 2, 0.5); }
 .heap-room .overlay[hidden] { display: none; }
@@ -107,6 +138,13 @@
 
 .heap-room #player { position: absolute; left: 50%; top: calc(50% - 40px); transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 8px; }
 .heap-room #player[hidden] { display: none; }
+/* 집은 카드에 맞춘 플레이어 (players.js 의 fitPlayer): 엔진이 left/top 과 틀 크기를 사진 자리로 정한다. 제목은 카드에 이미 있어 숨기고, 닫기 단추는 카드 위 오른쪽에 둔다 */
+.heap-room #player.fit { transform: none; display: block; }
+.heap-room #player.fit .player-bar { position: absolute; transform: translateY(-100%); }
+.heap-room #player.fit #player-title { display: none; }
+/* 방의 빛: 3D 카드가 받은 빛의 곡선을 HTML 카드의 두 면과 카드에 맞춘 플레이어에 건다 (card-view.js 의 sampleLight 가 --cv-light 를 정한다).
+   필터는 3D 를 평평하게 만들므로 뒤집히는 .cv-card 가 아니라 면마다 건다 */
+.heap-room #cardview .cv-face { filter: var(--cv-light, none); }
 .heap-room #player-shade { position: absolute; inset: 0; cursor: pointer; }
 .heap-room #player-shade[hidden] { display: none; }
 /* the player's title bar reaches up to the HUD's meta line, so that line steps aside while the player is open */
@@ -147,6 +185,21 @@
 .heap-room .email { user-select: all; }
 /* PC 링크 목록과 기념품 패널: 말풍선 꼴의 줄을 패널 폭에 맞춘다 */
 .heap-room .pc-list .bubble { align-self: stretch; max-width: none; }
+/* PC 창(링크 모음): 마이페이지 클립보드(settings/clipboard.css)와 같은 양식. 배경 그림 없이 종이색 바탕만 쓴다.
+   제목·칸 제목·이름은 --font-display 대문자, 값은 본문 글꼴, 단추는 흰 바탕 + 진한 테 + 갈색 글자 */
+.heap-room .pc-paper { --pc-ink: #1d1b19; --pc-brown: #4a1606; --pc-rule: #2b2a28; --pc-soft: #b9917a; width: min(460px, 100%); background: #fbf8f2; border-color: var(--pc-ink); }
+.heap-room .pc-paper .panel-head { background: none; border-bottom: 0; padding: 22px 24px 4px; }
+.heap-room .pc-paper .panel-head b { font: 500 34px/1.15 var(--font-display); letter-spacing: -0.01em; color: var(--pc-ink); }
+.heap-room .pc-paper .panel-body { padding: 18px 24px 26px; gap: 18px; }
+.heap-room .pc-head { margin: 0 0 4px; padding-bottom: 3px; border-bottom: 1.5px solid var(--pc-rule); font: 500 22px/1.25 var(--font-display); text-transform: uppercase; color: var(--pc-ink); }
+.heap-room .pc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label btn" "value btn"; align-items: center; column-gap: 12px; padding: 9px 0; border-bottom: 1.5px solid var(--pc-soft); }
+.heap-room .pc-row:last-child { border-bottom: 0; }
+.heap-room .pc-label { grid-area: label; font: 500 15px/1.3 var(--font-display); text-transform: uppercase; color: var(--pc-ink); overflow-wrap: anywhere; }
+.heap-room .pc-value { grid-area: value; min-width: 0; font: 400 14px/1.35 var(--font-oc-body), var(--font-text); color: #6b625b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heap-room .pc-btn { grid-area: btn; display: inline-flex; align-items: center; justify-content: center; min-width: 92px; height: 30px; padding: 0 12px; border: 1.5px solid #2a2422; border-radius: 4px; background: #fff; color: var(--pc-brown); font: 700 12px/1 var(--font-nunito), var(--font-oc-body), sans-serif; letter-spacing: 0.02em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.15s; }
+.heap-room .pc-btn:hover { background: #f3ebe4; }
+.heap-room .pc-btn:focus-visible { outline: 2px solid var(--pc-brown); outline-offset: 2px; }
+.heap-room .pc-empty { margin: 0; font: 400 14px/1.45 var(--font-oc-body), var(--font-text); color: #6b625b; }
 .heap-room .ks-pic { width: 100%; max-height: 260px; object-fit: cover; border-radius: 4px; background: #ddd; }
 .heap-room .ks-pic.tall { width: auto; max-width: 100%; align-self: center; }
 .heap-room .ks-meta { font-size: 13px; color: rgba(47, 44, 36, 0.62); font-variant-numeric: tabular-nums; }
@@ -158,13 +211,6 @@
 .heap-room .cal-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .heap-room .cal-row small { color: rgba(47, 44, 36, 0.62); flex: none; }
 
-.heap-room .grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
-.heap-room .gitem { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; }
-.heap-room .gitem img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 4px; background: #ddd; }
-.heap-room .gitem.wide img { aspect-ratio: 16 / 9; }
-.heap-room .gitem .gthumb { display: block; cursor: pointer; }
-.heap-room .gitem span { overflow-wrap: anywhere; }
-.heap-room .gitem a { color: var(--clay); font-weight: 600; text-decoration: none; }
 .heap-room .tag { align-self: flex-start; font-size: 11px; padding: 1px 7px; border-radius: 4px; background: rgba(86, 83, 68, 0.12); }
 .heap-room .tag.mine { background: rgba(166, 97, 60, 0.18); }
 .heap-room .stat { display: flex; justify-content: space-between; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -172,16 +218,6 @@
 .heap-room .note { margin: 0; font: 600 13px/1.4 var(--cp-ui); color: var(--cp-ash); }
 .heap-room .note a { color: var(--cp-ink); font-weight: 800; }
 .heap-room .note .link-btn { font: inherit; font-weight: 800; color: var(--cp-ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
-/* 다른 방 목록: 가이드의 menu-category-tile. 방 이름은 24px 대문자 Oswald */
-.heap-room .roomlist { display: flex; flex-direction: column; gap: 10px; }
-.heap-room .roomlist button { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; font: 400 15px/1.5 var(--cp-ui); color: var(--cp-ink); background: var(--cp-white); border: 1px solid var(--cp-ink); border-radius: 4px; padding: 16px 20px; cursor: pointer; }
-.heap-room .roomlist button:hover:not(:disabled) { background: var(--cp-cream); }
-.heap-room .roomlist button:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
-.heap-room .roomlist button:disabled { border-color: var(--cp-hair); background: var(--cp-cream); cursor: default; }
-.heap-room .roomlist b { font: 500 24px/1.2 var(--cp-display); text-transform: uppercase; color: var(--cp-ink); }
-.heap-room .roomlist small { font: 600 13px/1.4 var(--cp-ui); color: var(--cp-ash); }
-.heap-room .roomlist button > small { flex: none; font-weight: 800; text-transform: uppercase; color: var(--cp-ink); }
-.heap-room .roomlist button:disabled > small { color: var(--cp-ash); }
 /* 다녀간 뒤 바뀐 방의 점 */
 .heap-room .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--cp-ink); margin-left: 8px; vertical-align: middle; }
 .heap-room .note .dot { margin: 0 6px 0 0; }
@@ -392,7 +428,6 @@
 /* 팔로워로 보기 (B8): 캔버스가 방 전체로 돌아가고 방 위의 글자(이름, 방문 수)가 보인다. 꾸미기 화면은 그리지 않는다 (room-editor.tsx). */
 .heap-room.editing.previewing #scene { top: 0; height: 100%; }
 .heap-room.editing.previewing .hud { display: flex; }
-.heap-room.editing.previewing .hud .hint { display: none; } /* 걷기 안내는 이 화면에서 통하지 않는다 */
 .heap-room .ed-preview {
   position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px;
   padding: 6px 6px 6px 14px; border-radius: 4px; background: rgba(47, 44, 36, 0.88); color: var(--paper); font-size: 13px; white-space: nowrap; max-width: calc(100% - 32px);
@@ -431,9 +466,22 @@
 .heap-room .setup-pill { position: absolute; overflow: hidden; border: 0; border-radius: 4px; padding: 6px 14px 8px; background: rgba(243, 234, 219, 0.96); color: var(--ink); font: 600 13px var(--ui); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
 .heap-room .setup-pill i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--olive); }
 
-/* 공유 (J5, share-button.tsx): 아래 단추 줄 위에 뜨는 작은 판 */
+/* 공유 (J5, share-button.tsx): 글자 없는 아이콘 단추. 바닥에서 띄워 가운데에 두고 위아래로 20px 오르내린다. 마우스를 올리면 멈춘다 */
+.heap-room .share-fab {
+  position: absolute; left: 50%; bottom: 88px; z-index: 4; pointer-events: auto;
+  display: inline-flex; align-items: center; justify-content: center; padding: 12px; margin: 0;
+  border: 0; background: transparent; color: #EEE7E4; cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  transform: translateX(-50%); animation: share-bob 2.4s ease-in-out infinite;
+}
+.heap-room .share-fab:hover, .heap-room .share-fab:focus-visible { animation-play-state: paused; }
+.heap-room .share-fab:focus-visible { outline: 2px solid #EEE7E4; outline-offset: 0; border-radius: 4px; }
+.heap-room .share-fab:disabled { cursor: progress; opacity: 0.6; }
+@keyframes share-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -20px); } }
+@media (prefers-reduced-motion: reduce) { .heap-room .share-fab { animation: none; } }
+/* 공유를 누른 뒤의 안내 판: 오르내리는 아이콘 위에 뜬다 */
 .heap-room .share-pop {
-  position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); z-index: 6; pointer-events: auto;
+  position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 6; pointer-events: auto;
   width: min(380px, calc(100% - 32px)); box-sizing: border-box; padding: 10px 12px; border-radius: 12px;
   background: var(--paper); color: var(--ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); font-size: 13px;
 }
@@ -546,3 +594,4 @@
 .heap-room .tb-text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .heap-room .panel.confirm { width: min(300px, 100%); padding: 18px 16px 14px; gap: 14px; align-items: center; }
 .heap-room .panel.confirm p { margin: 0; font-size: 15px; text-align: center; }
+

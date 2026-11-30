@@ -1,12 +1,13 @@
 // item.fn 기능이 달린 가구의 3D 쪽: 기념품, TV 화면, 달력.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { mulberry32 } from './util.js';
 import { paper, wrap, drawFit, NO_PHOTO, cropToShape, makeCanvas, canvasTexture } from './draw.js';
 import { tone } from './palette.js';
 import { ksDay, seoulDay, hasThumb } from './format.js';
 
 export function setupSlots(ctx) {
-  const { opts, C, box, BUILD, reels } = ctx;
+  const { opts, C, bevel, BUILD, reels } = ctx;
 
   // ---------- 슬롯: item.fn (기능 하나, 껍데기 여럿) ----------
   // 레이아웃에서 기능(item.fn, 서버가 검사한다: src/lib/heap/slots.ts)이 달린 가구는 방 모드에서 누를 수 있다.
@@ -65,11 +66,11 @@ export function setupSlots(ctx) {
     const grp = new THREE.Group(), wood = tone(C, 'woodDark');
     const canvas = makeCanvas(W, H);
     const tex = canvasTexture(canvas, 4);
-    const frame = box(pw + 2 * rim, ph + 2 * rim, 0.04, wood, 0, 0, 0.02, { cast: shape !== 'frame', parent: grp });
+    const frame = bevel(pw + 2 * rim, ph + 2 * rim, 0.04, wood, 0, 0, 0.02, { r: 0.014, cast: shape !== 'frame', parent: grp });
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })); pic.position.z = 0.042; grp.add(pic);
     if (shape === 'frame') grp.position.set(x, y, z);
     else {
-      box(pw + 0.08, 0.02, 0.1, wood, x, y + 0.01, z, { parent: g });
+      bevel(pw + 0.08, 0.02, 0.1, wood, x, y + 0.01, z, { r: 0.006, parent: g });
       grp.position.set(x, y + 0.02 + (ph + 2 * rim) / 2, z - 0.01); grp.rotation.x = -0.12;
     }
     g.add(grp);
@@ -117,9 +118,9 @@ export function setupSlots(ctx) {
   // TV 화면(`screen` 이 있는 카탈로그 모델, 파일 단위): 모델 자신의 화면 바로 앞의 평면, 슬롯이 그린다.
   //   latest  가장 최근 영상의 썸네일, 쇼츠는 양옆을 비워 맞춘다        music  영상의 썸네일, 재생목록 링크는 음표
   function tvContent(fn) {
-    if (fn.kind === 'latest') { const r = newestReel(); return { id: r ? r.id : null, tall: !!r && !r.wide, label: '최신 영상', note: '▶' }; }
+    if (fn.kind === 'latest') { const r = newestReel(); return { id: r ? r.id : null, tall: !!r && !r.wide, label: tr('최신 영상', 'Latest video'), note: '▶' }; }
     const p = opts.parseMusic(fn.url);
-    return { id: p?.video ?? null, tall: false, label: '음악', note: '♪' };
+    return { id: p?.video ?? null, tall: false, label: tr('음악', 'Music'), note: '♪' };
   }
   function paintTv(canvas, pic, what) {
     const g = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
@@ -165,11 +166,11 @@ export function setupSlots(ctx) {
     const [y, m] = (next ?? today).split('-').map(Number);
     paper(g, W, H, mulberry32(5), 0.2);
     g.fillStyle = C.accent; g.fillRect(0, 0, W, 40);
-    g.fillStyle = C.paper; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `32px "Nanum Pen Script", cursive`; g.fillText(`${m}월`, 14, 21);
+    g.fillStyle = C.paper; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `32px "Nanum Pen Script", cursive`; g.fillText(tr(`${m}월`, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] ?? `${m}`), 14, 21);
     g.textAlign = 'right'; g.font = `600 14px "IBM Plex Sans KR", system-ui, sans-serif`; g.fillText(String(y), W - 14, 21);
     const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), cw = (W - 16) / 7;
     g.textAlign = 'center'; g.font = `600 11px "IBM Plex Sans KR", system-ui, sans-serif`; g.fillStyle = 'rgba(86, 83, 68, 0.6)';
-    [...'일월화수목금토'].forEach((c, i) => g.fillText(c, 8 + cw * (i + 0.5), 54));
+    [...tr('일월화수목금토', 'SMTWTFS')].forEach((c, i) => g.fillText(c, 8 + cw * (i + 0.5), 54));
     const marked = new Set(entries.filter(e => e.date.startsWith(`${y}-${String(m).padStart(2, '0')}-`)).map(e => Number(e.date.slice(8))));
     g.font = `13px "IBM Plex Sans KR", system-ui, sans-serif`;
     for (let d = 1; d <= days; d++) {
@@ -183,9 +184,9 @@ export function setupSlots(ctx) {
     const canvas = makeCanvas(192, 192);
     const tex = canvasTexture(canvas, 4);
     const wood = tone(C, 'woodDark'), grp = new THREE.Group(), W = 0.4, H = 0.4;
-    box(W + 0.06, 0.03, 0.16, wood, 0, 0.015, 0, { parent: grp });
+    bevel(W + 0.06, 0.03, 0.16, wood, 0, 0.015, 0, { r: 0.01, parent: grp });
     const lean = new THREE.Group(); lean.position.set(0, 0.03, -0.03); lean.rotation.x = -0.3; grp.add(lean);
-    const back = box(W + 0.04, H + 0.04, 0.02, wood, 0, H / 2, 0, { parent: lean });
+    const back = bevel(W + 0.04, H + 0.04, 0.02, wood, 0, H / 2, 0, { r: 0.008, parent: lean });
     const page = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })); page.position.set(0, H / 2, 0.012); page.castShadow = true; lean.add(page);
     page.material.userData.repaint = () => { paintCalendar(canvas, fn); tex.needsUpdate = true; }; // 머리띠와 동그라미는 포인트 색이다
     grp.position.y = it.y || 0; g.add(grp);

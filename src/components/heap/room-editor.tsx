@@ -14,6 +14,9 @@ import type { ChecklistAction } from "./setup-checklist";
 import { FnForm, canCarryFn, isLamp, itemLabel, newFn, type Item, type Model } from "./fn-form";
 import { ColourPane, type Backdrop } from "./colour-pane";
 import { PieceColour } from "./piece-colour";
+import { useLanguage, type Language } from "@/lib/settings/prefs";
+import { catalogueLabel } from "@/lib/heap/catalogue-label";
+import { useLocalize } from "@/lib/i18n/use-localize";
 
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
 // B8: 방 이름 고치기(위 막대의 이름을 누른다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
@@ -72,14 +75,15 @@ const HAND_PREFIX = "hand:";
 const RECENT_KEY = "heap-editor-recent";
 const RECENT_MAX = 12;
 
-const TIMES: [string, string][] = [
-  ["auto", "자동"],
-  ["dawn", "새벽"],
-  ["morning", "아침"],
-  ["noon", "낮"],
-  ["golden", "노을"],
-  ["dusk", "해질녘"],
-  ["night", "밤"],
+// [시간 이름, 한국어, 영어]
+const TIMES: [string, string, string][] = [
+  ["auto", "자동", "Auto"],
+  ["dawn", "새벽", "Dawn"],
+  ["morning", "아침", "Morning"],
+  ["noon", "낮", "Noon"],
+  ["golden", "노을", "Golden hour"],
+  ["dusk", "해질녘", "Dusk"],
+  ["night", "밤", "Night"],
 ];
 
 // 카탈로그의 category 를 묶어 보여 주는 순서. 모델이 없는 묶음은 나오지 않고, 여기 없는 category 는 소품으로 간다.
@@ -96,7 +100,27 @@ const GROUPS = [
   { label: "화면", cats: ["screen"] },
   { label: "소품", cats: ["decor"] },
   { label: "크리스마스", cats: ["크리스마스"] },
+  // 이야기 소품 (catalogue.json 의 _story). 맨 뒤에 둔다: 아래 groupOf 가 GROUPS[10] 을 소품 묶음으로 쓴다
+  { label: "먹방", cats: ["food"] },
 ];
+// 묶음 이름(label 은 고른 묶음을 기억하는 열쇠로도 쓴다)의 영어
+const GROUP_EN: Record<string, string> = {
+  침대: "Beds",
+  "책상·탁자": "Tables",
+  "의자·소파": "Seating",
+  책장: "Shelves",
+  주방: "Kitchen",
+  조명: "Lighting",
+  음향: "Audio",
+  화분: "Plants",
+  러그: "Rugs",
+  화면: "Screens",
+  소품: "Decor",
+  크리스마스: "Christmas",
+  먹방: "Food",
+  "방 소품": "Room pieces",
+};
+const groupName = (label: string, lang: Language) => (lang === "en" ? GROUP_EN[label] ?? label : label);
 const KNOWN = GROUPS.flatMap((g) => g.cats);
 const groupOf = (m: Model) => GROUPS.find((g) => g.cats.includes(m.category)) ?? (m.category === "hand" ? null : GROUPS[10]);
 // 엔진이 직접 만드는 가구(벽 액자, 책상 달력, 방 v2 의 방 소품)는 카탈로그에 없어서 한 묶음으로 따로 낸다. 그림은 없고 이름만 보인다
@@ -114,8 +138,11 @@ const HAND_MODELS: Model[] = [
   { id: `${HAND_PREFIX}projector`, label: "영사기", category: "hand" },
   { id: `${HAND_PREFIX}frame`, label: "벽 액자", category: "hand" },
   { id: `${HAND_PREFIX}calendar`, label: "탁상 달력", category: "hand" },
+  { id: `${HAND_PREFIX}glow`, label: "작은 빛", category: "hand" },
 ];
 const HAND_GROUP = "방 소품";
+// 소품 묶음(GROUPS 의 "소품")에 카탈로그 모델과 함께 내는 손 가구. 방 소품 묶음에는 나오지 않는다
+const DECOR_HANDS: Model[] = [{ id: `${HAND_PREFIX}globe`, label: "스노우 글로브", category: "decor" }];
 // 독의 손 가구 id → 커서에 붙일 항목 (x, z, rot 는 엔진이 정한다). 없는 id 는 { type: id } 다.
 // 벽에 거는 스크린, 포스터, 창의 높이는 엔진이 정한다 (edit.js 의 handDefaultY). 액자는 HEAP_POLICY.frameY 에 건다.
 const HAND_TEMPLATE: Record<string, Partial<Item>> = {
@@ -124,6 +151,7 @@ const HAND_TEMPLATE: Record<string, Partial<Item>> = {
   window: { type: "window", w: 1.3, h: 1.2 },
   frame: { type: "frame", y: HEAP_POLICY.frameY },
   calendar: { type: "calendar", fn: { kind: "calendar", entries: [] } },
+  glow: { type: "glow", level: 3 },
 };
 const HEAP_IDS = new Set([`${HAND_PREFIX}heap`, `${HAND_PREFIX}heapBox`]);
 // 벽을 따라 움직이고 높이를 바꾸는 손 가구 (벽 가구 모델처럼 ▲▼ 단추를 보인다)
@@ -152,11 +180,43 @@ const handItemOf = (id: string): Partial<Item> => {
   return { ...(HAND_TEMPLATE[key] ?? { type: key }), x: 0, z: 0 } as Partial<Item>;
 };
 // 카탈로그 이름을 바꿔 부르는 모델 (방 v2: 받침 하나의 원탁을 카페 탁자로)
-const LABEL_OVERRIDE: Record<string, string> = { tableRound: "카페 탁자" };
+const LABEL_OVERRIDE: Record<string, [string, string]> = { tableRound: ["카페 탁자", "Café table"] };
+// 방 소품(손 가구)의 영어 이름
+const HAND_EN: Record<string, string> = {
+  [`${HAND_PREFIX}heap`]: "Photo pile",
+  [`${HAND_PREFIX}heapBox`]: "Shoebox pile",
+  [`${HAND_PREFIX}lowTable`]: "Low table",
+  [`${HAND_PREFIX}phone`]: "Phone",
+  [`${HAND_PREFIX}guestbook`]: "Guestbook",
+  [`${HAND_PREFIX}guestbookStand`]: "Guestbook stand",
+  [`${HAND_PREFIX}screen`]: "Screen",
+  [`${HAND_PREFIX}poster`]: "Poster",
+  [`${HAND_PREFIX}window`]: "Window",
+  [`${HAND_PREFIX}projector`]: "Projector",
+  [`${HAND_PREFIX}frame`]: "Wall frame",
+  [`${HAND_PREFIX}calendar`]: "Desk calendar",
+  [`${HAND_PREFIX}glow`]: "Small light",
+  [`${HAND_PREFIX}globe`]: "Snow globe",
+  [`${HAND_PREFIX}shelf`]: "Album shelf",
+};
+// 독에 보이는 가구 이름을 고른 언어로
+const localModel = (m: Model, lang: Language): Model => {
+  if (LABEL_OVERRIDE[m.id]) return { ...m, label: LABEL_OVERRIDE[m.id][lang === "en" ? 1 : 0] };
+  if (lang === "ko") return m;
+  return { ...m, label: HAND_EN[m.id] ?? catalogueLabel(m, lang) };
+};
 
 // 다섯 기능: 독의 기능 탭 순서, 짧은 이름, 칸의 표시, 기본 모양 (붙일 가구가 없을 때 커서에 올린다)
 const FN_ORDER: SlotKind[] = ["music", "latest", "pc", "keepsake", "calendar", "tree"];
-const FN_NAME: Record<SlotKind, string> = { music: "음악", latest: "최신 영상", pc: "PC 링크", keepsake: "기념품", calendar: "달력", tree: "쪽지 트리" };
+const FN_NAME: Record<SlotKind, [string, string]> = {
+  music: ["음악", "Music"],
+  latest: ["최신 영상", "Latest video"],
+  pc: ["PC 링크", "PC links"],
+  keepsake: ["기념품", "Keepsake"],
+  calendar: ["달력", "Calendar"],
+  tree: ["쪽지 트리", "Letter tree"],
+};
+const fnName = (k: SlotKind, lang: Language) => FN_NAME[k][lang === "en" ? 1 : 0];
 const FN_GLYPH: Record<SlotKind, string> = { music: "♪", latest: "▶", pc: "↗", keepsake: "★", calendar: "▦", tree: "✦" };
 const FN_DEFAULT: Record<SlotKind, string> = { music: "radio", latest: "televisionModern", pc: "laptop", keepsake: `${HAND_PREFIX}frame`, calendar: `${HAND_PREFIX}calendar`, tree: "holidayTreeDecorated" };
 
@@ -230,16 +290,18 @@ function useThumbs(rootRef: RefObject<HTMLDivElement | null>, look: string, moun
 
 // 가구 칸 하나: 그림(오기 전에는 빈 자리), 이름, 달 수 있는 기능의 표시.
 function Tile({ m, pic, pressed, disabled, onPick }: { m: Model; pic: string | null | undefined; pressed: boolean; disabled: boolean; onPick: () => void }) {
+  const lang = useLanguage();
   const kinds = kindsOfId(m.id);
-  const fnText = kinds.map((k) => FN_NAME[k]).join(", ");
+  const fnText = kinds.map((k) => fnName(k, lang)).join(", ");
+  const fnWord = lang === "en" ? "Functions" : "기능";
   return (
-    <button type="button" className="ed-tile" aria-pressed={pressed} disabled={disabled} onClick={onPick} title={kinds.length ? `${m.label} · 기능: ${fnText}` : m.label}>
+    <button type="button" className="ed-tile" aria-pressed={pressed} disabled={disabled} onClick={onPick} title={kinds.length ? `${m.label} · ${fnWord}: ${fnText}` : m.label}>
       {/* 그림은 엔진이 그린 data: 주소라 next/image 가 할 일이 없다 */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {pic ? <img src={pic} alt="" draggable={false} /> : <span className="ed-pic" aria-hidden="true" />}
       <span className="ed-name">{m.label}</span>
       {kinds.length > 0 && (
-        <span className="ed-tag" aria-label={`기능: ${fnText}`}>
+        <span className="ed-tag" aria-label={`${fnWord}: ${fnText}`}>
           {kinds.map((k) => FN_GLYPH[k]).join(" ")}
         </span>
       )}
@@ -279,6 +341,9 @@ export function RoomEditor({
   noteRevealAt: string | null;
   onRevealSaved: (iso: string | null) => void;
 }) {
+  const lang = useLanguage();
+  const tx = useCallback((ko: string, en: string) => (lang === "en" ? en : ko), [lang]);
+  const localize = useLocalize();
   const [room, setRoom] = useState<RoomState | null>(null);
   const [st, setSt] = useState<EditState | null>(null);
   const [tab, setTab] = useState<"furn" | "fn" | "pal" | "tpl" | "ch" | "st">("furn");
@@ -374,8 +439,8 @@ export function RoomEditor({
   const shownNotice = engineNotice ?? localNote;
 
   const models = useMemo(
-    () => (room?.catalogue?.models ?? []).map((m) => (LABEL_OVERRIDE[m.id] ? { ...m, label: LABEL_OVERRIDE[m.id] } : m)),
-    [room?.catalogue?.models],
+    () => (room?.catalogue?.models ?? []).map((m) => localModel(m, lang)),
+    [room?.catalogue?.models, lang],
   );
   // 독에 내놓는 모델: 벽 조각(catalogue.json 의 mount "structure")은 뺀다. 벽에 거는 것("wall")과 천장에 다는 것("ceiling")은 엔진이 벽과 천장에 붙인다.
   // 이미 방에 놓인 것은 그대로 그려지고 고르고 옮기고 넣을 수 있다 (이름은 models 전체에서 찾는다).
@@ -425,14 +490,14 @@ export function RoomEditor({
       }
       const r = checkFn(fn, item.type, item.model, "fn");
       const treeTaken = fn.kind === "tree" && items.some((o, i) => i !== index && o.fn?.kind === "tree");
-      if (treeTaken) setDraft({ index, fn, base: fnKey(item.fn), error: `쪽지 트리는 방에 ${HEAP_POLICY.treesPerRoom}개까지예요.` });
+      if (treeTaken) setDraft({ index, fn, base: fnKey(item.fn), error: tx(`쪽지 트리는 방에 ${HEAP_POLICY.treesPerRoom}개까지예요.`, `Up to ${HEAP_POLICY.treesPerRoom} letter tree(s) per room.`) });
       else if ("error" in r) setDraft({ index, fn, base: fnKey(item.fn), error: r.error.replace(/^fn[^:]*:\s*/, "") });
       else {
         cmd({ op: "fn", index, fn: r.fn });
         setDraft(null);
       }
     },
-    [cmd, items],
+    [cmd, items, tx],
   );
 
   // 가구를 고르고 말풍선을 연다. kind 를 주면 기능이 없는 가구에 그 기능을 바로 단다 (값이 비어 있으면 말풍선이 들고 있는다).
@@ -488,19 +553,19 @@ export function RoomEditor({
         send("heap:saved", { roomUuid, layout, name: st.name });
         setRoom({ ...room, layout });
         onSaved(prev, { layout, name: st.name });
-        setSaveNote("저장했어요");
+        setSaveNote(tx("저장했어요", "Saved"));
         return true;
       }
       // 서버가 돌려주는 detail은 "items[26].fn.links[6]: 이메일 주소가 …" 꼴이다. 크리에이터에게는 가구 번호를 뺀 말만 보여 주고 전체는 콘솔에 남긴다.
       if ("detail" in result) console.warn("[heap-room] 저장 거절", result.detail);
-      setSaveNote("detail" in result ? `${result.message} (${result.detail.replace(/^items\[\d+\][^:]*:\s*/, "")})` : result.message);
+      setSaveNote("detail" in result ? `${localize(result.message)} (${localize(result.detail.replace(/^items\[\d+\][^:]*:\s*/, ""))})` : localize(result.message));
     } catch {
-      if (alive.current) setSaveNote("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요.");
+      if (alive.current) setSaveNote(tx("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", "Couldn’t save. Please try again in a moment."));
     } finally {
       if (alive.current) setSaving(false);
     }
     return false;
-  }, [saving, room, st, roomUuid, send, onSaved, prefill]);
+  }, [saving, room, st, roomUuid, send, onSaved, prefill, tx, localize]);
 
   // Ctrl+S 는 저장. 브라우저의 페이지 저장은 막는다.
   useEffect(() => {
@@ -620,7 +685,7 @@ export function RoomEditor({
   const commitName = (value: string, keepOpen: boolean) => {
     const r = checkRoomName(value);
     if (!r.ok) {
-      if (keepOpen) setNameErr(`방 이름은 1자 이상 ${HEAP_FUNNEL_POLICY.roomNameMaxChars}자 이하로, 줄바꿈 없이 적어 주세요.`);
+      if (keepOpen) setNameErr(tx(`방 이름은 1자 이상 ${HEAP_FUNNEL_POLICY.roomNameMaxChars}자 이하로, 줄바꿈 없이 적어 주세요.`, `Room names must be 1–${HEAP_FUNNEL_POLICY.roomNameMaxChars} characters, on one line.`));
       else setNameDraft(null); // 칸을 떠나면 틀린 값은 버리고 원래 이름으로 둔다
       return;
     }
@@ -630,17 +695,22 @@ export function RoomEditor({
   };
 
   // ---------- 가구 목록: 칩, 찾기, 최근 ----------
+  const handModels = HAND_MODELS.map((m) => localModel(m, lang));
+  const decorHands = DECOR_HANDS.map((m) => localModel(m, lang));
   const groups = GROUPS.map((g) => ({
     label: g.label,
-    models: placeable.filter((m) => g.cats.includes(m.category) || (g.cats.includes("decor") && !KNOWN.includes(m.category))),
+    models: [
+      ...placeable.filter((m) => g.cats.includes(m.category) || (g.cats.includes("decor") && !KNOWN.includes(m.category))),
+      ...decorHands.filter((m) => g.cats.includes(m.category)),
+    ],
   })).filter((g) => g.models.length > 0);
-  groups.push({ label: HAND_GROUP, models: HAND_MODELS });
-  const allModels = [...placeable, ...HAND_MODELS];
+  groups.push({ label: HAND_GROUP, models: handModels });
+  const allModels = [...placeable, ...handModels, ...decorHands];
   const byId = new Map(allModels.map((m) => [m.id, m]));
   const q = query.trim().toLowerCase();
   // 찾기: 이름(한국어 또는 영어), 모델 id 의 낱말, 묶음 이름. 낱말마다 모두 맞아야 한다 ("의자" 는 의자·소파 묶음 전체를 찾는다).
   const hay = (m: Model) =>
-    `${m.label} ${m.id.replace(HAND_PREFIX, "").replace(/([a-z])([A-Z0-9])/g, "$1 $2")} ${groupOf(m)?.label ?? HAND_GROUP}`.toLowerCase();
+    `${m.label} ${m.id.replace(HAND_PREFIX, "").replace(/([a-z])([A-Z0-9])/g, "$1 $2")} ${groupOf(m)?.label ?? HAND_GROUP} ${groupName(groupOf(m)?.label ?? HAND_GROUP, "en")}`.toLowerCase();
   const shownModels: Model[] = q
     ? allModels.filter((m) => q.split(/\s+/).every((w) => hay(m).includes(w)))
     : cat === "recent"
@@ -656,7 +726,7 @@ export function RoomEditor({
     const fits = (kinds: SlotKind[]) => kinds.some((k) => need.includes(k));
     // 벽·천장 가구는 같은 자리에 거는 것끼리만 바꾼다 (엔진의 swap 도 막는다)
     const list = placeable.filter((m) => m.id !== selItem.model && m.mount === selMount && fits(slotKindsFor("model", m.id)));
-    if (selItem.type !== "shelf" && !selMount && fits(slotKindsFor("shelf"))) list.push({ id: `${HAND_PREFIX}shelf`, label: "앨범 책장", category: "shelf" });
+    if (selItem.type !== "shelf" && !selMount && fits(slotKindsFor("shelf"))) list.push({ id: `${HAND_PREFIX}shelf`, label: tx("앨범 책장", "Album shelf"), category: "shelf" });
     return list;
   })();
 
@@ -680,13 +750,17 @@ export function RoomEditor({
     const target = Array.isArray(t.layout.items) ? (t.layout.items as MoveItem[]) : [];
     const { items: next, moved, dropped } = moveFunctions(items as MoveItem[], target);
     const nextItems = next as Item[];
-    const movedText = moved.map((m) => `${FN_NAME[m.kind]} → ${itemLabel(nextItems[m.to], models)}`).join(", ");
-    const droppedText = dropped.map((d) => FN_NAME[d.kind]).join(", ");
+    const movedText = moved.map((m) => `${fnName(m.kind, lang)} → ${itemLabel(nextItems[m.to], models, lang)}`).join(", ");
+    const droppedText = dropped.map((d) => fnName(d.kind, lang)).join(", ");
     cmd({ op: "load", layout: { items: next, palette: t.layout.palette ?? null, shell: shellOf(t.layout) } });
     setBubbleFor(null);
     setDraft(null);
     setNote({
-      text: [`「${t.label}」 템플릿을 깔았어요`, movedText && `옮긴 기능: ${movedText}`, droppedText && `놓을 곳이 없어 뺀 기능: ${droppedText}`]
+      text: [
+        tx(`「${t.label}」 템플릿을 깔았어요`, `Applied the “${t.labelEn}” template`),
+        movedText && `${tx("옮긴 기능", "Moved")}: ${movedText}`,
+        droppedText && `${tx("놓을 곳이 없어 뺀 기능", "Removed (no place to put them)")}: ${droppedText}`,
+      ]
         .filter(Boolean)
         .join(" · "),
       undo: true,
@@ -712,7 +786,7 @@ export function RoomEditor({
     });
     setBubbleFor(null);
     setDraft(null);
-    setNote({ text: "저장하기 전 모습을 불러왔어요 · 저장하면 팔로워에게 보여요", undo: true, seq: ++noteSeq.current });
+    setNote({ text: tx("저장하기 전 모습을 불러왔어요 · 저장하면 팔로워에게 보여요", "Restored the version before saving · followers see it once you save"), undo: true, seq: ++noteSeq.current });
   };
 
   // ---------- 체크리스트의 단추 (setup-checklist.tsx) ----------
@@ -748,27 +822,28 @@ export function RoomEditor({
   const thumb = useThumbs(rootRef, look, st?.mount ?? 0, thumbIds);
 
   const time = st?.time ?? "auto";
-  const timeLabel = TIMES.find(([key]) => key === time)?.[1] ?? `${time}시`;
+  const timeRow = TIMES.find(([key]) => key === time);
+  const timeLabel = timeRow ? (lang === "en" ? timeRow[2] : timeRow[1]) : tx(`${time}시`, `${time}:00`);
   const nextTime = () => cmd({ op: "time", value: TIMES[(TIMES.findIndex(([key]) => key === time) + 1) % TIMES.length][0] });
   const saveState = busy
-    ? "방을 다시 짓는 중…"
+    ? tx("방을 다시 짓는 중…", "Rebuilding the room…")
     : saving
-      ? "저장하는 중…"
+      ? tx("저장하는 중…", "Saving…")
       : saveNote
         ? saveNote
         : st?.dirty
-          ? "저장 안 된 변경이 있어요"
-          : "저장됨";
+          ? tx("저장 안 된 변경이 있어요", "Unsaved changes")
+          : tx("저장됨", "Saved");
 
   const hint = st?.moving
     ? st.moving.isNew
-      ? "눌러서 놓기 · Shift+클릭 계속 놓기 · R 돌리기 · Alt 스냅 끄기 · Esc 취소"
-      : "놓을 곳에서 떼기 · R 돌리기 · Alt 스냅 끄기 · 아래 목록에 놓으면 넣기"
+      ? tx("눌러서 놓기 · Shift+클릭 계속 놓기 · R 돌리기 · Alt 스냅 끄기 · Esc 취소", "Click to place · Shift+click to keep placing · R rotate · Alt no snap · Esc cancel")
+      : tx("놓을 곳에서 떼기 · R 돌리기 · Alt 스냅 끄기 · 아래 목록에 놓으면 넣기", "Release where you want it · R rotate · Alt no snap · drop on the list below to store")
     : selItem
       ? selWall
-        ? "벽을 따라 끌기 · 다른 벽으로 끌면 그 벽에 걸려요 · PageUp/PageDown 높이 · Del 넣기 · Esc 고르기 취소"
-        : "끌어서 옮기기 · R 돌리기 · Del 넣기 · Ctrl+D 복제 · Esc 고르기 취소"
-      : "가구를 눌러 고르고 끌어서 옮겨요 · 휠 확대 · 오른쪽 끌기 이동 · T 위에서 보기 · 0 맞추기";
+        ? tx("벽을 따라 끌기 · 다른 벽으로 끌면 그 벽에 걸려요 · PageUp/PageDown 높이 · Del 넣기 · Esc 고르기 취소", "Drag along the wall · drag to another wall to hang it there · PageUp/PageDown height · Del store · Esc deselect")
+        : tx("끌어서 옮기기 · R 돌리기 · Del 넣기 · Ctrl+D 복제 · Esc 고르기 취소", "Drag to move · R rotate · Del store · Ctrl+D duplicate · Esc deselect")
+      : tx("가구를 눌러 고르고 끌어서 옮겨요 · 휠 확대 · 오른쪽 끌기 이동 · T 위에서 보기 · 0 맞추기", "Click furniture to select, drag to move · wheel zoom · right-drag pan · T top view · 0 fit");
 
   // 말풍선에 보이는 기능: 들고 있는 값(올바르지 않은 것)이 있으면 그것, 아니면 가구에 달린 것
   const liveDraft = draft && bubbleOpen && draft.index === sel && selItem && draft.base === fnKey(selItem.fn) ? draft : null;
@@ -783,9 +858,9 @@ export function RoomEditor({
   if (preview) {
     return (
       <div className="ed-preview" role="status">
-        <span>팔로워에게 보이는 모습이에요 · 저장하지 않은 변경도 보여요 · 아무 키나 누르면 돌아가요</span>
+        <span>{tx("팔로워에게 보이는 모습이에요 · 저장하지 않은 변경도 보여요 · 아무 키나 누르면 돌아가요", "This is what followers see · unsaved changes are shown too · press any key to go back")}</span>
         <button className="btn small" type="button" onClick={() => setPreview(false)}>
-          돌아가기
+          {tx("돌아가기", "Back")}
         </button>
       </div>
     );
@@ -793,10 +868,10 @@ export function RoomEditor({
 
   return (
     <>
-      <div className="ed-top" role="toolbar" aria-label="꾸미기">
-        <b>꾸미기</b>
+      <div className="ed-top" role="toolbar" aria-label={tx("꾸미기", "Decorate")}>
+        <b>{tx("꾸미기", "Decorate")}</b>
         {nameDraft === null ? (
-          <button className="ed-room" type="button" onClick={startName} disabled={busy} title="눌러서 방 이름 바꾸기 · 저장하면 팔로워에게 보여요">
+          <button className="ed-room" type="button" onClick={startName} disabled={busy} title={tx("눌러서 방 이름 바꾸기 · 저장하면 팔로워에게 보여요", "Click to rename the room · followers see it once you save")}>
             {shownName}
           </button>
         ) : (
@@ -804,7 +879,7 @@ export function RoomEditor({
             <input
               autoFocus
               value={nameDraft}
-              aria-label="방 이름"
+              aria-label={tx("방 이름", "Room name")}
               aria-invalid={!!nameErr}
               onChange={(e) => {
                 setNameDraft(e.target.value);
@@ -830,18 +905,18 @@ export function RoomEditor({
           </span>
         )}
         <button className="btn ghost small" type="button" disabled={!st?.canUndo || busy} onClick={() => cmd({ op: "undo" })} title="Ctrl+Z">
-          되돌리기
+          {tx("되돌리기", "Undo")}
         </button>
         <button className="btn ghost small" type="button" disabled={!st?.canRedo || busy} onClick={() => cmd({ op: "redo" })} title="Ctrl+Shift+Z">
-          다시 하기
+          {tx("다시 하기", "Redo")}
         </button>
-        <button className="btn ghost small" type="button" aria-pressed={!!st?.view?.plan} disabled={busy} onClick={() => cmd({ op: "plan" })} title="위에서 보기 (T)">
-          위에서
+        <button className="btn ghost small" type="button" aria-pressed={!!st?.view?.plan} disabled={busy} onClick={() => cmd({ op: "plan" })} title={tx("위에서 보기 (T)", "Top view (T)")}>
+          {tx("위에서", "Top")}
         </button>
         {/* 확대하거나 옮긴 뒤에만 보인다: 좁은 창에서 위 막대가 넘치지 않게 */}
         {st?.view?.fitted === false && (
-          <button className="btn ghost small" type="button" disabled={busy} onClick={() => cmd({ op: "fit" })} title="방 전체 보기 (Home 또는 0)">
-            맞추기
+          <button className="btn ghost small" type="button" disabled={busy} onClick={() => cmd({ op: "fit" })} title={tx("방 전체 보기 (Home 또는 0)", "Fit the whole room (Home or 0)")}>
+            {tx("맞추기", "Fit")}
           </button>
         )}
         <button
@@ -857,8 +932,8 @@ export function RoomEditor({
             const r = rootRef.current?.getBoundingClientRect();
             setMenu({ left: b && r ? Math.max(8, Math.min(b.left - r.left, r.width - 228)) : 8 });
           }}
-          title="시간, 처음으로, 저장 전으로, 팔로워로 보기"
-          aria-label="더 보기"
+          title={tx("시간, 처음으로, 저장 전으로, 팔로워로 보기", "Time, reset, before save, view as follower")}
+          aria-label={tx("더 보기", "More")}
         >
           ⋯
         </button>
@@ -867,18 +942,18 @@ export function RoomEditor({
           {saveState}
         </span>
         <button className="btn small" type="button" disabled={saving || busy || !st?.dirty} onClick={() => void save()} title="Ctrl+S">
-          저장
+          {tx("저장", "Save")}
         </button>
         <button className="btn ghost small" type="button" disabled={busy} onClick={leave}>
-          나가기
+          {tx("나가기", "Exit")}
         </button>
       </div>
 
       {menu && (
-        <div className="ed-menu" role="menu" aria-label="더 보기" style={{ left: menu.left }}>
+        <div className="ed-menu" role="menu" aria-label={tx("더 보기", "More")} style={{ left: menu.left }}>
           {/* 시간은 누를 때마다 다음 시간으로 간다. 메뉴는 열어 둔다 */}
           <button type="button" role="menuitem" disabled={busy} onClick={nextTime}>
-            시간 · {timeLabel}
+            {tx("시간", "Time")} · {timeLabel}
           </button>
           <button
             type="button"
@@ -888,9 +963,9 @@ export function RoomEditor({
               cmd({ op: "reset" });
               setMenu(null);
             }}
-            title="마지막으로 저장한 모습으로"
+            title={tx("마지막으로 저장한 모습으로", "Back to the last saved version")}
           >
-            처음으로
+            {tx("처음으로", "Reset")}
           </button>
           {beforeSave && (
             <button
@@ -901,9 +976,9 @@ export function RoomEditor({
                 loadBeforeSave();
                 setMenu(null);
               }}
-              title="이번에 저장하기 바로 전의 모습을 다시 깔아요 · 되돌릴 수 있어요"
+              title={tx("이번에 저장하기 바로 전의 모습을 다시 깔아요 · 되돌릴 수 있어요", "Restore the version from just before your last save · can be undone")}
             >
-              저장 전으로
+              {tx("저장 전으로", "Before save")}
             </button>
           )}
           <button
@@ -914,26 +989,26 @@ export function RoomEditor({
               setMenu(null);
               setPreview(true);
             }}
-            title="팔로워에게 보이는 모습 (V)"
+            title={tx("팔로워에게 보이는 모습 (V)", "What followers see (V)")}
           >
-            팔로워로 보기 <kbd>V</kbd>
+            {tx("팔로워로 보기", "View as follower")} <kbd>V</kbd>
           </button>
         </div>
       )}
 
       {leaving && (
-        <div className="ed-leave panel" role="dialog" aria-label="저장하지 않은 변경">
+        <div className="ed-leave panel" role="dialog" aria-label={tx("저장하지 않은 변경", "Unsaved changes")}>
           <div className="panel-body">
-            <p className="note">저장하지 않은 변경이 있어요. 저장하지 않으면 팔로워에게는 지난번 모습이 보여요.</p>
+            <p className="note">{tx("저장하지 않은 변경이 있어요. 저장하지 않으면 팔로워에게는 지난번 모습이 보여요.", "You have unsaved changes. If you don’t save, followers will see the previous version.")}</p>
             <div className="row">
               <button className="btn small" type="button" disabled={saving} onClick={() => void saveAndLeave()}>
-                저장하고 나가기
+                {tx("저장하고 나가기", "Save and exit")}
               </button>
               <button className="btn ghost small" type="button" onClick={discardAndLeave}>
-                버리고 나가기
+                {tx("버리고 나가기", "Discard and exit")}
               </button>
               <button className="btn ghost small" type="button" onClick={() => setLeaving(false)}>
-                계속 꾸미기
+                {tx("계속 꾸미기", "Keep decorating")}
               </button>
             </div>
           </div>
@@ -954,7 +1029,7 @@ export function RoomEditor({
                 className={set ? "ed-badge set" : "ed-badge"}
                 data-badge={i}
                 style={{ visibility: "hidden" }}
-                title={set ? `${itemLabel(it, models)} · ${FN_NAME[it.fn!.kind]}` : `${itemLabel(it, models)}에 기능 달기`}
+                title={set ? `${itemLabel(it, models, lang)} · ${fnName(it.fn!.kind, lang)}` : tx(`${itemLabel(it, models, lang)}에 기능 달기`, `Add a function to the ${itemLabel(it, models, lang)}`)}
                 onClick={() => openBubble(i, it)}
               >
                 {set ? FN_GLYPH[it.fn!.kind] : "+"}
@@ -965,41 +1040,54 @@ export function RoomEditor({
       )}
 
       {selItem && !st?.moving && !busy && (
-        <div id="ed-bar" className="ed-bar" role="toolbar" aria-label={`${itemLabel(selItem, models)} 고치기`}>
-          <span className="lbl">{itemLabel(selItem, models)}</span>
+        <div id="ed-bar" className="ed-bar" role="toolbar" aria-label={tx(`${itemLabel(selItem, models, lang)} 고치기`, `Edit ${itemLabel(selItem, models, lang)}`)}>
+          <span className="lbl">{itemLabel(selItem, models, lang)}</span>
           {selItem.type !== "frame" && !selWall && (
             <button type="button" onClick={() => cmd({ op: "rotate", dir: 1 })} title="R">
-              회전
+              {tx("회전", "Rotate")}
             </button>
           )}
           {selWall && (
             <>
-              <button type="button" onClick={() => cmd({ op: "lift", dir: 1 })} title="높이 올리기 (PageUp)" aria-label="높이 올리기">
+              <button type="button" onClick={() => cmd({ op: "lift", dir: 1 })} title={tx("높이 올리기 (PageUp)", "Raise (PageUp)")} aria-label={tx("높이 올리기", "Raise")}>
                 ▲
               </button>
-              <button type="button" onClick={() => cmd({ op: "lift", dir: -1 })} title="높이 내리기 (PageDown)" aria-label="높이 내리기">
+              <button type="button" onClick={() => cmd({ op: "lift", dir: -1 })} title={tx("높이 내리기 (PageDown)", "Lower (PageDown)")} aria-label={tx("높이 내리기", "Lower")}>
                 ▼
               </button>
             </>
           )}
           <button type="button" onClick={() => cmd({ op: "copy" })} title="Ctrl+D">
-            복제
+            {tx("복제", "Duplicate")}
           </button>
           {isLamp(selItem, models) && (
-            <button type="button" aria-pressed={selItem.lit !== false} onClick={() => cmd({ op: "lit" })} title="꺼 둔 조명은 밤에도 꺼져 있어요">
-              {selItem.lit === false ? "불 켜기" : "불 끄기"}
+            <button type="button" aria-pressed={selItem.lit !== false} onClick={() => cmd({ op: "lit" })} title={tx("꺼 둔 조명은 밤에도 꺼져 있어요", "Lights you turn off stay off at night")}>
+              {selItem.lit === false ? tx("불 켜기", "Light on") : tx("불 끄기", "Light off")}
             </button>
+          )}
+          {selItem.type === "glow" && (
+            <>
+              <button type="button" onClick={() => cmd({ op: "level", dir: -1 })} aria-label={tx("빛 약하게", "Dimmer")} title={tx("빛 약하게", "Dimmer")}>
+                −
+              </button>
+              <span className="lbl" aria-live="polite">
+                {tx("빛", "Light")} {selItem.level ?? 3}/5
+              </span>
+              <button type="button" onClick={() => cmd({ op: "level", dir: 1 })} aria-label={tx("빛 세게", "Brighter")} title={tx("빛 세게", "Brighter")}>
+                +
+              </button>
+            </>
           )}
           {selKinds.length > 0 && (
             <button type="button" className="fn" aria-pressed={bubbleOpen} onClick={() => (bubbleOpen ? closeBubble() : setBubbleFor(sel))}>
-              기능
+              {tx("기능", "Function")}
             </button>
           )}
           {selParts.length > 0 && (
             <button
               type="button"
               aria-expanded={paintOpen}
-              title="이 가구만 다른 색으로"
+              title={tx("이 가구만 다른 색으로", "Recolour just this piece")}
               onClick={() => {
                 // 열 때 지금 보이는 색을 다시 받는다 (방금 놓은 가구는 고를 때 모델이 아직 읽히지 않았을 수 있다)
                 if (!paintOpen && sel != null) cmd({ op: "select", index: sel });
@@ -1007,7 +1095,7 @@ export function RoomEditor({
                 setSwapOpen(false);
               }}
             >
-              색
+              {tx("색", "Colour")}
             </button>
           )}
           {swapChoices.length > 0 && (
@@ -1019,11 +1107,11 @@ export function RoomEditor({
                 setPaintOpen(false);
               }}
             >
-              모양 바꾸기
+              {tx("모양 바꾸기", "Change shape")}
             </button>
           )}
           <button type="button" onClick={() => cmd({ op: "remove" })} title="Del">
-            넣기
+            {tx("넣기", "Store")}
           </button>
           {paintOpen && sel != null && selParts.length > 0 && (
             <PieceColour
@@ -1037,7 +1125,7 @@ export function RoomEditor({
             />
           )}
           {swapOpen && sel != null && (
-            <div className="ed-swap" role="list" aria-label="같은 기능을 달 수 있는 모양">
+            <div className="ed-swap" role="list" aria-label={tx("같은 기능을 달 수 있는 모양", "Shapes that can hold the same function")}>
               {swapChoices.map((m) => (
                 <Tile
                   key={m.id}
@@ -1062,7 +1150,7 @@ export function RoomEditor({
       {!bubbleOpen && !paintShown && <p className="ed-hint">{hint}</p>}
       {shownNotice && (
         <div className="ed-toast" role="status">
-          <span>{shownNotice.text}</span>
+          <span>{localize(shownNotice.text)}</span>
           {shownNotice.undo && (
             <button
               type="button"
@@ -1072,7 +1160,7 @@ export function RoomEditor({
                 else setGoneNote(shownNotice.seq);
               }}
             >
-              되돌리기
+              {tx("되돌리기", "Undo")}
             </button>
           )}
         </div>
@@ -1085,7 +1173,7 @@ export function RoomEditor({
           className="ed-bubble"
           data-index={sel}
           role="dialog"
-          aria-label={`${itemLabel(selItem, models)} 기능`}
+          aria-label={tx(`${itemLabel(selItem, models, lang)} 기능`, `${itemLabel(selItem, models, lang)} function`)}
           onKeyDown={(e) => {
             if (e.key === "Escape") closeBubble();
           }}
@@ -1101,12 +1189,12 @@ export function RoomEditor({
                     aria-pressed={shownItem.fn?.kind === k}
                     onClick={() => shownItem.fn?.kind !== k && applyFn(sel, selItem, newFn(k, prefill))}
                   >
-                    {FN_GLYPH[k]} {FN_NAME[k]}
+                    {FN_GLYPH[k]} {fnName(k, lang)}
                   </button>
                 ))}
               </span>
             )}
-            <button type="button" className="ed-x" onClick={closeBubble} title="닫기 (Esc)" aria-label="닫기">
+            <button type="button" className="ed-x" onClick={closeBubble} title={tx("닫기 (Esc)", "Close (Esc)")} aria-label={tx("닫기", "Close")}>
               ×
             </button>
           </div>
@@ -1119,34 +1207,36 @@ export function RoomEditor({
             reveal={{ roomUuid, revealAt: noteRevealAt, onSaved: onRevealSaved }}
           />
           {liveDraft ? (
-            <p className="note ed-bad">아직 붙지 않았어요 · {liveDraft.error} 올바르게 적으면 바로 붙어요.</p>
+            <p className="note ed-bad">
+              {tx("아직 붙지 않았어요", "Not attached yet")} · {localize(liveDraft.error)} {tx("올바르게 적으면 바로 붙어요.", "It attaches as soon as it’s valid.")}
+            </p>
           ) : (
-            selItem.fn && <p className="note ed-ok">붙어 있어요. 저장하면 팔로워에게 보여요.</p>
+            selItem.fn && <p className="note ed-ok">{tx("붙어 있어요. 저장하면 팔로워에게 보여요.", "Attached. Followers see it once you save.")}</p>
           )}
         </div>
       )}
 
-      {busy && <p className="ed-busy" role="status">방을 다시 짓는 중…</p>}
+      {busy && <p className="ed-busy" role="status">{tx("방을 다시 짓는 중…", "Rebuilding the room…")}</p>}
 
       <div className="ed-dock">
-        <div className="ed-tabs" role="tablist" aria-label="꾸미기 독">
+        <div className="ed-tabs" role="tablist" aria-label={tx("꾸미기 독", "Decorating dock")}>
           {(
             [
-              ["furn", "가구"],
-              ["fn", "기능"],
-              ["pal", "색·무늬"],
-              ["tpl", "템플릿"],
-              ["ch", "채널"],
-              ["st", "통계"],
+              ["furn", tx("가구", "Furniture")],
+              ["fn", tx("기능", "Functions")],
+              ["pal", tx("색·무늬", "Colours")],
+              ["tpl", tx("템플릿", "Templates")],
+              ["ch", tx("채널", "Channels")],
+              ["st", tx("통계", "Stats")],
             ] as const
           ).map(([k, label]) => (
             <button key={k} type="button" role="tab" className="ed-tab" aria-selected={tab === k} onClick={() => setTab(k)}>
               {label}
             </button>
           ))}
-          <span className="ed-count">가구 {items.length}개</span>
+          <span className="ed-count">{tx(`가구 ${items.length}개`, `${items.length} pieces`)}</span>
           <a className="ed-credit" href="https://kenney.nl" target="_blank" rel="noopener noreferrer">
-            가구: Kenney (CC0)
+            {tx("가구", "Furniture")}: Kenney (CC0)
           </a>
         </div>
 
@@ -1157,29 +1247,29 @@ export function RoomEditor({
                 className="ed-search"
                 type="search"
                 value={query}
-                placeholder="가구 찾기 (예: 의자, lamp)"
-                aria-label="가구 찾기"
+                placeholder={tx("가구 찾기 (예: 의자, lamp)", "Find furniture (e.g. chair, 의자)")}
+                aria-label={tx("가구 찾기", "Find furniture")}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setQuery("");
                 }}
               />
               <button type="button" className="ed-chip" aria-pressed={!q && cat === "recent"} onClick={() => { setCat("recent"); setQuery(""); }}>
-                최근
+                {tx("최근", "Recent")}
               </button>
               {groups.map((g) => (
                 <button key={g.label} type="button" className="ed-chip" aria-pressed={!q && cat === g.label} onClick={() => { setCat(g.label); setQuery(""); }}>
-                  {g.label}
+                  {groupName(g.label, lang)}
                 </button>
               ))}
             </div>
             <div className="ed-strip">
               {!room ? (
-                <p className="note">불러오는 중…</p>
+                <p className="note">{tx("불러오는 중…", "Loading…")}</p>
               ) : !room.catalogue ? (
-                <p className="note">가구 목록을 불러오지 못했어요.</p>
+                <p className="note">{tx("가구 목록을 불러오지 못했어요.", "Couldn’t load the furniture list.")}</p>
               ) : shownModels.length === 0 ? (
-                <p className="note">{q ? "맞는 가구가 없어요." : "최근에 꺼낸 가구가 아직 없어요."}</p>
+                <p className="note">{q ? tx("맞는 가구가 없어요.", "No matching furniture.") : tx("최근에 꺼낸 가구가 아직 없어요.", "No recently used furniture yet.")}</p>
               ) : (
                 shownModels.map((m) => (
                   <Tile
@@ -1203,23 +1293,25 @@ export function RoomEditor({
                 const have = items.flatMap((it, i) => (it.fn?.kind === k ? [i] : []));
                 const can = items.findIndex((it) => !it.fn && slotKindsFor(it.type, it.model).includes(k));
                 const skins = allModels.filter((m) => kindsOfId(m.id).includes(k)).map((m) => m.label);
-                if (k === "keepsake") skins.push("앨범 책장");
+                if (k === "keepsake") skins.push(tx("앨범 책장", "Album shelf"));
                 const dflt = byId.get(FN_DEFAULT[k]);
                 const status = have.length
-                  ? `${have.map((i) => itemLabel(items[i], models)).join(", ")}에 붙어 있어요`
+                  ? tx(`${have.map((i) => itemLabel(items[i], models, lang)).join(", ")}에 붙어 있어요`, `On the ${have.map((i) => itemLabel(items[i], models, lang)).join(", ")}`)
                   : can >= 0
-                    ? `${itemLabel(items[can], models)}에 붙일 수 있어요`
-                    : "붙일 가구가 아직 없어요";
+                    ? tx(`${itemLabel(items[can], models, lang)}에 붙일 수 있어요`, `Can go on the ${itemLabel(items[can], models, lang)}`)
+                    : tx("붙일 가구가 아직 없어요", "No furniture to put it on yet");
                 const act = () => fnAct(k);
                 return (
                   <div key={k} className={have.length ? "ed-fncard set" : "ed-fncard"}>
                     <b>
-                      {FN_GLYPH[k]} {FN_NAME[k]}
+                      {FN_GLYPH[k]} {fnName(k, lang)}
                     </b>
                     <small>{status}</small>
-                    <small title={skins.join(", ")}>가구: {skins.join(", ")}</small>
+                    <small title={skins.join(", ")}>
+                      {tx("가구", "Furniture")}: {skins.join(", ")}
+                    </small>
                     <button type="button" className="btn small" disabled={busy || (!have.length && can < 0 && !dflt)} onClick={act}>
-                      {have.length ? "고르기" : can >= 0 ? "붙이기" : `${dflt?.label ?? "가구"} 놓기`}
+                      {have.length ? tx("고르기", "Select") : can >= 0 ? tx("붙이기", "Attach") : tx(`${dflt?.label ?? "가구"} 놓기`, `Place ${dflt?.label ?? "furniture"}`)}
                     </button>
                   </div>
                 );
@@ -1236,12 +1328,15 @@ export function RoomEditor({
                   {/* 템플릿 그림은 public/heap/templates 의 정적 파일이다 (만들기 화면과 같은 그림) */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={t.image} alt="" draggable={false} />
-                  <b>{t.label}</b>
-                  <small>{t.blurb}</small>
+                  <b>{lang === "en" ? t.labelEn : t.label}</b>
+                  <small>{lang === "en" ? t.blurbEn : t.blurb}</small>
                 </button>
               ))}
               <p className="note ed-tplnote">
-                템플릿을 고르면 가구, 색, 방 크기가 그 템플릿으로 바뀌어요. 붙여 둔 링크와 기념품은 맞는 가구로 옮겨요. 되돌리기로 바로 돌아올 수 있어요.
+                {tx(
+                  "템플릿을 고르면 가구, 색, 방 크기가 그 템플릿으로 바뀌어요. 붙여 둔 링크와 기념품은 맞는 가구로 옮겨요. 되돌리기로 바로 돌아올 수 있어요.",
+                  "Choosing a template replaces the furniture, colours and room size. Links and keepsakes move to matching furniture. Undo brings everything back.",
+                )}
               </p>
             </div>
           </div>

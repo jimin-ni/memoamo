@@ -3,23 +3,30 @@
 // 버블 대화방 안의 AI 스크리닝 부품: 내린 글 표시, 신고·차단 버튼, 쓰기 차단 안내 (문서 8장, 9장, 10장)
 import { useState, useTransition } from "react";
 import {
-  blockUserAction,
+  blockChatAuthorAction,
   reportMessageAction,
   requestAppealAction,
   revealRemovedAction,
 } from "@/lib/moderation/actions";
-import { MODERATION_TEXT } from "@/lib/moderation/policy";
+import { moderationText } from "@/lib/moderation/policy";
+import { useLanguage } from "@/lib/settings/prefs";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 import type { WriteBlock } from "@/lib/moderation/repo";
 
 // 신고로 내린 글. 방 주인·관리자는 그 자리에서 원문을 펼쳐 볼 수 있다(열람은 기록된다).
 export function RemovedText({ messageId, canReveal }: { messageId: string; canReveal: boolean }) {
+  const lang = useLanguage();
+  const tx = useTx();
+  const localize = useLocalize();
   const [body, setBody] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <span className="flex flex-col gap-1">
-      <span className="italic">{MODERATION_TEXT.removed}</span>
-      {body !== null && <span className="not-italic text-ash">원문: {body}</span>}
+      <span className="italic">{moderationText(lang).removed}</span>
+      {body !== null && <span className="not-italic text-ash">
+          {tx("원문", "Original")}: {body}
+        </span>}
       {canReveal && body === null && (
         <button
           type="button"
@@ -33,10 +40,10 @@ export function RemovedText({ messageId, canReveal }: { messageId: string; canRe
           }
           className="self-start text-[11px] text-ash underline"
         >
-          원문 보기
+          {tx("원문 보기", "View original")}
         </button>
       )}
-      {error && <span className="text-[11px] text-red-700">{error}</span>}
+      {error && <span className="text-[11px] text-red-700">{localize(error)}</span>}
     </span>
   );
 }
@@ -44,16 +51,16 @@ export function RemovedText({ messageId, canReveal }: { messageId: string; canRe
 // 방 주인·관리자가 구독자 글 옆에서 쓰는 신고(글 내림 + 경고 1회)와 차단(사람 단위 쓰기 차단 + 예전 글 내림)
 export function ModeratorTools({
   messageId,
-  senderId,
   senderName,
   onDone,
 }: {
   messageId: string;
-  senderId: string;
   senderName: string;
   onDone: () => void;
 }) {
   const [pending, start] = useTransition();
+  const tx = useTx();
+  const localize = useLocalize();
   const [error, setError] = useState<string | null>(null);
   const run = (confirmText: string, action: () => Promise<{ ok: boolean; error?: string }>) => {
     if (!window.confirm(confirmText)) return;
@@ -62,7 +69,7 @@ export function ModeratorTools({
       if (r.ok) {
         setError(null);
         onDone();
-      } else setError(r.error ?? "처리하지 못했어요.");
+      } else setError(r.error ?? tx("처리하지 못했어요.", "Something went wrong."));
     });
   };
   return (
@@ -72,10 +79,10 @@ export function ModeratorTools({
         disabled={pending}
         className="underline"
         onClick={() =>
-          run("이 메시지를 신고해서 내릴까요? 작성자에게 경고 1회가 쌓여요.", () => reportMessageAction(messageId))
+          run(tx("이 메시지를 신고해서 내릴까요? 작성자에게 경고 1회가 쌓여요.", "Report and take down this message? The writer gets one warning."), () => reportMessageAction(messageId))
         }
       >
-        신고
+        {tx("신고", "Report")}
       </button>
       <button
         type="button"
@@ -83,14 +90,17 @@ export function ModeratorTools({
         className="underline"
         onClick={() =>
           run(
-            `${senderName} 님을 차단할까요? 내 방에서 더 이상 글을 쓸 수 없고, 예전 글도 모두 내려가요.`,
-            () => blockUserAction(senderId),
+            tx(
+              `${senderName} 님을 차단할까요? 내 방에서 더 이상 글을 쓸 수 없고, 예전 글도 모두 내려가요.`,
+              `Block ${senderName}? They won’t be able to post in your room, and their past posts will be taken down.`,
+            ),
+            () => blockChatAuthorAction(messageId),
           )
         }
       >
-        차단
+        {tx("차단", "Block")}
       </button>
-      {error && <span className="text-red-700">{error}</span>}
+      {error && <span className="text-red-700">{localize(error)}</span>}
     </span>
   );
 }
@@ -99,15 +109,18 @@ export function ModeratorTools({
 export function WriteBlockedPanel({ block }: { block: WriteBlock }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const lang = useLanguage();
+  const tx = useTx();
+  const localize = useLocalize();
   // 요청이 저장되면 바로 바꿔 보여 준다. 다시 열면 서버 값(block.appealed)으로 보인다.
   const [appealedNow, setAppealedNow] = useState(false);
   const appealed = block.reason === "sanction" && (block.appealed || appealedNow);
   return (
     <div className="flex flex-col items-center gap-2 bg-white px-4 py-3 text-center text-sm text-ink">
-      <p>{block.reason === "under_age" ? MODERATION_TEXT.underAge : MODERATION_TEXT.writeBlocked}</p>
+      <p>{block.reason === "under_age" ? moderationText(lang).underAge : moderationText(lang).writeBlocked}</p>
       {block.reason === "sanction" &&
         (appealed ? (
-          <p className="text-xs text-ash">재검토를 요청했어요.</p>
+          <p className="text-xs text-ash">{tx("재검토를 요청했어요.", "Review requested.")}</p>
         ) : (
           <button
             type="button"
@@ -121,10 +134,10 @@ export function WriteBlockedPanel({ block }: { block: WriteBlock }) {
             }
             className="rounded-sm border border-ink px-3 py-1 text-xs font-bold uppercase hover:bg-cream"
           >
-            재검토 요청
+            {tx("재검토 요청", "Request review")}
           </button>
         ))}
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <p className="text-xs text-red-700">{localize(error)}</p>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { L, T, TInput } from "@/components/t";
 import { redirect } from "next/navigation";
 import { BUBBLE_POLICY } from "@/lib/bubble/policy";
 import { canUseTalk, chatDisplayName, listChatsFor, listCreators } from "@/lib/bubble/talk-repo";
@@ -16,7 +17,7 @@ export default function CreatorTalkPage({
 }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-10">
-      <Suspense fallback={<p className="text-sm text-ash">불러오는 중...</p>}>
+      <Suspense fallback={<p className="text-sm text-ash"><T ko="불러오는 중..." en="Loading…" /></p>}>
         <CreatorTalkContent searchParams={searchParams} />
       </Suspense>
     </main>
@@ -43,14 +44,14 @@ async function CreatorTalkContent({
   return (
     <section className="flex flex-col rounded-sm bg-white">
       <header className="px-5 pt-5 pb-3">
-        <h1 className="text-xl font-medium text-ink">채팅</h1>
+        <h1 className="text-xl font-medium text-ink"><T ko="채팅" en="Chat" /></h1>
       </header>
       <ChatTabs active="creators" />
 
-      <h2 className="px-5 pt-3 pb-1 text-sm font-medium text-ink">내 대화</h2>
+      <h2 className="px-5 pt-3 pb-1 text-sm font-medium text-ink"><T ko="내 대화" en="My chats" /></h2>
       {chats.length === 0 ? (
         <p className="px-5 pb-4 text-sm text-ash">
-          아직 크리에이터 대화가 없어요. 아래에서 크리에이터를 골라 대화를 시작하세요.
+          <T ko="아직 크리에이터 대화가 없어요. 아래에서 크리에이터를 골라 대화를 시작하세요." en="No creator chats yet. Pick creators below to start one." />
         </p>
       ) : (
         <ul className="flex flex-col pb-2">
@@ -64,9 +65,9 @@ async function CreatorTalkContent({
                 >
                   <Avatar name={name} url={chat.avatar_url} size={44} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-medium text-ink">{name}</span>
+                    <span className="truncate font-medium text-ink"><L text={name} /></span>
                     <span className="truncate text-xs text-ash">
-                      {chat.member_count > 2 ? `그룹 · ${chat.member_count}명` : "1:1"}
+                      {chat.member_count > 2 ? <T ko={`그룹 · ${chat.member_count}명`} en={`Group · ${chat.member_count}`} /> : "1:1"}
                       {chat.title && ` · ${chat.other_names.join(", ")}`}
                     </span>
                   </span>
@@ -78,23 +79,24 @@ async function CreatorTalkContent({
       )}
 
       <h2 className="border-t border-hairline px-5 pt-4 pb-2 text-sm font-medium text-ink">
-        크리에이터 찾기
+        <T ko="크리에이터 찾기" en="Find creators" />
       </h2>
       <form action="/bubble/talk" className="flex gap-2 px-5 pb-3" role="search">
         <label htmlFor="creator-search" className="sr-only">
-          닉네임 검색
+          <T ko="닉네임 검색" en="Search by nickname" />
         </label>
-        <input
+        <TInput
           id="creator-search"
           name="q"
           type="search"
           defaultValue={query}
           maxLength={50}
-          placeholder="닉네임으로 검색"
+          ko="닉네임으로 검색"
+          en="Search by nickname"
           className="flex-1 rounded-sm border border-ash px-3 py-2 text-sm"
         />
         <button type="submit" className="rounded-sm bg-cream px-4 py-2 text-sm text-ink">
-          검색
+          <T ko="검색" en="Search" />
         </button>
       </form>
       {/* 검색어가 바뀌면 고른 사람을 비운다. 목록에 없는 사람이 선택된 채 남지 않게 한다. */}
