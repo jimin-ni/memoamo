@@ -110,7 +110,8 @@ Next.js의 기본 서버는 WebSocket 연결을 직접 다루지 않으므로, �
 현재 구현 [사실] (2026-11-12)
 - 쓰기는 Server Actions: 방 열기, 참여, 메시지 전송, 메시지 삭제, 방 닫기(`src/lib/bubble/actions.ts`), 성격 저장(`src/lib/creator/actions.ts`), 방 꾸미기와 조각(`src/lib/heap/actions.ts`, `funnel-actions.ts`)
 - 실시간 읽기: `GET /api/bubble/rooms/[roomId]/messages?since=`, `GET /api/heap/rooms/[roomId]/changes`
-- AI 미리보기: `POST /api/bubble/preview` (구독자만)
+- AI 미리보기: `POST /api/bubble/preview` (방 주인이 아닌 사람만)
+- 크리에이터 전환: `POST /api/signup/creator` (방이 있는 `public`만, 2026-11-30 다시 씀)
 - 인증: `/api/auth/*` (Better Auth)
 - 제거 (2026-11-14, 02 문서 1-1절): 크리에이터 톡(`talk-actions.ts`, `GET /api/bubble/talk/[chatId]/messages`), 프로필 사진(`GET /api/creator/avatar/[userId]`), 역할 전환(`POST /api/signup/creator`)
 

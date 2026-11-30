@@ -18,7 +18,8 @@
 ### 가입 시 역할 설정 주의
 
 - Better Auth admin 플러그인이 `role` 필드를 `input: false`로 잠급니다. 가입 요청이나 `additionalFields`로 `role`을 보내면 `FIELD_NOT_ALLOWED`로 실패합니다 (#13).
-- 그래서 가입 요청에는 역할을 넣지 않고, 가입 직후 `POST /api/signup/creator`를 호출합니다. 이 API는 본인 계정만 `public`에서 `creator`로 바꿉니다.
+- 그래서 가입 요청에는 역할을 넣지 않습니다. 가입하면 모두 `public`입니다.
+- 크리에이터 전환 (2026-11-30, #151): 방을 만든 `public`이 마이페이지의 "크리에이터로 전환"을 누르면 `POST /api/signup/creator`를 호출합니다. 이 API는 본인 계정만, 방(`heap_rooms`)이 있을 때만 `public`에서 `creator`로 바꿉니다. 방이 없으면 409입니다. 방 만들기 자체는 역할을 바꾸지 않습니다.
 
 ## 로컬 실행
 
@@ -46,7 +47,7 @@
 
 ## 확인한 동작
 
-- 가입 시 역할은 `public`. 크리에이터로 가입하면 `/creator`로 이동하고 역할이 `creator`가 됨 (2026-11-11 브라우저 테스트)
+- 가입 시 역할은 `public`. 크리에이터로 가입하면 `/creator`로 이동하고 역할이 `creator`가 됨 (2026-11-11 브라우저 테스트. 가입의 크리에이터 선택은 2026-11-14에 없앰)
 - `public` 계정은 `/api/auth/admin/list-users` 호출 시 403
 - `admin` 계정은 같은 API 호출 시 사용자 목록 반환
 - 로그아웃 상태에서 `/features` 접근 시 `/login`으로 리다이렉트

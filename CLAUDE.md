@@ -21,9 +21,9 @@ Claude Code가 이 저장소에서 작업할 때 따를 규칙입니다. 답변�
 - 동적 라우트의 `params`는 Promise입니다. `await params`로 읽습니다.
 - 역할은 `admin`, `creator`, `public`(구독자) 세 가지입니다. 정의는 `src/lib/access.ts`에 있습니다.
 - Better Auth의 admin 플러그인이 `role` 필드를 `input: false`로 잠가 둡니다. `additionalFields`나 가입 요청으로 `role`을 설정하지 마세요. 과거에 이 때문에 가입이 실패했습니다.
-- 역할 변경은 서버 전용 API로만 합니다. 현재 허용 범위는 본인 계정의 `public` → `creator` 전환뿐입니다. `admin`은 가입 화면이나 API로 설정할 수 없습니다.
+- 역할 변경은 서버 전용 API로만 합니다. 현재 허용 범위는 방이 있는 본인 계정의 `public` → `creator` 전환뿐입니다. 방 만들기는 역할을 바꾸지 않습니다. `admin`은 가입 화면이나 API로 설정할 수 없습니다.
 - 실시간 전달 방식(Socket.IO 또는 관리형 서비스)은 아직 정하지 않았습니다. 현재 버블의 5초 새로고침은 임시 방식입니다.
-- 채팅 규칙 값은 `src/lib/bubble/policy.ts`에서만 바꿉니다. 구독자 200자, 크리에이터 500자, 본인 메시지 삭제 10분, 10초 간격, 10분에 15건입니다.
+- 채팅 규칙 값은 `src/lib/bubble/policy.ts`에서만 바꿉니다. 방 주인 500자, 그 밖 200자(역할이 아니라 자기 방인지로 나눔), 본인 메시지 삭제 10분, 10초 간격, 10분에 15건입니다.
 
 ## DB 운영 원칙
 - 팀은 로컬 DB를 쓰지 않습니다. 모두 Render의 공유 PostgreSQL(`cmms-db-01`, Singapore)을 씁니다.
