@@ -1,6 +1,6 @@
 import type { Instrumentation } from "next";
 
-// 서버가 잡은 오류를 app_errors 에 쓴다 (오류 에이전트, workflows/error-agent).
+// 서버가 잡은 오류를 app_errors 에 쓴다 (분석은 Workflow 서비스의 errorLog.analyze).
 // 서버 컴포넌트 오류는 화면의 오류 경계에 digest 만 넘어가므로, 원래 메시지와 스택은 여기서만 남길 수 있다.
 // DB 모듈은 Node 런타임에서만 불러온다 (proxy 는 edge 에서도 돈다).
 export const onRequestError: Instrumentation.onRequestError = async (err, request, context) => {
@@ -15,7 +15,7 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
   for (let i = 0; i < 5 && root instanceof Error && root.cause instanceof Error; i++) root = root.cause;
   const rootMessage = root instanceof Error && root !== e ? root.message : null;
   const outer = /^Failed query:/.test(e.message) ? "Failed query" : e.message;
-  const { recordAppError } = await import("@/lib/errors/repo");
+  const { recordAppError } = await import("@/lib/qa/repo");
   await recordAppError({
     source: "server",
     name: e.name,

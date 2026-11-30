@@ -165,7 +165,7 @@ export const heapRoomFeaturedShort = pgTable("heap_room_featured_short", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// 사용자에게 보인 오류 (workflows/error-agent/schema.sql). 앱은 쓰기만 하고, 분석은 오류 에이전트가 한다.
+// 사용자에게 보인 오류 (db/migrations/0019_app_errors.sql). 앱은 쓰기만 하고, 분석은 errorLog.analyze 가 한다.
 export const appErrors = pgTable("app_errors", {
   id: uuid("id").primaryKey().defaultRandom(),
   source: text("source", { enum: ["client", "server"] }).notNull(),

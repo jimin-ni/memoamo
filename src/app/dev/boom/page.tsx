@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ClientBoom } from "./client-boom";
 
-// 개발 전용: 오류 에이전트 시험. 일부러 오류를 내서 오류 화면과 app_errors 기록을 확인한다. 배포에서는 404.
+// 개발 전용: 오류 기록 시험. 일부러 오류를 내서 오류 화면과 app_errors 기록을 확인한다. 배포에서는 404.
 //   /dev/boom?kind=server   서버 컴포넌트가 던진다 (instrumentation 기록 + 오류 경계 기록, digest 로 이어짐)
 //   /dev/boom?kind=client   브라우저 컴포넌트가 그리다 던진다 (오류 경계 기록만)
 //   &n=3                    메시지 안의 숫자. 숫자만 다른 오류가 한 묶음이 되는지 본다

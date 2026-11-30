@@ -1,5 +1,5 @@
-// 사용자에게 보인 오류를 app_errors 에 한 줄씩 쓴다 (workflows/error-agent/schema.sql).
-// 분석과 제안은 오류 에이전트(workflows/error-agent)가 한다. 여기서는 쓰기만 하고, 쓰기가 실패해도 던지지 않는다
+// 사용자에게 보인 오류를 app_errors 에 한 줄씩 쓴다 (db/migrations/0019_app_errors.sql).
+// 분석과 제안은 Workflow 서비스의 errorLog.analyze 가 한다. 여기서는 쓰기만 하고, 쓰기가 실패해도 던지지 않는다
 // (오류를 기록하다 난 오류가 다시 오류 기록을 부르지 않게).
 import "server-only";
 import { createHash } from "node:crypto";
@@ -35,7 +35,7 @@ export function normalizeMessage(message: string): string {
 
 // 스택에서 맨 위의 앱 코드 줄. node_modules, Next·React 내부를 건너뛴다.
 // 원본 경로(src/...)가 보이면 함수 이름 + 경로, 묶인 파일(chunks/...)뿐이면 함수 이름만 쓴다.
-// 줄·칸 번호와 묶음 파일 이름은 빌드마다 바뀌므로 넣지 않는다. workflows/error-agent/analyze.mjs 에 같은 함수가 있다.
+// 줄·칸 번호와 묶음 파일 이름은 빌드마다 바뀌므로 넣지 않는다. errorLog.analyze 쪽에 같은 함수가 있다 (jimins-claude/feature-render-workflows).
 export function topAppFrame(stack: string | null | undefined): string | null {
   if (!stack) return null;
   for (const line of stack.split("\n").slice(1, 40)) {

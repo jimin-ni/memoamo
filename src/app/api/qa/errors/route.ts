@@ -1,4 +1,4 @@
-import { recordAppError } from "@/lib/errors/repo";
+import { recordAppError } from "@/lib/qa/repo";
 import { getViewer } from "@/lib/session";
 
 // 화면의 오류 경계(app/error.tsx, app/global-error.tsx)가 사용자에게 오류 화면을 보일 때 던지는 기록.
