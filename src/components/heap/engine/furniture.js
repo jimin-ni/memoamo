@@ -19,14 +19,22 @@ export function setupFurniture(ctx) {
   // 갓 안의 PointLight(없으면 null)와 갓의 재질들. time.js 가 갓의 빛남을, frame() 이 불빛의 세기를 정하므로 방의 램프는
   // 모두 같은 시각을 따라간다.
   // 불빛은 MAX_LAMP_LIGHTS 개의 램프만 갖는다: 손으로 만든 것이 먼저, 그다음 램프 모델, 각각 목록 순서대로. 그 뒤의 램프는 빛나기만 하고 비추지 않는다.
-  const MAX_LAMP_LIGHTS = 3, LAMP_GLOW = '#ffb767';
+  // 15 + 글로브 1 = 점광원 16. 4 → 16 은 한 장에 0~1 ms 더 든다 (2026-11-30 측정, RTX PRO 4000, 4800x3000 에서도). 휴대폰은 재지 않았다.
+  // 꾸미기(edit.js)는 켜진 빛이 이 수에 이르면 빛을 더 넣거나 켜지 못하게 막는다 (ctx.lightsFull).
+  const MAX_LAMP_LIGHTS = 15, LAMP_GLOW = '#ffb767';
   ctx.catalogue = null; // 읽은 뒤의 catalogue.json (models.js 의 getCatalogue)
   // item.lit: 주인의 스위치. 없거나 true 면 켜짐이고, 램프는 전처럼 시계를 따른다 (저녁부터 아침까지 빛나고 비춘다).
   // false 면 계속 꺼짐: 불빛도, 빛남도 없고 MAX_LAMP_LIGHTS 몫도 차지하지 않는다.
   const isLampModel = it => it.type === 'model' && ctx.catalogue?.models?.find(m => m.id === it.model)?.category === 'lamp';
   const isLit = o => o.lit !== false;
+  // 몫을 차지하는 빛: 작은 빛(늘 켜짐)과 켜진 램프 (손으로 만든 것, 램프 모델)
+  const takesLight = o => o.type === 'glow' || ((o.type === 'lamp' || isLampModel(o)) && isLit(o));
+  ctx.MAX_LAMP_LIGHTS = MAX_LAMP_LIGHTS;
+  ctx.lightsFull = items => items.filter(takesLight).length >= MAX_LAMP_LIGHTS;
+  ctx.takesLight = takesLight;
   // 점광원 몫(pool): 방에는 늘 POOL 개의 점광원이 있다. 램프와 작은 빛(MAX_LAMP_LIGHTS 개까지)과 스노우 글로브(하나)가 빌려 쓰고,
-  // 빌리지 않은 것은 세기 0 으로 바닥 아래에 둔다. three 는 점광원의 수가 바뀌면 모든 셰이더를 다시 짓는다 (이 컴퓨터에서 0.6초, 약한 GPU 는 몇 초).
+  // 빌리지 않은 것은 세기 0 으로 바닥 아래에 둔다. three 는 점광원의 수가 바뀌면 모든 셰이더를 다시 짓는다
+  // (2026-11-30 측정: 이 컴퓨터에서 처음 0.9~4.4초, 효과 없이. 그동안 화면이 멈춘다).
   // 그래서 수는 늘 같게 둔다: 램프를 켜고 끄고 넣고 빼거나, 더미를 좌식 탁자에 올리고 내려도(글로브가 생기고 없어진다) 셰이더는 다시 지어지지 않는다.
   // 독의 그림(dock-thumbs.js)처럼 방의 build 가 아닌 것에는 빌려주지 않고 새로 만든다 (자기 장면이다).
   const POOL = MAX_LAMP_LIGHTS + 1;

@@ -695,12 +695,18 @@ export function setupEdit(ctx) {
 
   // ---------- 동작 ----------
   function select(i) { ed.sel = i; }
+  // 켜진 빛(램프, 작은 빛)이 furniture.js 의 MAX_LAMP_LIGHTS 개에 이르렀다. 그 너머의 빛은 비추지 못하므로 더 넣지 않는다
+  function lightsFullNotice() {
+    const n = ctx.MAX_LAMP_LIGHTS;
+    notice(tr(`켜진 빛은 방에 ${n}개까지예요 · 다른 빛을 끄거나 빼 주세요`, `Up to ${n} lights can be on per room · switch one off or remove it`));
+  }
   // 새 가구를 커서에 붙인다. template 은 room-editor.tsx 가 만든 항목 (x, z 는 상관없다)
   function arm(template) {
     endMove(); ed.sel = null;
     // 사진 더미는 방에 하나까지 (서버: layout.ts)
     if (template?.type === 'heap' && ed.items.some(o => o.type === 'heap')) { notice(tr('사진 더미는 방에 하나까지예요', 'Only one photo pile per room')); return; }
     if (template?.type === 'globe' && ed.items.some(o => o.type === 'globe')) { notice(tr('스노우 글로브는 방에 하나까지예요', 'Only one snow globe per room')); return; }
+    if (template && ctx.takesLight(template) && ctx.lightsFull(ed.items)) { lightsFullNotice(); return; }
     const base = { ...template, x: 0, z: 0, rot: normRot(template.rot || 0) };
     if (isWallHand(base) && base.y == null) base.y = handDefaultY(base);
     // 벽·천장 가구는 모델의 키로 높이를 정한다 (복제는 원래 높이를 지닌다). 모델을 아직 못 읽었으면 임시 높이로 커서에 붙이되
@@ -829,6 +835,7 @@ export function setupEdit(ctx) {
   }
   function toggleLit() {
     const i = ed.sel, it = ed.items[i]; if (!it) return;
+    if (it.lit === false && ctx.lightsFull(ed.items)) { lightsFullNotice(); return; } // 켜기만 막는다. 끄기는 언제나 된다
     pushUndo();
     const next = { ...it }; if (it.lit === false) delete next.lit; else next.lit = false;
     ed.items = ed.items.map((o, j) => (j === i ? next : o));
@@ -877,6 +884,7 @@ export function setupEdit(ctx) {
     const next = { ...it, type: to.type };
     if (to.type === 'model') next.model = to.model; else delete next.model;
     if (next.type === it.type && next.model === it.model) return;
+    if (!ctx.takesLight(it) && ctx.takesLight(next) && ctx.lightsFull(ed.items)) { lightsFullNotice(); return; } // 램프가 아닌 것을 램프로
     if (it.colors) { // 칠한 색은 새 모양도 가진 부분만 남는다 (앨범 책장처럼 손으로 만드는 가구는 칠하지 않는다)
       const have = partsOf(next), kept = Object.fromEntries(Object.entries(it.colors).filter(([k]) => have.includes(k)));
       if (Object.keys(kept).length) next.colors = kept; else delete next.colors;

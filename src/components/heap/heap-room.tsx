@@ -22,7 +22,7 @@ import { HEAP_POLICY } from "@/lib/heap/policy";
 import { parsePieceUrl } from "@/lib/heap/platform";
 import { isEmailAddress, isSafeLink, isWebLink, parseMusicUrl } from "@/lib/heap/slots";
 import { SHELL_KEYS } from "@/lib/heap/template-move";
-import { usePrefs, useLanguage } from "@/lib/settings/prefs";
+import { useFxLevel, usePrefs, useLanguage, type FxLevel } from "@/lib/settings/prefs";
 import type { HeapChannelPlatform } from "@/lib/heap/platform";
 import type { ReelClass } from "@/lib/heap/caps";
 import type { FeaturedShort } from "@/lib/heap/featured-short";
@@ -378,6 +378,15 @@ export function HeapRoom({
     rootRef.current?.dispatchEvent(new CustomEvent("heap:viewtime", { detail: viewTime }));
   }, [viewTime]);
 
+  // 보는 사람이 설정 화면에서 고른 그래픽 켬/끔 (engine/fx-flags.js 의 FX_PRESETS). ?debug=1 이면 엔진이 듣지 않는다 (사이드바 값).
+  // 엔진이 새로 뜰 때(heap:ready)도 다시 보낸다.
+  const fxLevel = useFxLevel();
+  const fxLevelRef = useRef<FxLevel>(fxLevel);
+  useEffect(() => {
+    fxLevelRef.current = fxLevel;
+    rootRef.current?.dispatchEvent(new CustomEvent("heap:fxpreset", { detail: fxLevel }));
+  }, [fxLevel]);
+
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -408,6 +417,7 @@ export function HeapRoom({
         root.dispatchEvent(new CustomEvent("heap:go", { detail: go }));
       }
       root.dispatchEvent(new CustomEvent("heap:viewtime", { detail: viewTimeRef.current }));
+      root.dispatchEvent(new CustomEvent("heap:fxpreset", { detail: fxLevelRef.current }));
       const now = latest.current;
       // 엔진이 뜬 data 와 다르면 보낸다. 이미 받은 목록이면 엔진에서 아무 일도 없다.
       if (now !== data) {
