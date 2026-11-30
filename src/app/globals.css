@@ -25,9 +25,11 @@
 }
 
 /* 글꼴 묶음 (src/app/fonts/brand.ts). 영문 글꼴이 먼저, 한글은 뒤 글꼴이 맡는다.
-   display: 제목 (대문자로 쓴다). text: 본문, 단추, 링크. */
+   display: 제목 (대문자로 쓴다). display-sub: 부제목(h2, h3). text: 본문, 단추, 링크.
+   한글 제목은 카페24 PRO Slim(Max, Fit, Air)이고 자간은 -1% 다. */
 :root {
-  --font-display: var(--font-oswald), var(--font-yangjin), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-oswald), var(--font-title-max), "Helvetica Neue", Arial, sans-serif;
+  --font-display-sub: var(--font-oswald), var(--font-title-fit), "Helvetica Neue", Arial, sans-serif;
   --font-text: var(--font-nunito), var(--font-oc-body), "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -44,6 +46,11 @@ body {
   h3 {
     font-family: var(--font-display);
     font-weight: 500;
+    letter-spacing: -0.01em;
     text-transform: uppercase;
+  }
+  h2,
+  h3 {
+    font-family: var(--font-display-sub);
   }
 }

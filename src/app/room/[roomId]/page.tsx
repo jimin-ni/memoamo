@@ -6,7 +6,7 @@ import { getRoomBySlug } from "@/lib/heap/repo";
 import { loadRoomView } from "@/lib/heap/room-view";
 import { VisitRoom } from "@/components/onboarding-c/visit-room";
 import { LoadingScreen } from "@/components/onboarding-c/loading-screen";
-import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
+import { pretendard } from "@/app/fonts/onboarding";
 
 type RoomPageProps = {
   params: Promise<{ roomId: string }>;
@@ -25,7 +25,7 @@ async function RoomContent({ params }: RoomPageProps) {
   // key: 다른 방으로 옮기면 꾸미기 패널과 둘러보기(내비게이션 바)의 상태도 새로 시작한다.
   // 온보딩이 끝난 방(/home)과 같은 메모 모양 내비게이션 바를 얹는다 (visit-room.tsx).
   return (
-    <div className={`${moneygraphyPixel.variable} ${moneygraphyRounded.variable} ${pretendard.variable}`}>
+    <div className={`${pretendard.variable}`}>
       <VisitRoom
         key={roomId}
         roomId={roomId}

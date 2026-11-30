@@ -25,16 +25,19 @@
   overflow-y: hidden;
 }
 .oc-pixel {
-  font-family: var(--font-oc-pixel), var(--font-oc-body), sans-serif;
+  font-family: var(--font-title-max), var(--font-oc-body), sans-serif;
+  letter-spacing: -0.01em;
 }
 /* "MEMOAMO" 표기. 사이트 제목 글꼴 --font-display(Oswald)를 쓴다 (src/app/fonts/brand.ts) */
 .oc-display {
   font-family: var(--font-display);
   font-weight: 500;
+  letter-spacing: -0.01em;
   text-transform: uppercase; /* 가이드: 제목 글꼴은 늘 대문자 */
 }
 .oc-rounded {
-  font-family: var(--font-oc-rounded), var(--font-oc-body), sans-serif;
+  font-family: var(--font-title-fit), var(--font-oc-body), sans-serif;
+  letter-spacing: -0.01em;
 }
 
 .oc-stage {

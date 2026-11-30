@@ -31,8 +31,7 @@ export const CREDITS: CreditGroup[] = [
       { name: "Oswald", license: "SIL OFL 1.1", url: "https://fonts.google.com/specimen/Oswald" },
       { name: "Nunito", license: "SIL OFL 1.1", url: "https://fonts.google.com/specimen/Nunito" },
       { name: "Pretendard", by: "orioncactus", license: "SIL OFL 1.1", url: "https://github.com/orioncactus/pretendard" },
-      { name: ["양진체", "Yangjin"], license: ["확인 중", "Checking"] },
-      { name: ["머니그라피 Pixel · Rounded", "Moneygraphy Pixel · Rounded"], license: ["확인 중", "Checking"] },
+      { name: ["카페24 PRO Slim", "Cafe24 PRO Slim"], license: ["확인 중", "Checking"] },
     ],
   },
 ];

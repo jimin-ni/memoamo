@@ -23,9 +23,10 @@
   scrollbar-width: none;
 }
 .ob-root::-webkit-scrollbar { display: none; }
-.ob-pixel { font-family: var(--font-oc-pixel), var(--font-oc-body), sans-serif; }
-.ob-rounded { font-family: var(--font-oc-rounded), var(--font-oc-body), sans-serif; }
-.ob-hand { font-family: var(--font-oc-rounded), var(--font-oc-body), sans-serif; color: var(--clay); }
+/* 제목·강조 글꼴: 카페24 PRO Slim (src/app/fonts/brand.ts). pixel 은 Max, rounded 는 Fit, hand 는 Air. 자간 -1% */
+.ob-pixel { font-family: var(--font-title-max), var(--font-oc-body), sans-serif; letter-spacing: -0.01em; }
+.ob-rounded { font-family: var(--font-title-fit), var(--font-oc-body), sans-serif; letter-spacing: -0.01em; }
+.ob-hand { font-family: var(--font-title-air), var(--font-oc-body), sans-serif; letter-spacing: -0.01em; color: var(--clay); }
 
 /* 책상: 올리브 갈색 위에 양옆으로 은은한 주황빛. 표지가 덮이면 걷혀 러브쑤 방이 보인다 */
 .ob-desk {
@@ -382,7 +383,8 @@
   right: 0;
   bottom: 0.7cqw;
   text-align: center;
-  font-family: var(--font-oc-rounded), var(--font-oc-body), sans-serif;
+  font-family: var(--font-title-fit), var(--font-oc-body), sans-serif;
+  letter-spacing: -0.01em;
   font-size: 1.3cqw;
   color: var(--ink);
 }
@@ -406,7 +408,8 @@
 .ob-dot .oc-paper-bg { border-radius: 50%; }
 .ob-dot .oc-paper-body { height: 100%; display: grid; place-items: center; text-align: center; }
 .ob-dot-text {
-  font-family: var(--font-oc-pixel), var(--font-oc-body), sans-serif;
+  font-family: var(--font-title-max), var(--font-oc-body), sans-serif;
+  letter-spacing: -0.01em;
   font-size: 1.5cqw;
   line-height: 1.15;
   color: var(--ink);
