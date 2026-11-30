@@ -972,6 +972,17 @@ export function HeapRoom({
               <h2 className="cb-title" id="rooms-title">{t("방 둘러보기", "Explore rooms")}</h2>
               <section className="cb-section">
                 <h3 className="cb-head">{t("다른 방 가기", "Visit rooms")}</h3>
+                {/* 방 이름으로 거르기. 목록은 이미 다 받아 두었으므로 글자를 칠 때마다 화면에서 거른다 (engine/panels.js) */}
+                <div className="gb-form rooms-find" role="search">
+                  <input
+                    id="rooms-q"
+                    type="search"
+                    maxLength={40}
+                    autoComplete="off"
+                    placeholder={t("방 이름으로 찾기", "Search by room name")}
+                    aria-label={t("방 이름으로 찾기", "Search by room name")}
+                  />
+                </div>
                 <div className="roomlist" id="roomlist" />
                 <p className="cb-empty gb-note" id="rooms-legend" hidden>
                   <span className="dot" aria-hidden="true" />

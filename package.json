@@ -13,7 +13,8 @@
     "heap:channels": "node --env-file=.env.local scripts/heap-import-channels.mjs",
     "test": "vitest run",
     "moderation:eval": "node --env-file=.env.local node_modules/vitest/vitest.mjs run src/lib/moderation/eval.live.test.ts",
-    "moderation:terms": "node --env-file=.env.local scripts/moderation-terms.mjs"
+    "moderation:terms": "node --env-file=.env.local scripts/moderation-terms.mjs",
+    "moderation:keepsakes": "node --env-file=.env.local node_modules/vitest/vitest.mjs run src/lib/moderation/keepsakes.live.test.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.19",
