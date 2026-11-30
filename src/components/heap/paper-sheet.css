@@ -244,6 +244,17 @@
   color: #6b625b;
 }
 
+/* ─── 방 이동: 이름 검색 칸 (방명록 이름 칸과 같은 모양) ─── */
+.cb-root .rooms-find {
+  margin-bottom: calc(16 * var(--u));
+}
+.cb-root .rooms-find input {
+  width: 100%;
+}
+.cb-root .room-card[hidden] {
+  display: none;
+}
+
 /* ─── 방 이동: 방 카드 세 칸. 위쪽은 방 사진(저녁 빛) ─── */
 .cb-root .roomlist {
   display: grid;

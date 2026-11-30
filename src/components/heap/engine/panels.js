@@ -172,8 +172,10 @@ export function setupPanels(ctx) {
   // 방 목록: 문 앞에서 다른 방을 보여 준다. 이동은 화면을 어둡게 한 뒤 고른 id 를 opts.onNavigate 에 넘긴다.
   // 방 카드 (Figma "방 이동" 템플릿): 위쪽에 방 사진(저녁 빛, r.shot), 방 이름, 소개, 단추(지금 있는 방 = CURRENT ROOM, 다른 방 = ENTER).
   // 방 이름과 소개는 크리에이터가 쓴 그대로 두고, 단추 글만 고른 언어로 쓴다
-  function openRooms() {
+  // keepQuery: 언어를 바꿔 다시 쓸 때는 친 검색어를 그대로 둔다. 새로 열 때는 비운다
+  function openRooms(keepQuery = false) {
     const list = $('roomlist'); list.innerHTML = '';
+    if (!keepQuery) $('rooms-q').value = '';
     let anyChanged = false;
     // 지금 있는 방이 맨 앞 (템플릿 그대로), 나머지는 서버 순서
     for (const r of [...ROOMS].sort((a, b) => (b.id === roomId) - (a.id === roomId))) {
@@ -196,17 +198,33 @@ export function setupPanels(ctx) {
       b.setAttribute('aria-label', here ? tr(`${r.name}: 지금 있는 방`, `${r.name}: current room`) : tr(`${r.name} 방으로 들어가기`, `Enter ${r.name}`));
       b.addEventListener('click', () => jump(r.id));
       card.appendChild(b);
+      card.dataset.name = foldName(r.name);
       list.appendChild(card);
     }
     $('rooms-legend').hidden = !anyChanged;
+    filterRooms();
     $('rooms').hidden = false;
   }
+  // 대소문자, 앞뒤 빈칸, 한글 조합 차이(NFC)를 무시하고 방 이름에 검색어가 들어 있는지 본다
+  function foldName(s) { return String(s ?? '').normalize('NFC').trim().toLowerCase(); }
+  function filterRooms() {
+    const list = $('roomlist');
+    const q = foldName($('rooms-q').value);
+    let shown = 0;
+    for (const card of list.querySelectorAll('.room-card')) {
+      const hit = !q || card.dataset.name.includes(q);
+      card.hidden = !hit; if (hit) shown++;
+    }
+    list.querySelector('.gb-empty')?.remove();
+    if (!shown) list.appendChild(el('p', 'gb-empty', tr('찾는 방이 없어요.', 'No rooms match.')));
+  }
+  $('rooms-q').addEventListener('input', filterRooms);
   function jump(id) {
     $('rooms').hidden = true; $('fade').classList.add('on');
     setTimeout(() => { if (!ctx.disposed) opts.onNavigate(id); }, 380);
   }
   // 열린 채로 언어를 바꾸면 카드를 다시 쓴다
-  onDispose(onLanguage(() => { if (!ctx.disposed && !$('rooms').hidden) openRooms(); }));
+  onDispose(onLanguage(() => { if (!ctx.disposed && !$('rooms').hidden) openRooms(true); }));
   bindOverlay(ctx, 'rooms', 'rooms-close', { backdrop: true }); // 창 바깥을 누르면 닫힌다 (PC 와 같다)
 
   Object.assign(ctx, { showPhonePic, openRooms, openPhone, openSlot });
