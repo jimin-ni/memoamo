@@ -70,17 +70,16 @@
 .oc-room-host:not(.live) .heap-room .setup-pill { visibility: hidden; }
 /* 꾸미는 동안에는 둘러보기(안내 팝업, 메뉴 단추, 왼쪽 위 서비스 이름)를 걷는다. 꾸미기의 위 막대와 겹치기 때문이다. */
 .oc-stage:has(.heap-room.editing) :is(.oc-guide, .oc-menu, .oc-corner, .oc-chat) { display: none; }
-/* 왼쪽 위 방 이름 자리에는 .oc-corner 의 "MEMOAMO"를 쓴다. 이름 칸은 자리만 남겨 아래 줄이 그대로 있게 한다. */
+/* 왼쪽 위 방 이름 자리에는 .oc-corner 의 로고를 쓴다. 이름 칸은 자리만 남겨 아래 줄이 그대로 있게 한다. */
 .oc-room-host .heap-room .who .name { visibility: hidden; }
+/* 로고 (84 x 40). 예전 "MEMOAMO" 글자의 줄 높이 48px 에 높이를 맞춘다 (오른쪽 위 메뉴 단추와 같은 줄) */
 .oc-corner {
   position: absolute;
   top: 20px;
   left: max(20px, env(safe-area-inset-left, 0px));
-  font-family: var(--font-display);
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 48px;
-  text-transform: uppercase;
+  display: block;
+  height: 48px;
+  width: auto;
   color: #ffffff;
   pointer-events: none;
 }
@@ -109,13 +108,15 @@
   gap: 20px;
 }
 .oc-intro h1 {
-  font-family: var(--font-display);
-  font-size: clamp(48px, 8vw, 104px);
-  font-weight: 500;
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: 0;
   color: #ffffff;
   margin: 0;
+}
+/* 로고 (84 x 40). 예전 "MEMOAMO" 글자(Oswald, clamp(48px, 8vw, 104px))와 비슷한 너비로 맞춘다 */
+.oc-intro-logo {
+  display: block;
+  width: clamp(170px, 28vw, 360px);
+  height: auto;
 }
 .oc-intro p {
   font-family: var(--font-text);
@@ -339,7 +340,7 @@
   to { transform: scale(1); }
 }
 
-/* 6. 오른쪽 위 메뉴 단추 (홈, 로그인·마이페이지, 설정). 왼쪽 위 "MEMOAMO"(.oc-corner)와 같은 위·옆 여백, 같은 줄 높이(48px)에 맞춘다.
+/* 6. 오른쪽 위 메뉴 단추 (홈, 로그인·마이페이지, 설정). 왼쪽 위 로고(.oc-corner)와 같은 위·옆 여백, 같은 줄 높이(48px)에 맞춘다.
    바탕 없이 아이콘만, 글자 없음 */
 .oc-menu {
   position: absolute;
@@ -696,7 +697,7 @@
   }
   .oc-menu { gap: 6px; }
   .oc-menu-btn { width: 36px; height: 36px; }
-  .oc-corner { font-size: 32px; }
+  .oc-corner { height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

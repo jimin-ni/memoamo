@@ -109,11 +109,12 @@
 .cb-scroll::-webkit-scrollbar {
   display: none;
 }
-/* 글, 단추, 선은 1.05 배를 두 번 (1.1025). 칸 자체의 여백과 너비는 --base 그대로. 글 칸의 너비는 56 에서 863 까지 */
+/* 글, 단추, 선은 1.05 배를 두 번 (1.1025). 칸 자체의 여백과 너비는 --base 그대로.
+   종이 916 의 왼쪽과 오른쪽에 같은 여백 54.5 를 두어 글 칸의 너비는 807 (--u 로 732) 이다 */
 .cb-body {
   --u: calc(var(--base) * 1.1025);
-  padding: calc(25 * var(--base)) 0 calc(48 * var(--base)) calc(56 * var(--base));
-  width: calc(863 * var(--base));
+  padding: calc(25 * var(--base)) calc(54.5 * var(--base)) calc(48 * var(--base));
+  width: calc(916 * var(--base));
 }
 
 /* 키보드로만 보이는 닫기 단추 (바깥 누르기, Esc 로도 닫힌다) */
@@ -193,15 +194,18 @@
 }
 
 /* 단추: 흰 바탕 = 고르지 않음, 갈색 바탕 = 지금 상태(켜짐) */
+/* 마이페이지: 세 칸씩. 단추 너비(206)의 칸 셋을 글 칸 너비(732)에 고르게 벌려, 셋째 칸 단추의 오른쪽 끝이 글 칸 오른쪽 끝에 맞는다 */
 .cb-buttons {
   display: grid;
-  grid-template-columns: repeat(3, calc(277 * var(--u)));
+  grid-template-columns: repeat(3, calc(206 * var(--u)));
+  justify-content: space-between;
   row-gap: calc(12 * var(--u));
   margin-top: calc(12 * var(--u));
 }
-/* 설정: 두 칸씩 (Figma). 칸 너비와 위 여백은 다른 창과 같다 */
+/* 설정: 두 칸씩 (Figma). 칸 간격 277, 위 여백은 다른 창과 같다 */
 .cb-settings .cb-buttons {
   grid-template-columns: repeat(2, calc(277 * var(--u)));
+  justify-content: start;
 }
 .cb-value-link {
   color: inherit;
