@@ -165,6 +165,21 @@ export const heapRoomFeaturedShort = pgTable("heap_room_featured_short", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// 사용자에게 보인 오류 (workflows/error-agent/schema.sql). 앱은 쓰기만 하고, 분석은 오류 에이전트가 한다.
+export const appErrors = pgTable("app_errors", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  source: text("source", { enum: ["client", "server"] }).notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  digest: text("digest"),
+  name: text("name"),
+  message: text("message").notNull(),
+  stack: text("stack"),
+  path: text("path"),
+  routeType: text("route_type"),
+  userId: text("user_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // 더미에 쌓이는 크리에이터의 영상. (room_id, platform, external_id)가 유니크다.
 export const heapReels = pgTable("heap_reels", {
   id: uuid("id").primaryKey().defaultRandom(),
