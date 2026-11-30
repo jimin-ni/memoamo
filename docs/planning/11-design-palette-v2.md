@@ -38,12 +38,31 @@
 
 | 묶음 | CSS 변수 | 영문 | 한글 | 쓰임 |
 |---|---|---|---|---|
-| 제목 | `--font-display` | Oswald 500 대문자 (Trade Gothic LT Bold 대체) | 양진체(YANGJIN) | h1~h3, 쪽 제목, 칸 제목, 큰 숫자, 방 이름, "MEMOAMO" |
+| 제목 | `--font-display` | Oswald 500 대문자 (Trade Gothic LT Bold 대체) | 카페24 PRO Slim Max | h1, 쪽 제목, 큰 숫자, 방 이름, "MEMOAMO" |
+| 부제목 | `--font-display-sub` | Oswald 500 대문자 | 카페24 PRO Slim Fit | h2, h3, 칸 제목 |
 | 본문 | `--font-text` | Nunito | Pretendard Variable | 본문, 단추, 링크, 입력 칸 |
 
-- [사실] 글꼴 파일과 설정은 `src/app/fonts/brand.ts`에 있고, 루트 레이아웃의 `<html>`에 변수를 붙입니다. Oswald와 Nunito는 `next/font/google`, 양진체는 `src/app/fonts/Yangjin.woff2`(원본 otf 1.6MB를 woff2 403KB로 바꿈)입니다.
-- [사실] 영문 글꼴에는 한글 글자가 없으므로, 한 목록에 영문 글꼴을 먼저 두면 한글은 자동으로 뒤 글꼴로 그려집니다. 브라우저에서 "언어"는 YANGJIN, "SETTING"은 Oswald로 그려지는 것을 확인했습니다.
+- [사실] 글꼴 파일과 설정은 `src/app/fonts/brand.ts`에 있고, 루트 레이아웃의 `<html>`에 변수를 붙입니다. Oswald와 Nunito는 `next/font/google`, 카페24 PRO Slim은 `src/app/fonts/Cafe24PROSlim{Max,Fit,Air}.woff2`, Pretendard는 `src/app/fonts/PretendardVariable.woff2`입니다.
+- [결정] (2026-11-30) 한글 제목·강조 글꼴을 양진체와 머니그라피 Pixel·Rounded에서 카페24 PRO Slim 하나로 바꿉니다. 굵기 세 가지를 자리에 맞춰 씁니다.
+  - Max(굵게): h1, 큰 제목, 픽셀 강조(`.ob-pixel`, `.oc-pixel`, 원형 스티커), 폴라로이드 카드 제목
+  - Fit(보통): h2, h3, 둥근 강조(`.ob-rounded`, `.oc-rounded`), 사진 설명, 카드 뒷면 작은 글
+  - Air(가늘게): 손글씨 느낌 강조(`.ob-hand`)
+- [결정] (2026-11-30) 한글 제목의 자간은 -1%(-0.01em)입니다. 영문 제목(Oswald)에는 자간을 주지 않습니다.
+- [사실] CSS는 한 줄 안에서 글꼴별로 자간을 나누지 못합니다. 그래서 h1~h3의 자간은 한국어 화면(`<html lang="ko">`)에서만 줍니다. 한국어 화면 제목 속 영어 단어(예: "AI")도 -1%를 받습니다. 영문만 쓰는 "MEMOAMO" 표기와 배지 숫자에는 주지 않습니다.
+- [사실] 영문 글꼴에는 한글 글자가 없으므로, 한 목록에 영문 글꼴을 먼저 두면 한글은 자동으로 뒤 글꼴로 그려집니다.
 - [사실] `globals.css`의 `@layer base`가 h1~h3에 제목 글꼴, 굵기 500, 대문자를 줍니다. 레이어 안이라 화면별 CSS와 Tailwind 클래스가 이깁니다.
+
+### 글꼴 라이선스
+
+| 글꼴 | 라이선스 | 상업 이용 | 수정·재배포 | 금지 |
+|---|---|---|---|---|
+| Oswald, Nunito | SIL OFL 1.1 | 가능 | 가능 | 글꼴 단독 판매 |
+| Pretendard | SIL OFL 1.1 | 가능 | 가능 | 글꼴 단독 판매, 글꼴 라이선스 변경 |
+| 카페24 PRO Slim | 카페24 폰트 이용 안내 | 가능 (개인·기업 모두 무료. 웹폰트, 영상, 소프트웨어 번들 등 범위 제한 없음) | 가능. 수정한 글꼴에도 SIL OFL 적용 | 글꼴 자체를 유료로 판매 |
+
+- [사실] Pretendard: "글꼴 단독 판매 또는 글꼴 라이선스 변경을 제외한 모든 상업적 행위 및 수정, 재배포가 가능합니다." (SIL 오픈 폰트 라이선스)
+- [사실] 카페24 폰트: "개인 및 기업 사용자를 포함한 모든 사용자에게 무료로 제공되며 상업적인 사용이 가능합니다. 단, 글꼴 자체를 유료로 판매하는 행위를 금지합니다." 카페24 폰트를 쓴 결과물은 카페24 프로모션에 쓰일 수 있습니다.
+- [사실] 출처 표기는 스노우 글로브의 출처 목록(`src/components/snow-globe/credits.ts`)에 있습니다.
 
 | 단계 | 크기 / 굵기 / 줄 높이 | 예 |
 |---|---|---|
