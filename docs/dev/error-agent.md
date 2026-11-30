@@ -85,6 +85,7 @@ auth-schema, missing-table, missing-column, db-connection, chunk-load, hydration
 ## Render
 
 - 패키지 `@renderinc/sdk` 1.11, Render CLI 2.39 (`winget install Render.CLI`)
+- 로컬 태스크 서버 포트는 `G:\ports.txt` 에서 빈 자리를 받아 `--port` 로 준다 (2026-11-30 시험 때 쓴 3903 은 다른 프로젝트 몫이었다)
 - 태스크 정의: `task({ name, timeoutSeconds, retry }, fn)`. 파일을 불러오면 SDK 가 스스로 태스크 서버를 띄운다
 - 서비스 종류 `workflow`, 시작 명령 `node workflows/error-agent/index.mjs`, 환경 변수 `DATABASE_URL`
 - 정해진 시각 실행은 Workflows 가 아직 못 한다. Render cron job 을 하나 두고 `node workflows/error-agent/trigger.mjs 7` 을 돌린다. 이 job 에는 `RENDER_API_KEY`, `ERROR_AGENT_WORKFLOW`(workflow slug) 가 필요하다
