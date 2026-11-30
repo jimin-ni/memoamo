@@ -59,7 +59,7 @@ async function RoomsContent({ searchParams }: RoomsPageProps) {
             <T ko="크리에이터가 지난 영상을 쌓아 둔 방입니다. 방에 들어가 둘러보고 방명록을 남겨 보세요." en="Rooms where creators pile up their past videos. Step inside, look around and sign the guestbook." />
           </p>
         </div>
-        {viewer?.role === "creator" && (
+        {viewer && (
           <Link href="/room/me" className="inline-flex h-[35px] items-center justify-center rounded-sm border border-black bg-ink px-3 text-sm font-bold uppercase text-white hover:bg-ink-soft">
             <T ko="내 미니홈" en="My room" />
           </Link>

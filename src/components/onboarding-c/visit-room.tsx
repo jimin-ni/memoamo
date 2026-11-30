@@ -9,9 +9,6 @@ import { PaperFilters } from "./paper";
 import { RoomTour } from "./room-tour";
 import { LoadingScreen } from "./loading-screen";
 
-// 다른 방에서 홈 버튼이 여는 곳: 온보딩이 끝난 러브쑤 방 (src/app/home/page.tsx)
-const HOME_HREF = "/home";
-
 export function VisitRoom({
   roomId,
   data,
@@ -61,7 +58,6 @@ export function VisitRoom({
           layoutItems={data.layout.items}
           viewerName={viewerName}
           signedIn={signedIn}
-          homeHref={HOME_HREF}
           chatRoom={roomId}
           together={signedIn && !!process.env.NEXT_PUBLIC_PRESENCE_URL}
           isOwner={canEdit}

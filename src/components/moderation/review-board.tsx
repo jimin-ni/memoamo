@@ -82,7 +82,7 @@ export async function ReviewBoard({ viewer }: { viewer: Viewer }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-ink">{s.userName}</span>
                 <span className="text-xs text-ash">
-                  <B t={s.scope === "auto" ? { ko: "자동 차단", en: "Auto block" } : s.scope === "owner" ? { ko: "크리에이터 차단", en: "Creator block" } : { ko: "전체 차단", en: "Site-wide block" }} /> ·{" "}
+                  <B t={s.scope === "auto" ? { ko: "자동 차단", en: "Auto block" } : s.scope === "owner" ? { ko: "방 주인 차단", en: "Room owner block" } : { ko: "전체 차단", en: "Site-wide block" }} /> ·{" "}
                   <T ko={`경고 ${s.strikes}회`} en={`${s.strikes} warnings`} /> · {timeFormat.format(new Date(s.createdAt))}
                 </span>
                 {s.appealed && <span className="text-xs font-bold text-red-700">
