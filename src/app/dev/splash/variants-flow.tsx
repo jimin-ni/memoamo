@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { animate, stagger, svg } from "animejs";
+import { animate, createTimeline, stagger, svg } from "animejs";
 import { ICON_PATHS } from "@/components/brand/logo";
 
 // 대기 화면 시안 6~10: 로고 왼쪽 아래 직각 끝(0~7.2, y 27.5)에서 출발해 물결 모양 획을 따라
@@ -38,6 +38,79 @@ export function SplashChannel({ k }: { k: string }) {
       <path d={ICON} className="sp-dim" />
       <g clipPath={`url(#${clip})`}>
         <path d={FLOW} pathLength={1} className="sp-channel" />
+      </g>
+    </svg>
+  );
+}
+
+// FLOW 를 마디(세로 줄 하나, 반원 하나)로 자른다. 마디마다 시작점과 길이를 재기 위해 끝점을 따라간다.
+//   down: 아래로 흐르는 마디(빠름), up: 위로 오르는 마디(느림), turn: 반원
+type Piece = { d: string; kind: "down" | "up" | "turn" };
+const FLOW_PIECES: Piece[] = (() => {
+  const t = FLOW.split(" ");
+  const out: Piece[] = [];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < t.length; ) {
+    const c = t[i][0];
+    if (c === "M") {
+      x = Number(t[i].slice(1));
+      y = Number(t[i + 1]);
+      i += 2;
+    } else if (c === "V") {
+      const ny = Number(t[i].slice(1));
+      out.push({ d: `M${x} ${y} V${ny}`, kind: ny > y ? "down" : "up" });
+      y = ny;
+      i += 1;
+    } else {
+      // "A<rx>" ry rot large sweep x y: 토큰 7개
+      const arc = t.slice(i, i + 7).join(" ");
+      out.push({ d: `M${x} ${y} ${arc}`, kind: "turn" });
+      x = Number(t[i + 5]);
+      y = Number(t[i + 6]);
+      i += 7;
+    }
+  }
+  return out;
+})();
+
+// 마디 종류별 속도 배율. 내려갈 때 빨리, 오를 때 천천히 흘러 물처럼 보이게 한다.
+const PACE = { down: 0.65, up: 1.35, turn: 1 } as const;
+
+// 11. 물줄기: 6번을 50% 느리게(한 바퀴 5.4초) 하고, 획을 마디로 잘라 마디마다 속도를 달리해
+// 내려갈 때는 빨리, 오를 때는 천천히 흐른다. 마디가 끝나는 순간 다음 마디가 이어 받아 끊김 없이 흐른다 (anime.js)
+export function SplashStream({ k }: { k: string }) {
+  const root = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const els = [...root.current!.querySelectorAll<SVGPathElement>(".sp-stream")];
+    const weight = els.map((el, i) => el.getTotalLength() * PACE[FLOW_PIECES[i].kind]);
+    const total = weight.reduce((a, b) => a + b, 0);
+    const FILL = 2500; // 차오르기
+    const HOLD = 400; // 가득 찬 채 머무르기
+    const tl = createTimeline({ loop: true });
+    let at = 0;
+    els.forEach((el, i) => {
+      const dur = (weight[i] / total) * FILL;
+      const [line] = svg.createDrawable(el);
+      tl.add(line, { draw: ["0 0", "0 1"], duration: dur, ease: "linear" }, at);
+      tl.add(line, { draw: ["0 1", "1 1"], duration: dur, ease: "linear" }, at + FILL + HOLD);
+      at += dur;
+    });
+    return () => {
+      tl.revert();
+    };
+  }, []);
+  const clip = `stream-${k}`;
+  return (
+    <svg ref={root} className="sp-logo" viewBox="0 0 84 28" aria-hidden="true">
+      <defs>
+        <LogoClip id={clip} />
+      </defs>
+      <path d={ICON} className="sp-dim" />
+      <g clipPath={`url(#${clip})`}>
+        {FLOW_PIECES.map((p, i) => (
+          <path key={i} d={p.d} className="sp-stream" />
+        ))}
       </g>
     </svg>
   );

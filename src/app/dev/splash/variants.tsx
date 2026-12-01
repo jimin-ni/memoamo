@@ -1,6 +1,6 @@
 import type React from "react";
 import { ICON_PATHS } from "@/components/brand/logo";
-import { SplashChannel, SplashDroplets, SplashInk, SplashPulse, SplashWaveLegs } from "./variants-flow";
+import { SplashChannel, SplashDroplets, SplashInk, SplashPulse, SplashStream, SplashWaveLegs } from "./variants-flow";
 
 // 대기 화면 시안: 로고 아이콘(0 0 84 28)으로 물결과 파동을 낸다. 모두 CSS 와 SVG 애니메이션만 쓴다.
 // id 는 한 화면에 같은 시안이 둘 이상 그려져도 겹치지 않게 key 로 나눈다.
@@ -152,6 +152,7 @@ export const VARIANTS = [
   { n: 8, name: "물방울", note: "물방울이 획을 따라 굴러가며 지나간 자리를 적신다 (anime.js)" },
   { n: 9, name: "번지는 물감", note: "테두리 두 줄이 아래 직각 끝에서 일정한 속도로 그려지고 물감이 뒤따른다" },
   { n: 10, name: "출렁 다리", note: "왼쪽 다리부터 차례로 튀어 올라 파도가 로고를 건너간다 (anime.js)" },
+  { n: 11, name: "물줄기", note: "6번을 50% 느리게 하고, 획을 마디로 잘라 내려갈 때 빨리 오를 때 천천히 흐른다 (anime.js)" },
 ] as const;
 
 export function Variant({ n, k }: { n: number; k: string }) {
@@ -164,5 +165,6 @@ export function Variant({ n, k }: { n: number; k: string }) {
   if (n === 7) return <SplashPulse k={k} />;
   if (n === 8) return <SplashDroplets k={k} />;
   if (n === 9) return <SplashInk k={k} />;
+  if (n === 11) return <SplashStream k={k} />;
   return <SplashWaveLegs k={k} />;
 }
