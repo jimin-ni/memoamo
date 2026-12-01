@@ -9,6 +9,7 @@
 //   엔진은 재질을 이름으로 자기 재질로 바꾼다. 그래서 피부, 머리카락, 셔츠 색과 백반증이 파일을 고쳐도 그대로 된다.
 import * as THREE from 'three';
 import { tone } from './palette.js';
+import { isFaceted } from './util.js';
 
 export const WALK_SPEED = 2.4; // 미터/초
 export const SIT_DROP = 0.134; // 바지 엉덩이 밑면 높이. 앉을 때 자리 높이에서 이만큼 내린다
@@ -57,6 +58,17 @@ if (vitAmt > 0.0) { vec3 q = vSkinPos * 9.0 + vitSeed;
   return m;
 }
 
+// 파일의 재질을 MeshStandardMaterial 로 옮긴다. Blender 가 내보낸 재질은 반사(specular) 0 이 붙어 MeshPhysicalMaterial 로 읽히고,
+// 그것만으로 셰이더가 따로 지어졌다 (2026-12-01). 거칠기 0.88 의 바지와 신발이라 반사 차이는 거의 보이지 않는다.
+// 각진 모양(isFaceted)이면 각진 재질로 두어 방의 각진 가구와 셰이더를 나눠 쓴다. 머리카락은 둥근 법선이라 그대로다.
+function standardOf(src, geometry) {
+  return new THREE.MeshStandardMaterial({
+    name: src.name, color: src.color, roughness: src.roughness, metalness: src.metalness, map: src.map,
+    emissive: src.emissive, side: src.side, transparent: src.transparent, opacity: src.opacity,
+    flatShading: src.flatShading || isFaceted(geometry),
+  });
+}
+
 // 셔츠 색: 없으면 방 팔레트의 accent. look: DEFAULT_LOOK 의 일부를 바꿔 준다 (나중에 setLook 으로도 바꾼다)
 export function makeFigure(C, bodyMat, look) {
   if (!TEMPLATE) throw new Error('makeFigure: loadFigure() 를 먼저 기다려야 한다');
@@ -77,9 +89,9 @@ export function makeFigure(C, bodyMat, look) {
     else if (name === 'shirt') m = shirt;
     else if (name === 'shirt_band') m = byName.shirt_band ??= darker(shirt.color, 0.88);
     else if (name === 'eye_light') m = byName.eye_light ??= new THREE.MeshBasicMaterial({ color: src.color, polygonOffset: true, polygonOffsetFactor: -4 });
-    else if (name === 'eye') m = byName.eye ??= new THREE.MeshStandardMaterial({ color: src.color, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -2 });
+    else if (name === 'eye') m = byName.eye ??= new THREE.MeshStandardMaterial({ color: src.color, roughness: 0.35, flatShading: isFaceted(o.geometry), polygonOffset: true, polygonOffsetFactor: -2 });
     else if (name === 'blush') m = byName.blush ??= new THREE.MeshStandardMaterial({ color: src.color, roughness: 0.9, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    else m = byName[name] ??= src.clone(); // hair, hair_whorl, trousers, trouser_cuff, shoe, sole: 파일의 색 그대로
+    else m = byName[name] ??= standardOf(src, o.geometry); // hair, hair_whorl, trousers, trouser_cuff, shoe, sole: 파일의 색 그대로
     o.material = m;
     const decal = name === 'eye' || name === 'eye_light' || name === 'blush';
     o.castShadow = !decal;

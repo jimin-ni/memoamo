@@ -1,6 +1,6 @@
 // layout.items 로 짓는 가구와 램프, 앉는 자리.
 import * as THREE from 'three';
-import { disposeScene, mulberry32 } from './util.js';
+import { disposeScene, mulberry32, flattenFaceted } from './util.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark, palColour, partSpec, PART_OF, PART_MATS } from './palette.js';
 
@@ -39,16 +39,44 @@ export function setupFurniture(ctx) {
   // 독의 그림(dock-thumbs.js)처럼 방의 build 가 아닌 것에는 빌려주지 않고 새로 만든다 (자기 장면이다).
   const POOL = MAX_LAMP_LIGHTS + 1;
   const park = l => { l.intensity = 0; l.color.set(0xffb86b); l.distance = 9; l.decay = 1.2; l.position.set(0, -50, 0); scene.add(l); };
-  const pool = Array.from({ length: POOL }, () => { const l = new THREE.PointLight(); park(l); return l; });
+  // 몫의 크기는 방이 쓰는 만큼 단계(4, 8, 16)로 잡는다. 점광원 하나하나가 모든 PBR 셰이더에 들어가 짓는 시간이 그만큼 는다
+  // (2026-12-01 측정, 캐시 없이 셰이더 하나: 4 개 135 ms, 8 개 210 ms, 16 개 386 ms). 쓰지 않는 몫은 세기 0 이라 화면은 같다.
+  // 꾸미기에서 빛을 더 넣어 단계를 넘을 때만 다음 단계로 늘린다 (그때 한 번 셰이더를 다시 짓는다).
+  const TIERS = [4, 8, POOL];
+  const pool = [];
+  const grow = need => { const size = TIERS.find(t => t >= need) ?? POOL; while (pool.length < size) { const l = new THREE.PointLight(); park(l); pool.push(l); } };
+  // 이 목록이 쓸 몫을 미리 잡는다: 몫을 차지하는 빛(MAX_LAMP_LIGHTS 까지)과 글로브 하나. 램프 모델을 알아보려면 카탈로그가 있어야 한다 (index.js 가 먼저 읽는다)
+  ctx.sizeLights = items => grow(Math.min(MAX_LAMP_LIGHTS, items.filter(takesLight).length) + 1);
   const lent = new Map(); // 빌려준 점광원 → 빌린 build
   ctx.lendLight = build => {
     if (build !== ctx.build) return null;
+    if (pool.every(x => lent.has(x))) grow(pool.length + 1);
     const l = pool.find(x => !lent.has(x));
     if (l) lent.set(l, build);
     return l ?? null;
   };
+  // 빌린 쪽은 점광원을 자기 묶음에 붙이지만(g.add), 숨긴 묶음 아래의 빛은 three 가 세지 않는다: 온보딩이 아직 떨어지지 않은 가구를 숨기면(intro.js)
+  // 점광원 수가 바뀌어 모든 셰이더를 다시 짓는다 (2026-12-01 측정: 온보딩 한 번에 PBR 셰이더 약 50 번, 필요한 것은 11 개).
+  // 그래서 그리기 전마다 빛을 장면 바로 아래로 옮기고, 빛이 있던 자리에 빈 표식(anchor)을 남겨 그 위치를 따라간다.
+  // 표식이 숨은 묶음 안에 있으면 세기를 0 으로 둔다: 숨은 램프는 전처럼 비추지 않고, 점광원 수는 늘 POOL 이다.
+  const anchors = new Map(); // 점광원 → 표식
+  const shown = o => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; };
+  ctx.syncLights = () => {
+    for (const l of lent.keys()) {
+      if (l.parent !== scene) {
+        if (!l.parent) continue; // 아직 붙이지 않았다
+        const a = anchors.get(l) ?? new THREE.Object3D();
+        a.name = 'lamp-light-anchor'; a.position.copy(l.position);
+        l.parent.add(a); scene.add(l); anchors.set(l, a);
+      }
+      const a = anchors.get(l);
+      if (!a) continue;
+      a.updateWorldMatrix(true, false); l.position.setFromMatrixPosition(a.matrixWorld);
+      if (!shown(a)) l.intensity = 0;
+    }
+  };
   // 이 build 가 빌린 점광원을 장면으로 돌려받는다 (다시 짓기 전에: 묶음과 함께 지워지지 않게)
-  function takeBack(build) { for (const [l, b] of lent) if (b === build) { lent.delete(l); park(l); } }
+  function takeBack(build) { for (const [l, b] of lent) if (b === build) { lent.delete(l); anchors.get(l)?.removeFromParent(); anchors.delete(l); park(l); } }
   // 작은 빛(glow)은 빛만 내는 것이라 몫을 먼저 받는다: 작은 빛, 손으로 만든 램프, 램프 모델 순서다.
   function lampLight(build, it) {
     if (!isLit(it)) return null;
@@ -371,6 +399,7 @@ export function setupFurniture(ctx) {
   ctx.build = { group: null, groups: [], obst: [], items: [], lamps: [], slots: [], slotMeshes: [], seats: [], seatMeshes: [], rugMeshes: [], loads: new Set() };
   function buildItems(items, first = false) {
     if (ctx.build.group) { takeBack(ctx.build); scene.remove(ctx.build.group); disposeScene(ctx.build.group, ctx.KEPT); }
+    ctx.sizeLights(items);
     shelfParts.length = 0; ctx.shelf = null;
     if (ctx.build.loads.size) ctx.cancelThumbs(ctx.build.loads); // 바뀐 가구가 아직 받던 썸네일은 여기서 멈춘다
     // groups[i]: items[i] 로 지은 그룹 (userData.itemIndex = i). 꾸미기(edit.js)가 메시에서 가구를 찾고, 끄는 동안 이 그룹만 옮긴다.
@@ -390,6 +419,7 @@ export function setupFurniture(ctx) {
       const ohw = swap ? fp.hd : fp.hw, ohd = swap ? fp.hw : fp.hd;
       build.obst.push({ x: it.x, z: it.z, hw: ohw, hd: ohd, rhw: Math.max(0.1, ohw - 0.2), rhd: Math.max(0.1, ohd - 0.2), owner: it });
     });
+    flattenFaceted(build.group); // 각진 가구의 재질을 각진 셰이더 하나로 (util.js)
   }
 
   Object.assign(ctx, { BUILD, buildItems, OBST, shelfParts, paintItem, partColours });

@@ -46,6 +46,7 @@ import { setupSparkle } from './sparkle.js';
 import { setupGlobe } from './globe.js';
 import { DEBUG_ON } from './debug-flags.js';
 import { applyFxPreset } from './fx-flags.js';
+import { flattenFaceted } from './util.js';
 
 // heap-room.tsx 가 그리고 엔진이 채우거나 보이게 하는 노드의 id. dispose 가 첫 렌더 상태로 되돌린다.
 const LISTS = ['cardview', 'albumrow', 'player-frame', 'music-frame', 'phone-feed', 'pc-list', 'ks-body', 'cal-body', 'gb-list', 'roomlist', 'ts-tints', 'ts-fonts'];
@@ -72,7 +73,7 @@ const HIDDEN = ['cardview', 'visit', 'reels', 'albumrow', 'flip', 'srclink', 'ej
  * 쪽지 쓰기(tree-write.js): opts.addNote(input) 는 { ok, note(엔진 모양), evictedId } 또는 { ok: false, reason, message }, opts.deleteNote(id) 는 { ok } 또는 { ok: false, reason, message }, opts.signIn() 은 로그인 화면으로 보내고, opts.openWrite 가 참이면 트리 모드와 쓰기 판을 열고 opts.consumeWrite() 를 부른다.
  * 쪽지 트리: opts.treeNotes (tree-ids.js 의 toEngineNote 로 바꾼 목록, 없으면 빈 트리), opts.noteRevealAt (ISO 또는 null), opts.isOwner, opts.unreadNotes. 폴링(live.js)이 같은 변환으로 합친다.
  * @param {HTMLElement} root
- * @param {{ roomId: string, roomUuid: string, dataBase: string, modelBase?: string, data: any, viewerName: string | null, signedIn: boolean, pollMs: number, bubbleHref: string, navigate: (href: string) => void, openChat?: () => void, parseLink: (url: string) => ({ platform: string, externalId: string, wide: boolean | null } | null), parseMusic: (url: string) => ({ video: string | null, list: string | null } | null), isSafeLink: (v: unknown) => boolean, isWebLink: (v: unknown) => boolean, isEmail: (v: unknown) => boolean, recordVisit: () => Promise<any>, addGuestbook: (name: string) => Promise<any>, onNavigate: (roomId: string) => void, itemHalfExtents: (item: any) => ({ hx: number, hz: number } | null), placementError: (item: any, room: { w: number, d: number }, table: { x: number, z: number }) => (string | null), surfaces?: any, policy: { frameY: number, frameWallMargin: number, groundColour?: string }, treeNotes?: any[], noteRevealAt?: string | null, isOwner?: boolean, unreadNotes?: number, addNote?: (input: any) => Promise<any>, deleteNote?: (noteId: string) => Promise<any>, replyNote?: (noteId: string, input: any) => Promise<any>, setHidden?: (noteId: string, hidden: boolean) => Promise<any>, markNoteRead?: (noteId: string) => Promise<any>, refetchNotes?: () => Promise<any>, signIn?: () => void, askSignIn?: () => void, openWrite?: boolean, consumeWrite?: () => void, resume?: any, presence?: any, reportPost?: (surface: 'note' | 'guestbook', id: string) => Promise<any>, blockAuthor?: (surface: 'note' | 'guestbook', id: string) => Promise<any>, hidePerson?: (surface: 'note' | 'guestbook', id: string) => Promise<any>, removedText?: string, refreshBlocked?: () => void }} opts
+ * @param {{ roomId: string, roomUuid: string, dataBase: string, modelBase?: string, data: any, viewerName: string | null, signedIn: boolean, pollMs: number, bubbleHref: string, navigate: (href: string) => void, openChat?: () => void, parseLink: (url: string) => ({ platform: string, externalId: string, wide: boolean | null } | null), parseMusic: (url: string) => ({ video: string | null, list: string | null } | null), isSafeLink: (v: unknown) => boolean, isWebLink: (v: unknown) => boolean, isEmail: (v: unknown) => boolean, recordVisit: () => Promise<any>, addGuestbook: (name: string) => Promise<any>, onNavigate: (roomId: string) => void, itemHalfExtents: (item: any) => ({ hx: number, hz: number } | null), placementError: (item: any, room: { w: number, d: number }, table: { x: number, z: number }) => (string | null), surfaces?: any, policy: { frameY: number, frameWallMargin: number, groundColour?: string }, treeNotes?: any[], noteRevealAt?: string | null, isOwner?: boolean, unreadNotes?: number, addNote?: (input: any) => Promise<any>, deleteNote?: (noteId: string) => Promise<any>, replyNote?: (noteId: string, input: any) => Promise<any>, setHidden?: (noteId: string, hidden: boolean) => Promise<any>, markNoteRead?: (noteId: string) => Promise<any>, refetchNotes?: () => Promise<any>, signIn?: () => void, askSignIn?: () => void, openWrite?: boolean, consumeWrite?: () => void, resume?: any, fx?: 'on' | 'off', presence?: any, reportPost?: (surface: 'note' | 'guestbook', id: string) => Promise<any>, blockAuthor?: (surface: 'note' | 'guestbook', id: string) => Promise<any>, hidePerson?: (surface: 'note' | 'guestbook', id: string) => Promise<any>, removedText?: string, refreshBlocked?: () => void }} opts
  * @returns {() => void}
  */
 export function mountRoom(root, opts) {
@@ -104,6 +105,9 @@ async function run(ctx) {
   setupFixtures(ctx); // 예전 고정 소품을 가구로 (좌식 탁자, 휴대폰, 방명록, 스크린, 포스터, 창)
   setupSlots(ctx);
   setupModels(ctx);
+  // 카탈로그를 먼저 읽는다: 첫 빌드가 램프 모델을 알아보고 점광원 몫의 크기를 정한다 (furniture.js 의 sizeLights)
+  await ctx.getCatalogue();
+  if (ctx.disposed) return;
   // 받침 위에 선 작은 가구를 받침의 윗면에 딱 맞춰 짓는다 (surfaces.ts 의 settleItems: 러브쑤 방의 조리대 위 물건 0.9 → 0.84).
   // DB 는 고치지 않는다. 기준(original, baseLayout)도 맞춘 값으로 두어 꾸미기가 바뀐 것으로 보지 않고, 다음 저장에 맞춘 값이 들어간다.
   // 다시 마운트(opts.resume)는 이미 맞춘 목록을 이어받는다.
@@ -143,24 +147,46 @@ async function run(ctx) {
   if (DEBUG_ON) (await import('./fx.js')).setupFx(ctx); // 방 효과 시험 (?debug=1: 사이드바의 값으로)
   else {
     // 보는 사람이 설정에서 고른 그래픽 켬/끔 (heap-room.tsx 가 heap:fxpreset 으로 보낸다). fx.js 는 처음 켤 때만 받는다.
-    // 체인은 방이 뜬 뒤에 붙어도 된다: loop.js 가 매 장 ctx.draw 와 ctx.fxResize 를 읽는다.
+    // 처음 값(opts.fx)은 첫 그림 전에 넣는다: 효과가 켜지면 재질의 define(그림자, 환경광)과 톤 매핑 자리가 바뀌어
+    // 방이 뜬 뒤에 넣으면 모든 셰이더를 한 번 더 짓는다 (2026-12-01 측정: 뜬 직후 약 1초씩 두 번 멈췄다).
     let fxLoad = null;
-    ctx.on(ctx.root, 'heap:fxpreset', async e => {
-      if (!applyFxPreset(e.detail)) return;
+    const setFxLevel = async level => {
+      if (!applyFxPreset(level)) return;
       if (ctx.fxApply) { ctx.fxApply(); return; }
-      if (e.detail === 'off') return;
+      if (level === 'off') return;
       fxLoad ??= import('./fx.js');
       const { setupFx } = await fxLoad;
       if (ctx.disposed) return;
       if (ctx.fxApply) ctx.fxApply(); else setupFx(ctx); // 받는 동안 다른 값이 왔으면 FX 에 이미 들어 있다
-    });
+    };
+    ctx.on(ctx.root, 'heap:fxpreset', e => { setFxLevel(e.detail); });
+    if (ctx.opts.fx) await setFxLevel(ctx.opts.fx);
   }
   if (ctx.disposed) return;
   if (process.env.NODE_ENV !== 'production') (await import('./dev.js')).setupDev(ctx); // 개발 전용: 겹친 면 검사, .glb 내보내기 (heap:dev)
 
   await fontsReady(ctx.CARD_FONT, ctx.cardArtReady); // 썸네일은 기다리지 않는다: buildHeap() 이 줄을 세우고 카드는 그림이 오는 대로 채워진다
   if (ctx.disposed) return;
+  ctx.buildHeap();
+  ctx.updateAlbums();
+  ctx.startSlots(); // 기념품이 글꼴로 그려지고 썸네일을 받기 시작한다
+  ctx.fxSync?.(); // 방금 지은 카드와 기념품의 재질에도 효과의 define 을 넣는다 (fx.js)
+  await precompile(ctx);
+  if (ctx.disposed) return;
   start(ctx);
+}
+
+// 첫 그림이 쓸 셰이더를 미리 짓는다. 그냥 그리면 셰이더를 하나씩 지으며 그동안 화면이 멈춘다 (PBR 하나에 이 컴퓨터에서 250~400 ms).
+// compileAsync 는 KHR_parallel_shader_compile 로 여러 개를 함께 짓고 기다리는 동안 화면을 막지 않는다 (12 개: 하나씩 약 4.6초 → 0.57초).
+// 숨은 가구(온보딩이 아직 떨어뜨리지 않은 것)의 재질도 짓는다. 효과가 켜져 있으면 장면은 체인의 버퍼에 그려지므로(톤 매핑 없음) 그 버퍼를 대고 짓는다.
+async function precompile({ renderer, scene, camera, fx, syncLights }) {
+  syncLights?.(); // 점광원을 장면 바로 아래로: 첫 그림과 같은 점광원 수로 짓는다 (furniture.js)
+  flattenFaceted(scene); // 각진 모양의 재질을 각진 셰이더 하나로 모은다 (util.js: 벽, 소품, 미니미 볼 등)
+  const prev = renderer.getRenderTarget();
+  renderer.setRenderTarget(fx?.composer?.renderTarget1 ?? null);
+  try { await renderer.compileAsync(scene, camera); }
+  catch (e) { console.warn('[heap-room] precompile', e); } // 미리 짓지 못해도 첫 그림이 짓는다
+  finally { renderer.setRenderTarget(prev); }
 }
 
 // 카드 글꼴과, 시안 SVG 를 쓰는 방의 카드 뒷면 그림(card-art.js 의 cardArtReady)을 기다린다
@@ -172,12 +198,9 @@ async function fontsReady(F, art) {
   await Promise.race([wait, new Promise(r => setTimeout(r, 3000))]);
 }
 
-// 방을 화면에 올린다: 카드, 앨범 표지, 기능 가구를 채우고 첫 프레임을 그린 뒤 알린다.
+// 방을 화면에 올린다: 첫 프레임을 그린 뒤 알린다. 카드, 앨범 표지, 기능 가구는 run() 이 미리 짓기 전에 채웠다.
 function start(ctx) {
   const { root, opts, $, camera, controls, ROOM_CAM } = ctx;
-  ctx.buildHeap();
-  ctx.updateAlbums();
-  ctx.startSlots(); // 기념품이 글꼴로 그려지고 썸네일을 받기 시작한다
   ctx.resize();
   camera.position.copy(ROOM_CAM.pos); controls.target.copy(ROOM_CAM.target); camera.lookAt(ROOM_CAM.target);
   ctx.setHint('room'); ctx.syncUI();
