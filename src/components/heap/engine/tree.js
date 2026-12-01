@@ -238,7 +238,7 @@ export function setupTree(ctx) {
     const r = {
       slot, g, pivot, hold, surface, deco, star, lights, tipY: tip.y, build: ctx.build,
       notes: new Map(), queue: [], spots: new Map(), centres: new Map(), fillRnd: mulberry32(11), cache: createBackCache(),
-      aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()), stringMat: new THREE.MeshStandardMaterial({ color: NOTE_C.clay, roughness: 0.9 }),
+      aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()), stringMat: new THREE.MeshStandardMaterial({ color: NOTE_C.clay, roughness: 0.9, flatShading: true }), // 1 px 도 안 되는 굵기라 각진 재질로 두어 셰이더를 나눠 쓴다
       turn: 0, settled: false, view: null, countN: -1, dirty: false,
     };
     r.visible = makeVisible(surface);

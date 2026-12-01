@@ -1,6 +1,6 @@
 // layout.items 로 짓는 가구와 램프, 앉는 자리.
 import * as THREE from 'three';
-import { disposeScene, mulberry32 } from './util.js';
+import { disposeScene, mulberry32, flattenFaceted } from './util.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark, palColour, partSpec, PART_OF, PART_MATS } from './palette.js';
 
@@ -419,6 +419,7 @@ export function setupFurniture(ctx) {
       const ohw = swap ? fp.hd : fp.hw, ohd = swap ? fp.hw : fp.hd;
       build.obst.push({ x: it.x, z: it.z, hw: ohw, hd: ohd, rhw: Math.max(0.1, ohw - 0.2), rhd: Math.max(0.1, ohd - 0.2), owner: it });
     });
+    flattenFaceted(build.group); // 각진 가구의 재질을 각진 셰이더 하나로 (util.js)
   }
 
   Object.assign(ctx, { BUILD, buildItems, OBST, shelfParts, paintItem, partColours });

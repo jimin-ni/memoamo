@@ -46,6 +46,7 @@ import { setupSparkle } from './sparkle.js';
 import { setupGlobe } from './globe.js';
 import { DEBUG_ON } from './debug-flags.js';
 import { applyFxPreset } from './fx-flags.js';
+import { flattenFaceted } from './util.js';
 
 // heap-room.tsx 가 그리고 엔진이 채우거나 보이게 하는 노드의 id. dispose 가 첫 렌더 상태로 되돌린다.
 const LISTS = ['cardview', 'albumrow', 'player-frame', 'music-frame', 'phone-feed', 'pc-list', 'ks-body', 'cal-body', 'gb-list', 'roomlist', 'ts-tints', 'ts-fonts'];
@@ -180,6 +181,7 @@ async function run(ctx) {
 // 숨은 가구(온보딩이 아직 떨어뜨리지 않은 것)의 재질도 짓는다. 효과가 켜져 있으면 장면은 체인의 버퍼에 그려지므로(톤 매핑 없음) 그 버퍼를 대고 짓는다.
 async function precompile({ renderer, scene, camera, fx, syncLights }) {
   syncLights?.(); // 점광원을 장면 바로 아래로: 첫 그림과 같은 점광원 수로 짓는다 (furniture.js)
+  flattenFaceted(scene); // 각진 모양의 재질을 각진 셰이더 하나로 모은다 (util.js: 벽, 소품, 미니미 볼 등)
   const prev = renderer.getRenderTarget();
   renderer.setRenderTarget(fx?.composer?.renderTarget1 ?? null);
   try { await renderer.compileAsync(scene, camera); }
