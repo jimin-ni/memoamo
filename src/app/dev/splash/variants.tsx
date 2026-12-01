@@ -1,7 +1,7 @@
 import type React from "react";
 import { ICON_PATHS } from "@/components/brand/logo";
 import { SplashChannel, SplashDroplets, SplashInk, SplashPulse, SplashWaveLegs } from "./variants-flow";
-import { SplashStream } from "./stream";
+import { LogoStream } from "@/components/brand/logo-stream";
 
 // 대기 화면 시안: 로고 아이콘(0 0 84 28)으로 물결과 파동을 낸다. 모두 CSS 와 SVG 애니메이션만 쓴다.
 // id 는 한 화면에 같은 시안이 둘 이상 그려져도 겹치지 않게 key 로 나눈다.
@@ -166,6 +166,6 @@ export function Variant({ n, k }: { n: number; k: string }) {
   if (n === 7) return <SplashPulse k={k} />;
   if (n === 8) return <SplashDroplets k={k} />;
   if (n === 9) return <SplashInk k={k} />;
-  if (n === 11) return <SplashStream k={k} />;
+  if (n === 11) return <LogoStream className="sp-logo" />;
   return <SplashWaveLegs k={k} />;
 }

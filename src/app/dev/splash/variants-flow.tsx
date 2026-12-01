@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { animate, stagger, svg } from "animejs";
 import { ICON_PATHS } from "@/components/brand/logo";
-import { FLOW, LEG_CUTS } from "./flow";
+import { FLOW, LEG_CUTS } from "@/components/brand/logo-flow";
 
 // 대기 화면 시안 6~10: 로고 왼쪽 아래 직각 끝(0~7.2, y 27.5)에서 출발해 물결 모양 획을 따라
 // 오른쪽 아래 직각 끝(76.8~84, y 27.5)까지 흘러간다. 7, 8, 10 은 anime.js 로 움직인다.

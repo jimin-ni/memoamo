@@ -1,0 +1,27 @@
+/* 물줄기 로고 (logo-stream.tsx). 마디마다 따로 만든 @keyframes 로 그렸다 지운다. 한 바퀴 5.4초 */
+.logo-stream {
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+.logo-stream-dim {
+  fill: rgba(243, 234, 219, 0.14);
+}
+.logo-stream-piece {
+  fill: none;
+  stroke: #f3eadb;
+  stroke-width: 9.5;
+  /* 마디별 @keyframes 이름은 변수로 받는다. 인라인 animation-name 이면 아래 움직임 줄이기가 덮지 못한다 */
+  animation-name: var(--logo-stream-name);
+  animation-duration: 5.4s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* 움직임 줄이기: 흐르지 않고 로고를 가득 채운 채로 둔다 */
+@media (prefers-reduced-motion: reduce) {
+  .logo-stream-piece {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}

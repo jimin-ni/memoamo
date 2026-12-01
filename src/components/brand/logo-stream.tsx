@@ -1,10 +1,15 @@
-import { ICON_PATHS } from "@/components/brand/logo";
-import { FLOW, LEG_CUTS } from "./flow";
+import "./logo-stream.css";
+import type React from "react";
+import { useId } from "react";
+import { ICON_PATHS } from "./logo";
+import { FLOW, LEG_CUTS } from "./logo-flow";
 
-// 11. 물줄기: 로고 왼쪽 아래 끝에서 물이 획을 따라 차올라 오른쪽 아래 끝까지 채운 뒤, 같은 방향으로 빠진다.
+// 물줄기 로고 (대기 화면, /dev/splash 시안 11): 흐린 로고 속을 물이 왼쪽 아래 끝에서 획을 따라 차올라
+// 오른쪽 아래 끝까지 채운 뒤, 같은 방향으로 빠진다.
 // 획을 마디(세로 줄 하나, 반원 하나)로 잘라 내려갈 때는 빨리, 오를 때는 천천히 흐른다.
-// 로딩 화면용이라 JS 없이 CSS 만으로 움직인다. 서버가 보낸 HTML 이 뜨는 순간부터 돌고,
-// anime.js 나 하이드레이션을 기다리지 않는다. 마디마다 시작 시각이 달라 @keyframes 를 서버에서 마디별로 만든다.
+// 대기 화면용이라 JS 없이 CSS 만으로 움직인다. 서버가 보낸 HTML 이 뜨는 순간부터 돌고,
+// 하이드레이션을 기다리지 않는다. 마디마다 시작 시각이 달라 @keyframes 를 마디별로 만든다.
+// 상태가 없어 서버 컴포넌트와 클라이언트 컴포넌트 어디서나 쓸 수 있다.
 const ICON = ICON_PATHS[0];
 
 // 한 바퀴 5.4초: 차오르기 2.5초, 가득 찬 채 0.4초, 빠지기 2.5초
@@ -96,7 +101,7 @@ const KEYFRAMES = (() => {
     const drain = at + FILL + HOLD;
     const L = p.L.toFixed(3);
     const rule =
-      `@keyframes sp-stream-${i}{` +
+      `@keyframes logo-stream-${i}{` +
       `0%,${pct(at)}{stroke-dashoffset:${L};visibility:hidden}` +
       `${pct(at + dur)},${pct(drain)}{stroke-dashoffset:0;visibility:visible}` +
       `${pct(drain + dur)},100%{stroke-dashoffset:-${L};visibility:hidden}}`;
@@ -105,10 +110,11 @@ const KEYFRAMES = (() => {
   }).join("");
 })();
 
-export function SplashStream({ k }: { k: string }) {
-  const clip = `stream-${k}`;
+export function LogoStream({ className }: { className?: string }) {
+  // 한 화면에 여러 개(대기 화면 겹침, 시안 카드)가 떠도 clipPath id 가 겹치지 않게
+  const clip = `logo-stream-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
-    <svg className="sp-logo" viewBox="0 0 84 28" aria-hidden="true">
+    <svg className={className ? `logo-stream ${className}` : "logo-stream"} viewBox="0 0 84 28" aria-hidden="true">
       <style>{KEYFRAMES}</style>
       <defs>
         <clipPath id={clip}>
@@ -120,15 +126,15 @@ export function SplashStream({ k }: { k: string }) {
           </clipPath>
         ))}
       </defs>
-      <path d={ICON} className="sp-dim" />
+      <path d={ICON} className="logo-stream-dim" />
       <g clipPath={`url(#${clip})`}>
         {PIECES.map((p, i) => (
           <g key={i} clipPath={`url(#${clip}-${i})`}>
             <path
               d={p.d}
-              className="sp-stream"
+              className="logo-stream-piece"
               strokeDasharray={`${p.L.toFixed(3)} ${p.L.toFixed(3)}`}
-              style={{ strokeWidth: p.width, animationName: `sp-stream-${i}` }}
+              style={{ strokeWidth: p.width, "--logo-stream-name": `logo-stream-${i}` } as React.CSSProperties}
             />
           </g>
         ))}
