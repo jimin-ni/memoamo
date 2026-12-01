@@ -43,9 +43,13 @@ export function setupShelf(ctx) {
       const g = a.lc.getContext('2d');
       g.clearRect(0, 0, 96, 360);
       g.fillStyle = '#F2F2F2'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const chars = [...a.name.replace(/\s/g, '').toUpperCase()], fs = Math.min(52, 320 / chars.length) * (a.spineSize ?? 1);
+      // 띄어쓰기는 글자 반 칸만큼 비운다 (일상 브이로그: 일상 / 브이로그)
+      const words = a.name.trim().toUpperCase().split(/\s+/).map(w => [...w]);
+      const glyphs = words.reduce((s, w) => s + w.length, 0), gap = 0.5, slots = glyphs + gap * (words.length - 1);
+      const fs = Math.min(52, 320 / glyphs, 340 / slots) * (a.spineSize ?? 1);
       g.font = `500 ${fs}px ${F.spine}`;
-      chars.forEach((ch, i) => g.fillText(ch, 48, 180 + (i - (chars.length - 1) / 2) * fs));
+      let y = 180 - (slots * fs) / 2 + fs / 2;
+      words.forEach(w => { w.forEach(ch => { g.fillText(ch, 48, y); y += fs; }); y += gap * fs; });
       a.lt.needsUpdate = true;
     }
   }
