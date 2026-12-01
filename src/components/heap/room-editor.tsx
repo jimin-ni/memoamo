@@ -8,6 +8,7 @@ import { charCount, checkRoomName } from "@/lib/heap/slug";
 import { HEAP_TEMPLATES, type HeapTemplate } from "@/lib/heap/templates";
 import { moveFunctions, shellOf, SHELL_KEYS, type MoveItem } from "@/lib/heap/template-move";
 import type { HeapOwnerData, SavedRoom } from "./heap-room";
+import { BATH_ICON, PIXEL_ICONS } from "./cat-icons";
 import { ChannelTab } from "./channel-tab";
 import { StatsTab } from "./stats-tab";
 import type { ChecklistAction } from "./setup-checklist";
@@ -144,12 +145,20 @@ const placeOf = (m: Model): [Cat, Sub] | null => {
   for (const c of CATS) for (const s of c.subs) if (s.has(m)) return [c, s];
   return null;
 };
-// 분류 칸의 그림 (시안의 동그라미 아이콘)
-function CatIcon() {
+// 분류 칸의 그림: 시안의 회색 동그라미 위에 잉크색 픽셀 아이콘 (cat-icons.ts, Pixelarticons). 열쇠는 큰 분류와 작은 분류의 key
+function CatIcon({ k }: { k: string }) {
   return (
     <svg className="ed-caticon" viewBox="0 0 108 108" aria-hidden="true">
       <circle cx="54" cy="54" r="54" fill="#D4CBC7" />
-      <path d="M86.68 57.66H73.65V77.21H28.03V31.59H86.68V57.66ZM73.65 51.14H80.16V38.11H73.65V51.14Z" fill="#451400" />
+      {k === "bath" ? (
+        <svg x="22" y="22" width="64" height="64" viewBox="0 0 90 90">
+          <path d={BATH_ICON} fill="#451400" />
+        </svg>
+      ) : PIXEL_ICONS[k] ? (
+        <svg x="27" y="27" width="54" height="54" viewBox="0 0 24 24">
+          <path d={PIXEL_ICONS[k]} fill="#451400" />
+        </svg>
+      ) : null}
     </svg>
   );
 }
@@ -1307,7 +1316,7 @@ export function RoomEditor({
                 <div className="ed-grid ed-cats">
                   {(!cat || cat === "recent") && (
                     <button type="button" className="ed-cat" aria-pressed={cat === "recent"} onClick={() => pickCat("recent")}>
-                      <CatIcon />
+                      <CatIcon k="recent" />
                       <span>{tx("최근", "Recent")}</span>
                     </button>
                   )}
@@ -1315,7 +1324,7 @@ export function RoomEditor({
                     .filter((c) => !cat || c.key === cat)
                     .map((c) => (
                       <button key={c.key} type="button" className="ed-cat" aria-pressed={cat === c.key} onClick={() => pickCat(c.key)}>
-                        <CatIcon />
+                        <CatIcon k={c.key} />
                         <span>{catName(c, lang)}</span>
                       </button>
                     ))}
@@ -1330,7 +1339,7 @@ export function RoomEditor({
                     .filter((s) => !sub || s.key === sub)
                     .map((s) => (
                       <button key={s.key} type="button" className="ed-cat" aria-pressed={sub === s.key} onClick={() => pickSub(s.key)}>
-                        <CatIcon />
+                        <CatIcon k={s.key} />
                         <span>{catName(s, lang)}</span>
                       </button>
                     ))}
