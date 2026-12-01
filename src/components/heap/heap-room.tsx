@@ -895,7 +895,7 @@ export function HeapRoom({
       <div id="grid" hidden={!album} />
       {album &&
         createPortal(
-          <div className={CARD_FONTS}>
+          <div className={`${CARD_FONTS} ab-backdrop`}>
             <AlbumBook album={album} onClose={closeAlbum} />
           </div>,
           document.body,

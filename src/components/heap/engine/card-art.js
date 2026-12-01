@@ -58,7 +58,8 @@ export function setupCardArt(ctx) {
   // 영상 카드의 글꼴과 색 (시안 「폴라로이드 - 쇼츠·롱폼」 앞뒷면). 제목은 카페24 PRO Slim(Max, Fit), 본문은 Pretendard 다.
   // heap-room.tsx 가 루트에 붙인 next/font 의 CSS 변수에서 글꼴 이름을 읽는다. index.js 의 fontsReady 가 이 글꼴을 기다린다.
   const cssFont = (name, fallback) => getComputedStyle(ctx.root).getPropertyValue(name).trim() || fallback;
-  const F = { pixel: cssFont('--font-title-max', 'sans-serif'), rounded: cssFont('--font-title-fit', 'sans-serif'), body: cssFont('--font-oc-body', 'system-ui, sans-serif') };
+  const F = { pixel: cssFont('--font-title-max', 'sans-serif'), rounded: cssFont('--font-title-fit', 'sans-serif'), body: cssFont('--font-oc-body', 'system-ui, sans-serif'),
+    spine: `${cssFont('--font-oswald', '')}, ${cssFont('--font-title-max', 'sans-serif')}`.replace(/^, /, '') }; // spine: 앨범 책장 이름표 (shelf.js)
   const INK = '#6B4E37';
   // 시안 SVG 를 그대로 쓰는 방. 뒷면은 방 폴더의 SVG(시안의 뒷면 파일 그대로)를 그리고, 앞면은 흰 바탕에 조회수를 쉼표를 넣은 전체 수로 적는다.
   // 다른 방은 위 시안을 본뜬 그림(종이 바탕, 채널 이름 로고, 방 소개, @핸들)이다.

@@ -1,3 +1,7 @@
+/* 앨범 수첩 뒤 배경: 책상 그림 대신, 뒤에 보이는 앨범 책장을 어둡게 깐다 (heap-room.tsx 의 .ab-backdrop) */
+.ab-backdrop .oc-root { background: rgba(12, 10, 8, 0.6); }
+.ab-backdrop .ob-desk { display: none; }
+
 /* 앨범 수첩 (album-book.tsx). 쪽의 틀과 글꼴은 settings-book.css 를 쓴다.
    영상 칸이 있는 쪽은 세로 flex 로 두어 2 x 2 격자가 제목 아래 남은 높이를 채운다 */
 .sb-page:has(> .ab-grid) {
