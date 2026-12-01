@@ -45,7 +45,12 @@ export function SplashChannel({ k }: { k: string }) {
 
 // FLOW 를 마디(세로 줄 하나, 반원 하나)로 자른다. 마디마다 시작점과 길이를 재기 위해 끝점을 따라간다.
 //   down: 아래로 흐르는 마디(빠름), up: 위로 오르는 마디(느림), turn: 반원
-type Piece = { d: string; kind: "down" | "up" | "turn" };
+//   x0~x1: 이 마디가 칠할 수 있는 다리 범위(LEG_CUTS 기준). 획 두께(9.5)가 다리 폭보다 넓어
+//   옆 다리까지 칠하면, 빠진 자리에 흰 조각이 남는다. 그래서 마디마다 자기 다리만 칠하게 자른다.
+//   세로 마디는 위아래로 EXT 만큼 늘려 반원과 겹친다. 맞닿기만 하면 이음매에 검은 실선이 보인다.
+type Piece = { d: string; kind: "down" | "up" | "turn"; x0: number; x1: number };
+const EXT = 0.6;
+const legOf = (x: number) => LEG_CUTS.findIndex((c, i) => x >= c && x < LEG_CUTS[i + 1]);
 const FLOW_PIECES: Piece[] = (() => {
   const t = FLOW.split(" ");
   const out: Piece[] = [];
@@ -59,14 +64,22 @@ const FLOW_PIECES: Piece[] = (() => {
       i += 2;
     } else if (c === "V") {
       const ny = Number(t[i].slice(1));
-      out.push({ d: `M${x} ${y} V${ny}`, kind: ny > y ? "down" : "up" });
+      const s = ny > y ? 1 : -1;
+      const leg = legOf(x);
+      out.push({
+        d: `M${x} ${y - s * EXT} V${ny + s * EXT}`,
+        kind: s > 0 ? "down" : "up",
+        x0: LEG_CUTS[leg],
+        x1: LEG_CUTS[leg + 1],
+      });
       y = ny;
       i += 1;
     } else {
       // "A<rx>" ry rot large sweep x y: 토큰 7개
       const arc = t.slice(i, i + 7).join(" ");
-      out.push({ d: `M${x} ${y} ${arc}`, kind: "turn" });
-      x = Number(t[i + 5]);
+      const nx = Number(t[i + 5]);
+      out.push({ d: `M${x} ${y} ${arc}`, kind: "turn", x0: LEG_CUTS[legOf(x)], x1: LEG_CUTS[legOf(nx) + 1] });
+      x = nx;
       y = Number(t[i + 6]);
       i += 7;
     }
@@ -105,11 +118,18 @@ export function SplashStream({ k }: { k: string }) {
     <svg ref={root} className="sp-logo" viewBox="0 0 84 28" aria-hidden="true">
       <defs>
         <LogoClip id={clip} />
+        {FLOW_PIECES.map((p, i) => (
+          <clipPath key={i} id={`${clip}-${i}`}>
+            <rect x={p.x0} y={-2} width={p.x1 - p.x0} height={32} />
+          </clipPath>
+        ))}
       </defs>
       <path d={ICON} className="sp-dim" />
       <g clipPath={`url(#${clip})`}>
         {FLOW_PIECES.map((p, i) => (
-          <path key={i} d={p.d} className="sp-stream" />
+          <g key={i} clipPath={`url(#${clip}-${i})`}>
+            <path d={p.d} className="sp-stream" />
+          </g>
         ))}
       </g>
     </svg>
