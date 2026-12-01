@@ -346,7 +346,8 @@ export function RoomEditor({
   const localize = useLocalize();
   const [room, setRoom] = useState<RoomState | null>(null);
   const [st, setSt] = useState<EditState | null>(null);
-  const [tab, setTab] = useState<"furn" | "fn" | "pal" | "tpl" | "ch" | "st">("furn");
+  // 가구는 오른쪽 목록(.ed-side)에 늘 열려 있다. 아래 독의 탭은 null 이면 접혀 있다.
+  const [tab, setTab] = useState<"fn" | "pal" | "tpl" | "ch" | "st" | null>(null);
   // 위 막대의 ⋯ 메뉴 (시간, 처음으로, 저장 전으로, 팔로워로 보기). left 는 메뉴를 펼칠 자리(방 루트 기준 px)
   const [menu, setMenu] = useState<{ left: number } | null>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
@@ -816,7 +817,7 @@ export function RoomEditor({
 
   const look = st?.look ?? "";
   const thumbIds = [
-    ...(tab === "furn" ? shownModels.map((m) => m.id) : []),
+    ...shownModels.map((m) => m.id),
     ...(swapOpen ? swapChoices.map((m) => m.id) : []),
   ];
   const thumb = useThumbs(rootRef, look, st?.mount ?? 0, thumbIds);
@@ -838,7 +839,7 @@ export function RoomEditor({
   const hint = st?.moving
     ? st.moving.isNew
       ? tx("눌러서 놓기 · Shift+클릭 계속 놓기 · R 돌리기 · Alt 스냅 끄기 · Esc 취소", "Click to place · Shift+click to keep placing · R rotate · Alt no snap · Esc cancel")
-      : tx("놓을 곳에서 떼기 · R 돌리기 · Alt 스냅 끄기 · 아래 목록에 놓으면 넣기", "Release where you want it · R rotate · Alt no snap · drop on the list below to store")
+      : tx("놓을 곳에서 떼기 · R 돌리기 · Alt 스냅 끄기 · 가구 목록에 놓으면 넣기", "Release where you want it · R rotate · Alt no snap · drop on the furniture list to store")
     : selItem
       ? selWall
         ? tx("벽을 따라 끌기 · 다른 벽으로 끌면 그 벽에 걸려요 · PageUp/PageDown 높이 · Del 넣기 · Esc 고르기 취소", "Drag along the wall · drag to another wall to hang it there · PageUp/PageDown height · Del store · Esc deselect")
@@ -1218,11 +1219,65 @@ export function RoomEditor({
 
       {busy && <p className="ed-busy" role="status">{tx("방을 다시 짓는 중…", "Rebuilding the room…")}</p>}
 
-      <div className="ed-dock">
+      <aside className="ed-side" aria-label={tx("가구", "Furniture")}>
+        <div className="ed-side-head">
+          <b>{tx("가구", "Furniture")}</b>
+          <small>{tx(`방에 ${items.length}개`, `${items.length} in room`)}</small>
+        </div>
+        <div className="ed-side-find">
+          <input
+            className="ed-search"
+            type="search"
+            value={query}
+            placeholder={tx("가구 찾기 (예: 의자, lamp)", "Find furniture (e.g. chair, 의자)")}
+            aria-label={tx("가구 찾기", "Find furniture")}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setQuery("");
+            }}
+          />
+          <div className="ed-chips">
+            <button type="button" className="ed-chip" aria-pressed={!q && cat === "recent"} onClick={() => { setCat("recent"); setQuery(""); }}>
+              {tx("최근", "Recent")}
+            </button>
+            {groups.map((g) => (
+              <button key={g.label} type="button" className="ed-chip" aria-pressed={!q && cat === g.label} onClick={() => { setCat(g.label); setQuery(""); }}>
+                {groupName(g.label, lang)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="ed-side-grid">
+          {!room ? (
+            <p className="note">{tx("불러오는 중…", "Loading…")}</p>
+          ) : !room.catalogue ? (
+            <p className="note">{tx("가구 목록을 불러오지 못했어요.", "Couldn’t load the furniture list.")}</p>
+          ) : shownModels.length === 0 ? (
+            <p className="note">{q ? tx("맞는 가구가 없어요.", "No matching furniture.") : tx("최근에 꺼낸 가구가 아직 없어요.", "No recently used furniture yet.")}</p>
+          ) : (
+            shownModels.map((m) => (
+              <Tile
+                key={m.id}
+                m={m}
+                pic={HAND_PIC[m.id] ?? thumb(m.id)}
+                pressed={armedId === m.id}
+                disabled={busy || (HEAP_IDS.has(m.id) && heapTaken)}
+                onPick={() => arm(m)}
+              />
+            ))
+          )}
+        </div>
+        <div className="ed-side-foot">
+          <a className="ed-credit" href="https://kenney.nl" target="_blank" rel="noopener noreferrer">
+            {tx("가구", "Furniture")}: Kenney (CC0)
+          </a>
+        </div>
+      </aside>
+
+      <div className={tab ? "ed-dock open" : "ed-dock"}>
         <div className="ed-tabs" role="tablist" aria-label={tx("꾸미기 독", "Decorating dock")}>
           {(
             [
-              ["furn", tx("가구", "Furniture")],
               ["fn", tx("기능", "Functions")],
               ["pal", tx("색·무늬", "Colours")],
               ["tpl", tx("템플릿", "Templates")],
@@ -1230,61 +1285,11 @@ export function RoomEditor({
               ["st", tx("통계", "Stats")],
             ] as const
           ).map(([k, label]) => (
-            <button key={k} type="button" role="tab" className="ed-tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+            <button key={k} type="button" role="tab" className="ed-tab" aria-selected={tab === k} onClick={() => setTab(tab === k ? null : k)}>
               {label}
             </button>
           ))}
-          <span className="ed-count">{tx(`가구 ${items.length}개`, `${items.length} pieces`)}</span>
-          <a className="ed-credit" href="https://kenney.nl" target="_blank" rel="noopener noreferrer">
-            {tx("가구", "Furniture")}: Kenney (CC0)
-          </a>
         </div>
-
-        {tab === "furn" && (
-          <div className="ed-pane">
-            <div className="ed-chips">
-              <input
-                className="ed-search"
-                type="search"
-                value={query}
-                placeholder={tx("가구 찾기 (예: 의자, lamp)", "Find furniture (e.g. chair, 의자)")}
-                aria-label={tx("가구 찾기", "Find furniture")}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") setQuery("");
-                }}
-              />
-              <button type="button" className="ed-chip" aria-pressed={!q && cat === "recent"} onClick={() => { setCat("recent"); setQuery(""); }}>
-                {tx("최근", "Recent")}
-              </button>
-              {groups.map((g) => (
-                <button key={g.label} type="button" className="ed-chip" aria-pressed={!q && cat === g.label} onClick={() => { setCat(g.label); setQuery(""); }}>
-                  {groupName(g.label, lang)}
-                </button>
-              ))}
-            </div>
-            <div className="ed-strip">
-              {!room ? (
-                <p className="note">{tx("불러오는 중…", "Loading…")}</p>
-              ) : !room.catalogue ? (
-                <p className="note">{tx("가구 목록을 불러오지 못했어요.", "Couldn’t load the furniture list.")}</p>
-              ) : shownModels.length === 0 ? (
-                <p className="note">{q ? tx("맞는 가구가 없어요.", "No matching furniture.") : tx("최근에 꺼낸 가구가 아직 없어요.", "No recently used furniture yet.")}</p>
-              ) : (
-                shownModels.map((m) => (
-                  <Tile
-                    key={m.id}
-                    m={m}
-                    pic={HAND_PIC[m.id] ?? thumb(m.id)}
-                    pressed={armedId === m.id}
-                    disabled={busy || (HEAP_IDS.has(m.id) && heapTaken)}
-                    onPick={() => arm(m)}
-                  />
-                ))
-              )}
-            </div>
-          </div>
-        )}
 
         {tab === "fn" && (
           <div className="ed-pane">
