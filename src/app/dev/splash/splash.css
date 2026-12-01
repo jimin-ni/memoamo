@@ -158,6 +158,36 @@
   to { transform: translateX(var(--shift)); }
 }
 
+/* 6~10: 로고 획의 가운데 선(FLOW)을 따라 흐른다. pathLength 1 기준으로 그렸다 지운다 */
+.sp-channel,
+.sp-ink {
+  fill: none;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: sp-flow 3.6s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+.sp-channel {
+  stroke: #f3eadb;
+  stroke-width: 9.5;
+}
+.sp-ink { stroke-width: 9.5; }
+@keyframes sp-flow {
+  0% { stroke-dashoffset: 1; }
+  48%, 56% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+.sp-pulse {
+  fill: none;
+  stroke-width: 9.5;
+}
+.sp-drop-trail {
+  fill: none;
+  stroke: #e3b48f;
+  stroke-width: 9.5;
+  opacity: 0.55;
+}
+.sp-drop { fill: #f3eadb; }
+
 @media (prefers-reduced-motion: reduce) {
   .sp-page *, .sp-full * { animation: none !important; }
   .sp-tide-level { transform: translateY(12px); }
