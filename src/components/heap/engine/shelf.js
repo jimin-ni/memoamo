@@ -32,17 +32,18 @@ export function setupShelf(ctx) {
   // 앨범 책장: 앨범 보기 (정리 라운드는 archive/album-sort/ 에 있다)
   function updateAlbums() {
     if (!ctx.shelf) return;
-    // thick: 앨범 두께 = base + 장 수 x per, max 까지. 낮은 책장은 얇은 범위를 준다 (furniture.js). 이름표는 앨범 두께를 따라간다
+    // thick: 앨범 두께 = base + 장 수 x per, max 까지. 낮은 책장은 얇은 범위를 준다 (furniture.js)
     // 이름표: 바탕 없이 앨범 이름만 #F2F2F2 로 세로로 쓴다. 영문 Oswald 500, 한글 카페24 PRO Slim Max (card-art.js 의 F.spine). 장 수는 쓰지 않는다
+    // 글자는 폰트 본래 비율 그대로 쓴다: 이름표 판은 캔버스(96x360)와 같은 비율이고, 앨범 두께를 따라 늘이지 않는다
+    // 글자 크기: 기본 52px (긴 이름은 320px 안에 들게 줄인다). creator.json 의 앨범 spineSize 로 배율을 줄 수 있다 (예: 요리 0.85)
     const T = ctx.shelf.thick ?? { base: 0.13, per: 0.008, max: 0.32 };
     for (const a of ctx.shelf.albums) {
       const n = [...filed.values()].filter(v => v.album === a.key).length;
       a.mesh.scale.x = Math.min(T.max, T.base + n * T.per);
-      if (ctx.shelf.thick) a.label.scale.x = (a.mesh.scale.x * 0.8) / 0.11;
       const g = a.lc.getContext('2d');
       g.clearRect(0, 0, 96, 360);
       g.fillStyle = '#F2F2F2'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const chars = [...a.name.replace(/\s/g, '').toUpperCase()], fs = Math.min(52, 320 / chars.length);
+      const chars = [...a.name.replace(/\s/g, '').toUpperCase()], fs = Math.min(52, 320 / chars.length) * (a.spineSize ?? 1);
       g.font = `500 ${fs}px ${F.spine}`;
       chars.forEach((ch, i) => g.fillText(ch, 48, 180 + (i - (chars.length - 1) / 2) * fs));
       a.lt.needsUpdate = true;

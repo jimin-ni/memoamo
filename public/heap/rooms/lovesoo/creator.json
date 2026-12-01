@@ -12,7 +12,7 @@
   ],
   "albums": [
     { "key": "mukbang", "name": "먹방", "color": "#A6613C", "match": "mukbang|먹방|first time eating|first time trying|ex vegan" },
-    { "key": "cook", "name": "요리", "color": "#565344", "match": "recipe|laziest|braised" },
+    { "key": "cook", "name": "요리", "spineSize": 0.85, "color": "#565344", "match": "recipe|laziest|braised" },
     { "key": "vlog", "name": "일상 브이로그", "color": "#c9a46a", "channel": "러브쑤의 작은 하루" },
     { "key": "ad", "name": "협찬", "color": "#6e4a30", "match": "partner|#ad\\b|sponsor|협찬" }
   ]

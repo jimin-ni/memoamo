@@ -144,7 +144,7 @@ export function setupFurniture(ctx) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, LOW.albumH, LOW.albumD), flat(a.color));
       m.position.set(lx, y2 + LOW.albumH / 2, 0); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
       const lc = makeCanvas(96, 360), lt = canvasTexture(lc);
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, ctx.shelf.labelH), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9, transparent: true }));
+      const label = new THREE.Mesh(new THREE.PlaneGeometry(ctx.shelf.labelH * 96 / 360, ctx.shelf.labelH), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9, transparent: true }));
       label.material.userData.repaint = () => ctx.updateAlbums();
       label.position.set(lx, y2 + LOW.albumH / 2, LOW.albumD / 2 + 0.002); label.userData.album = a.key;
       g.add(m, label); add(m); add(label);
