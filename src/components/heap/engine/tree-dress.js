@@ -2,12 +2,15 @@
 // 방의 트리 복제본에만 쓴다. 씬, 카메라, DOM 은 읽지 않는다 (불빛 줄만 표면을 묻는 surface 를 받는다).
 // 목업은 UnrealBloomPass 로 번졌다. 이 엔진에는 composer 가 없어서 번짐은 가산 합성 스프라이트(halo, 햇살)와 emissive 가 맡는다.
 import * as THREE from 'three';
+import { look } from './look-flags.js';
 
 // ---------- 트리 다듬기 ----------
 // Kenney 트리는 메시 하나다. 떨어진 조각(위치가 같은 꼭짓점은 한 점으로 본다)으로 나눠, 구워 넣은 방울과 별을 뺀다.
 // 띠 세 개(아래, 가운데, 위)는 한 세트다. 세 세트의 구슬 줄로 다시 만든다. 줄마다 띠의 중심선을 따라 돌고(모서리는 변을 따라 10% 깎아 부드럽게),
 // 줄기를 축으로 45도씩 돌려 팔각 층에 맞고, 구슬은 잎에 딱 붙인다. 구슬은 평면 음영 20면체다.
-const GARLAND_ROUND = 0.1, BEAD_PITCH = 2.2;
+// [시안 look 4] 뭉툭하게: 구슬은 1.9 배 크고 사이가 넓다 (구슬 수 약 1/3), 전선은 굵고 마디가 적다, 전구는 1.6 배
+const CHUNK = look(4);
+const GARLAND_ROUND = 0.1, BEAD_PITCH = CHUNK ? 2.6 : 2.2, BEAD_K = CHUNK ? 1.9 : 1;
 // 줄마다의 구슬 반지름, 트리 단위 (미터의 0.79배): [세트][아래, 가운데, 위]
 const BEAD_R = [[0.0085, 0.0072, 0.0064], [0.0078, 0.0092, 0.007], [0.0095, 0.008, 0.0068]];
 // turns = [아래, 가운데, 위], 45도 단위. 띠마다 낮은 쪽이 보는 사람을 향한다 (높은 쪽이 앞이면 띠가 납작한 막대로 읽힌다).
@@ -71,7 +74,7 @@ export function trimTree(root, rnd) {
     const mat = new THREE.MeshStandardMaterial({ color: set.color, roughness: 0.55, metalness: set.metal, flatShading: true });
     const beads = [];
     bands.forEach((band, k) => {
-      const R = BEAD_R[si][k % 3];
+      const R = BEAD_R[si][k % 3] * BEAD_K;
       const turn = new THREE.Quaternion().setFromAxisAngle(Y, set.turns[k % 3] * Math.PI / 4);
       const path = new THREE.CatmullRomCurve3(bandPath(pos, band.verts, GARLAND_ROUND).map(p => p.applyQuaternion(turn)), true);
       const n = Math.round(path.getLength() / (R * BEAD_PITCH) * (1 - BEAD_CUT[si]));
@@ -167,7 +170,7 @@ const LIGHT_STRINGS = [
   { h: 0.55, tilt: 6, dir: 1.9, color: 0xEAE5D9 }, { h: 0.9, tilt: 9, dir: 4.4, color: 0xEAE5D9 }, { h: 1.22, tilt: 7.5, dir: 0.3, color: 0xEAE5D9 },
   { h: 0.7, tilt: 10, dir: 3.6, color: 0xCDAB3D }, { h: 1.06, tilt: 12, dir: 0.8, color: 0xCDAB3D }, { h: 1.34, tilt: 17, dir: 2.2, color: 0xCDAB3D },
 ];
-const LIGHT_GAP = 0.075, LIGHT_SAG = 0.014, LIGHT_HOOKS = 8, LIGHT_HALO = 0.085;
+const LIGHT_GAP = look(4) ? 0.11 : 0.075, LIGHT_SAG = 0.014, LIGHT_HOOKS = 8, LIGHT_HALO = 0.085;
 /**
  * @param {{ hit: (angle: number, y: number) => ({ out: THREE.Vector3, r: number } | null) }} surface 트리 틀의 표면 (tree.js 의 makeSurface)
  * @param {() => number} rnd
@@ -176,7 +179,7 @@ const LIGHT_GAP = 0.075, LIGHT_SAG = 0.014, LIGHT_HOOKS = 8, LIGHT_HALO = 0.085;
 export function buildFairyLights(surface, rnd) {
   const group = new THREE.Group(), bulbs = [];
   const wireMat = new THREE.MeshStandardMaterial({ color: 0x6b4428, roughness: 0.9, flatShading: true });
-  const bulbGeo = new THREE.IcosahedronGeometry(0.0075, 0); bulbGeo.scale(1, 1.3, 1);
+  const bulbGeo = new THREE.IcosahedronGeometry(CHUNK ? 0.012 : 0.0075, 0); bulbGeo.scale(1, 1.3, 1);
   const halo = haloTexture();
   for (const { h, tilt, dir, color } of LIGHT_STRINGS) {
     const glass = new THREE.Color(color).multiplyScalar(0.75);
@@ -192,7 +195,7 @@ export function buildFairyLights(surface, rnd) {
     }
     if (pts.length < 8) continue; // 이 높이에 잎이 거의 없다
     const curve = new THREE.CatmullRomCurve3(pts, true);
-    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.0012, 4, true), wireMat);
+    const wire = new THREE.Mesh(CHUNK ? new THREE.TubeGeometry(curve, 48, 0.003, 3, true) : new THREE.TubeGeometry(curve, 160, 0.0012, 4, true), wireMat);
     wire.castShadow = true; group.add(wire);
     // 전구: 고르게 떨어져 전선 바로 아래에 매달린다
     const n = Math.round(curve.getLength() / LIGHT_GAP);

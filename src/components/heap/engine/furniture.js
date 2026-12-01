@@ -1,5 +1,6 @@
 // layout.items 로 짓는 가구와 램프, 앉는 자리.
 import * as THREE from 'three';
+import { look, squash } from './look-flags.js';
 import { disposeScene, mulberry32, flattenFaceted } from './util.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark, palColour, partSpec, PART_OF, PART_MATS } from './palette.js';
@@ -256,6 +257,10 @@ export function setupFurniture(ctx) {
       });
       const hold = new THREE.Group();
       hold.scale.setScalar(ctx.scaleOf(m.entry)); hold.position.y = (it.y || 0) + (rug ? 0.012 : 0); // 러그는 바닥 바로 위에 눕혀 둘이 깜박이지 않게 한다
+      if (look(5) && !rug) { // [시안 look 5] 키는 squash 곡선으로, 바닥은 그 제곱근만큼 (뭉툭하게). 나무와 화분은 고르게 줄인다 (잎과 장식이 눌리지 않게)
+        const s = ctx.scaleOf(m.entry), fh = squash(m.size.y) / m.size.y, even = /^holiday|^potted|^plant/.test(it.model), tiles = /^kitchen(?!Fridge|Bar)|^hood/.test(it.model), fxz = even ? fh : tiles ? 1 : Math.sqrt(fh); // 조리대처럼 이어 붙는 모듈은 바닥 크기를 그대로 둔다 (줄이면 사이가 벌어진다)
+        hold.scale.set(s * fxz, s * fh, s * fxz); hold.position.y = squash(it.y || 0);
+      }
       hold.add(inst); g.add(hold);
       if (it.fn?.kind === 'keepsake') ctx.keepsakeObject(g, it, build, 'standee', 0, (it.y || 0) + m.size.y, 0); // 선반 같은 가구 위에
       else if (it.fn && ['pc', 'music', 'latest', 'tree'].includes(it.fn.kind)) { // 모델 전체가 버튼이다. 기능이 달린 TV 는 그려 넣은 화면도 갖는다
@@ -294,14 +299,14 @@ export function setupFurniture(ctx) {
   // rug 면 그림자를 드리우지 않고 발소리가 먹먹해지는 러그 메시로 센다. 읽는 동안 가구가 바뀌면 버린다.
   // 독의 그림(dock-thumbs.js, build.thumb)은 build.waits 를 기다린 뒤 찍는다. 메시의 기하는 캐시의 것이라 userData.cached 로 표시해 버리지 않게 한다
   // as: 재질 이름 → 그 이름 대신 물들일 팔레트 열쇠 (예: 러그 가운데를 carpet 대신 종이 색으로)
-  ctx.fitModel = (g, build, id, { x = 0, y = 0, z = 0, w, h, d, lay = false, rug = false, as = {} }) => {
+  ctx.fitModel = (g, build, id, { x = 0, y = 0, z = 0, w, h, d, lay = false, rug = false, as = {}, colors = null }) => {
     (build.waits ??= []).push(ctx.loadModel(id).then(m => {
       if (!m || ctx.disposed || (!build.thumb && build !== ctx.build)) return;
       const inst = m.root.clone(), own = new Map();
       inst.traverse(o => {
         if (!o.isMesh) return;
         o.userData.cached = true;
-        const name = o.material.name, spec = as[name] ? 'tint:' + as[name] : specOf({}, name);
+        const name = o.material.name, spec = as[name] ? 'tint:' + as[name] : specOf({ colors }, name);
         if (spec) {
           if (!own.has(o.material)) { const c = o.material.clone(); c.color.set(palColour(C, spec)); mark(c, spec); own.set(o.material, c); }
           o.material = own.get(o.material);
@@ -412,7 +417,7 @@ export function setupFurniture(ctx) {
       const g = new THREE.Group(), rot = THREE.MathUtils.degToRad(it.rot || 0);
       const fp = BUILD[it.type]?.(g, it, build); if (!fp) return;
       // 손으로 짓는 가구는 y(다른 가구 위에 올린 높이)를 묶음에 준다. 모델은 안쪽 hold 에 준다 (위 model). baseY 는 intro.js 가 떨어뜨릴 때 더한다
-      const baseY = it.type !== 'model' ? it.y || 0 : 0;
+      const baseY = it.type !== 'model' ? squash(it.y || 0) : 0; // [시안 look 5] squash 는 look 5 가 아니면 그대로
       g.position.set(it.x, baseY, it.z); g.userData.baseY = baseY; g.rotation.y = rot; g.userData.itemIndex = i; build.groups[i] = g; build.group.add(g); g.updateMatrixWorld(true);
       if (!fp.hw || it.y) return; // 모델은 읽힌 뒤에 자기 장애물을 더한다. 다른 가구 위에 올린 것은 길을 막지 않는다
       const swap = Math.round((it.rot || 0) / 90) % 2 !== 0;

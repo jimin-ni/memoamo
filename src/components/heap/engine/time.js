@@ -1,6 +1,7 @@
 // 시간대: 시각에 따라 햇빛, 조명, 하늘, 램프를 바꾼다.
 import * as THREE from 'three';
 import { makeCanvas, canvasTexture } from './draw.js';
+import { look } from './look-flags.js';
 
 export function setupTime(ctx) {
   const { layout, scene, renderer, hemi, fill, sun, WIN, WALLS, on, root, onDispose } = ctx;
@@ -98,6 +99,12 @@ export function setupTime(ctx) {
     lastK = k; paintBackdrop();
     setCol(hemi.color, k.hemiSky); setCol(hemi.groundColor, k.hemiGround); hemi.intensity = k.hemiI;
     fill.intensity = k.fillI;
+    if (look(2)) { // [시안 look 2] 그늘에 색: 하늘빛을 차갑게 해 해와 램프가 닿지 않는 곳이 푸르스름하다. 채움 빛은 앞면이 옆면보다 밝게 조금 세다
+      const sunUp = Math.min(1, k.sunI / 2.6);
+      hemi.color.lerp(new THREE.Color().setRGB(0.62, 0.72, 0.92, THREE.SRGBColorSpace), 0.55 + 0.2 * (1 - sunUp));
+      // 채움 빛은 하늘에서 튄 빛이라 차가운 흰색이다. 세기는 그대로: 1.6 배면 앞면이 윗면만큼 밝아진다 (측정: 소파 66/42/64)
+      fill.color.setRGB(0.86, 0.9, 1.0, THREE.SRGBColorSpace);
+    }
     ctx.readGlow = Math.min(0.4, Math.max(0, (1.6 - k.sunI) * 0.3)); // 손에 든 카드는 방이 어두우면 스스로 빛난다. 아침부터 해 질 녘까지는 0
     setCol(sun.color, k.sun); sun.intensity = k.sunI;
     ctx.sunDir.copy(ctx.sunHeading).setY(-k.drop).normalize();

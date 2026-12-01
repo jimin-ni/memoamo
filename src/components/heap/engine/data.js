@@ -1,5 +1,6 @@
 // 방 데이터: creator.json, 레이아웃, 팔레트, 앨범 규칙, 카드 목록.
 import { reelKey } from './format.js';
+import { MOCK } from './look-flags.js';
 
 export async function setupData(ctx) {
   const { ac, opts, dataBase, rand } = ctx;
@@ -24,6 +25,10 @@ export async function setupData(ctx) {
     return opts.isSafeLink(L.url) ? [{ title: L.title, url: L.url }] : [];
   });
   creator.linktree = opts.isWebLink(creator.linktree) ? creator.linktree : null;
+  if (MOCK) { // [시안 전용] look-flags.js
+    const r = await fetch(`/heap/mock-layouts/${MOCK}.json`, { signal: ac.signal, cache: 'no-store' });
+    if (r.ok) DATA.layout = await r.json();
+  }
   const layout = structuredClone(DATA.layout);
 
   const DEFAULT_PALETTE = {

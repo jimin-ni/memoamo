@@ -124,7 +124,9 @@ export function setupCardArt(ctx) {
 
   // 앞면 텍스처. 카드 자신의 캔버스를 넘기면 그 자리에서 다시 그린다. 시드가 같아 틀과 글씨는 그대로이고 사진만 바뀐다.
   // k: 시안 px 의 몇 배로 그릴지. 더미에서는 LOW, 집어 든 카드는 화면 크기만큼 (thumbs.js 의 sharpen)
-  function drawCard(reel, img, c = document.createElement('canvas'), k = LOW) {
+  // far: [시안 look 3] 방 거리의 얼굴. 카드가 화면에서 30~40 px 일 때는 사진이 색 얼룩으로 읽힌다. 사진의 채도와 대비를 종이 쪽으로 눅이고
+  // 글줄을 비워, 더미가 '사진이 든 종이 묶음'으로 읽히게 한다. 앉거나 집어 들면(near, close) 원래 얼굴로 다시 그린다 (thumbs.js 의 landed)
+  function drawCard(reel, img, c = document.createElement('canvas'), k = LOW, far = false) {
     const r = mulberry32(reel.seed), sp = frontSpec(reel), { W, H } = sp, { x: x0, y: y0, w, h } = sp.photo;
     c.width = Math.round(W * k); c.height = Math.round(H * k);
     const g = c.getContext('2d');
@@ -137,6 +139,13 @@ export function setupCardArt(ctx) {
     else { g.fillStyle = NO_PHOTO; g.fillRect(x0, y0, w, h); }
     if (sp.tint) { g.fillStyle = `rgba(214, 170, 120, ${sp.tint})`; g.fillRect(x0, y0, w, h); }
     g.restore();
+    if (far) {
+      g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+      g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.55; g.fillStyle = '#808080'; g.fillRect(x0, y0, w, h);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.3; g.fillStyle = sp.paper; g.fillRect(x0, y0, w, h);
+      g.restore();
+      return c;
+    }
     g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = `${sp.title.size}px ${F.pixel}`;
     g.fillText(sp.title.text, sp.title.x, sp.title.cy);

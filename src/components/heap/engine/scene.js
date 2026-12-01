@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { disposeScene } from './util.js';
 import { tone } from './palette.js';
 import { makeCanvas, canvasTexture } from './draw.js';
+import { look } from './look-flags.js';
 
 export function setupScene(ctx) {
   const { $, onDispose, C, layout } = ctx;
@@ -27,6 +28,8 @@ export function setupScene(ctx) {
   controls.minDistance = 0.6; controls.maxDistance = 4; controls.maxPolarAngle = 1.25;
   const hemi = new THREE.HemisphereLight(0xffe6c4, 0x5a4a38, 0.7); scene.add(hemi);
   const fill = new THREE.DirectionalLight(0xffe2bd, 0.35); fill.position.set(8, 6, 8); scene.add(fill);
+  // [시안 look 2] 채움 빛을 카메라 쪽 앞에서 비춘다: 윗면(해), 앞면(채움), 옆면(하늘빛)이 세 단계로 갈린다. 원래 (8, 6, 8) 은 앞면과 옆면을 똑같이 비춘다
+  if (look(2)) fill.position.set(2.2, 9, 6);
 
   // 평면도: layout.room = { w, d } (단위), 각각 6..12 로 제한한다. 없는 값은 원래의 8 x 8 이다.
   // RX, RZ 는 반지름이다: 바닥은 x 로 -RX..RX, z 로 -RZ..RZ 에 걸친다.

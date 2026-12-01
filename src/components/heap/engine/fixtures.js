@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark } from './palette.js';
 import { makeChip } from './chip.js';
+import { look, squash } from './look-flags.js';
 import { buildSnowGlobe, GLOBE_HEIGHT } from '../../snow-globe/model.js';
 
 export function setupFixtures(ctx) {
@@ -29,7 +30,7 @@ export function setupFixtures(ctx) {
   BUILD.lowTable = (g, it, build) => {
     // 러그는 예전처럼 종이 색 바탕에 포인트 색 테두리다: 바닥 널(나무색)과 구별된다
     ctx.fitModel(g, build, 'rugRectangle', { z: 0.15, y: 0.004, w: it.rug?.w ?? 3.8, h: 0.02, d: it.rug?.d ?? 2.9, rug: true, as: { carpet: 'carpetWhite', carpetDarker: 'carpet' } });
-    ctx.fitModel(g, build, 'tableCoffee', { w: T.w, h: T.top, d: T.d });
+    ctx.fitModel(g, build, 'tableCoffee', { w: T.w, h: T.top, d: T.d, colors: it.colors });
     ctx.fitModel(g, build, 'pillow', { z: T.d / 2 + 0.5, w: 0.75, h: 0.1, d: 0.75, lay: true });
     const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.12, 8), tone(C, 'paper')); mug.position.set(1.05, T.top + 0.06, 0.6); mug.castShadow = true; g.add(mug);
     const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.052, 8), flat('#4a2f1e')); coffee.rotation.x = -Math.PI / 2; coffee.position.set(1.05, T.top + 0.115, 0.6); g.add(coffee);
@@ -110,6 +111,14 @@ export function setupFixtures(ctx) {
   };
   BUILD.poster = (g, it, build) => {
     const k = build.items.filter(o => o.type === 'poster').indexOf(it);
+    if (look(5)) g.scale.setScalar(squash(1.26) / 1.26); // [시안 look 5] 액자도 같은 곡선으로
+    if (look(4)) { // [시안 look 4] 뭉툭한 액자: 깊은 틀, 넓은 테, 큰 모서리 깎기, 사진 둘레에 종이색 매트 (폴라로이드 테와 콜라주 종이를 잇는다)
+      ctx.bevel(0.8, 1.26, 0.12, tone(C, 'woodDark'), 0, 0, 0.06, { r: 0.035, cast: false, parent: g });
+      ctx.bevel(0.64, 1.1, 0.02, tone(C, 'paper'), 0, 0, 0.125, { r: 0.008, cast: false, parent: g });
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.94), new THREE.MeshStandardMaterial({ map: ctx.posterTexAt(Math.max(0, k)), roughness: 0.6 }));
+      p.position.z = 0.137; g.add(p);
+      return {};
+    }
     ctx.bevel(0.74, 1.2, 0.05, tone(C, 'woodDark'), 0, 0, 0.025, { r: 0.018, cast: false, parent: g });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 1.07), new THREE.MeshStandardMaterial({ map: ctx.posterTexAt(Math.max(0, k)), roughness: 0.6 }));
     p.position.z = 0.055; g.add(p);

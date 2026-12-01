@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { viewsNum, hasThumb } from './format.js';
 import { drawFit, NO_PHOTO, canvasTexture } from './draw.js';
 import { tone } from './palette.js';
+import { look } from './look-flags.js';
 
 export function setupHeap(ctx) {
   const {
@@ -50,6 +51,22 @@ export function setupHeap(ctx) {
       else if (ax <= BOX.w / 2 + BOX.wall && az <= BOX.d / 2 + BOX.wall) G.base[i * G.nz + j] = HOST.top + BOX.h;
     }
     lastSeq = []; // 격자가 새로 생겼다: 다음 settle 은 모두 다시 셈한다
+    contactShade();
+  }
+  // [시안 look 3] 더미 아래의 닿은 그늘: 탁자 위에 부드러운 둥근 그늘을 깔아 더미가 한 덩어리의 모양과 자리를 갖게 한다
+  let shade = null;
+  function contactShade() {
+    if (shade) { shade.removeFromParent(); shade.geometry.dispose(); shade.material.map.dispose(); shade.material.dispose(); shade = null; }
+    if (!look(3) || BOX || !ctx.HOST) return;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const map = new THREE.CanvasTexture(cv);
+    shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, color: 0x1c0e06, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+    shade.rotation.x = -Math.PI / 2; shade.scale.set(SX * 5.2 + 0.25, SZ * 5.2 + 0.25, 1);
+    shade.position.set(HOST.x, HOST.top + 0.002, HOST.z); shade.renderOrder = -1;
+    scene.add(shade);
   }
   // 더미는 높이 격자 위에 쌓는다. 칸마다 그 자리에서 가장 높은 카드 윗면(카드가 없으면 바닥 G.base)의 높이를 둔다.
   // 흩어진 카드는 자기 밑의 칸들 위에서 가운데가 가장 낮아지는 기울기로 놓인다 (받침점에 얹혀 쉬는 판).

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { thumbUrl } from './util.js';
 import { hasThumb } from './format.js';
 import { cropToShape } from './draw.js';
+import { look } from './look-flags.js';
 
 export function setupThumbs(ctx) {
   const { onDispose, drawCard, paintPoster, cards } = ctx;
@@ -22,7 +23,7 @@ export function setupThumbs(ctx) {
     const u = card.userData;
     if (u.tier >= tier) return;
     u.tier = tier; u.img = cropToShape(im, u.reel);
-    drawCard(u.reel, u.img, u.front.image, u.sharp || undefined); u.front.needsUpdate = true;
+    drawCard(u.reel, u.img, u.front.image, u.sharp || undefined, look(3) && tier === FAR && !u.sharp); u.front.needsUpdate = true;
     if (u.poster) paintPoster(card);
     if (card === ctx.phonePic?.card) ctx.showPhonePic();
   }

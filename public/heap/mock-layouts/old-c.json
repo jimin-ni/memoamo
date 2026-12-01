@@ -1,0 +1,322 @@
+{
+ "room": {
+  "w": 6.6,
+  "d": 5.4
+ },
+ "door": {
+  "at": 2.31,
+  "wall": "left"
+ },
+ "time": "dusk",
+ "palette": {
+  "wall": "#E8DCC8",
+  "paper": "#F3EADB",
+  "trim": "#6B5442",
+  "accent": "#A8362C",
+  "floor": [
+   "#B79B7B",
+   "#AE9172",
+   "#C0A485"
+  ],
+  "woodB": "#6B4630",
+  "woodDark": "#4E3324",
+  "olive": "#565344"
+ },
+ "items": [
+  {
+   "type": "model",
+   "model": "kitchenFridgeLarge",
+   "x": 0.322,
+   "z": -2.23,
+   "rot": 0
+  },
+  {
+   "type": "model",
+   "model": "kitchenStove",
+   "x": 1.196,
+   "z": -2.19,
+   "rot": 0,
+   "colors": {
+    "wood": "#A0582F"
+   }
+  },
+  {
+   "type": "model",
+   "model": "kitchenSink",
+   "x": 1.987,
+   "z": -2.19,
+   "rot": 0,
+   "colors": {
+    "wood": "#A0582F"
+   }
+  },
+  {
+   "type": "model",
+   "model": "kitchenCabinet",
+   "x": 2.778,
+   "z": -2.19,
+   "rot": 0,
+   "colors": {
+    "wood": "#A0582F"
+   }
+  },
+  {
+   "type": "model",
+   "model": "hoodModern",
+   "x": 1.196,
+   "z": -2.41,
+   "rot": 0,
+   "y": 1.55
+  },
+  {
+   "type": "model",
+   "model": "kitchenCabinetUpperDouble",
+   "x": 2.778,
+   "z": -2.48,
+   "rot": 0,
+   "y": 1.5,
+   "colors": {
+    "wood": "#A0582F"
+   }
+  },
+  {
+   "type": "model",
+   "model": "kitchenCoffeeMachine",
+   "x": 2.604,
+   "z": -2.3,
+   "rot": 0,
+   "y": 0.84
+  },
+  {
+   "type": "model",
+   "model": "toaster",
+   "x": 3.008,
+   "z": -2.3,
+   "rot": 0,
+   "y": 0.84
+  },
+  {
+   "type": "window",
+   "x": 2.033,
+   "z": -2.7,
+   "rot": 0,
+   "y": 1.4,
+   "w": 1.1,
+   "h": 1.1
+  },
+  {
+   "type": "model",
+   "model": "kitchenBar",
+   "x": 1.408,
+   "z": -0.945,
+   "rot": 0,
+   "colors": {
+    "wood": "#A0582F"
+   }
+  },
+  {
+   "type": "model",
+   "model": "kitchenBar",
+   "x": 2.165,
+   "z": -0.945,
+   "rot": 0,
+   "colors": {
+    "wood": "#A0582F"
+   }
+  },
+  {
+   "type": "model",
+   "model": "laptop",
+   "x": 1.54,
+   "z": -0.981,
+   "rot": 0,
+   "y": 0.84,
+   "fn": {
+    "kind": "pc",
+    "links": [
+     {
+      "email": "contact.lovesoo@gmail.com",
+      "title": "BUSINESS INQUIRIES"
+     },
+     {
+      "url": "https://www.tiktok.com/@mommytang",
+      "title": "TikTok"
+     },
+     {
+      "url": "https://www.youtube.com/@lovesoostrong",
+      "title": "@lovesoostrong"
+     },
+     {
+      "url": "https://www.youtube.com/@%EB%9F%AC%EB%B8%8C%EC%91%A4%EC%9D%98%EC%9E%91%EC%9D%80%ED%95%98%EB%A3%A8",
+      "title": "러브쑤의 작은 하루"
+     },
+     {
+      "url": "https://www.instagram.com/_love_soo__",
+      "title": "INSTAGRAM"
+     },
+     {
+      "url": "https://linktr.ee/lovesoo",
+      "title": "Linktree"
+     }
+    ]
+   }
+  },
+  {
+   "type": "model",
+   "model": "plantSmall1",
+   "x": 2.376,
+   "z": -0.945,
+   "rot": 0,
+   "y": 0.84
+  },
+  {
+   "type": "model",
+   "model": "loungeSofa",
+   "x": -1.334,
+   "z": -2.25,
+   "rot": 0,
+   "colors": {
+    "fabric": "#EDE2CF",
+    "wood": "#4E3324"
+   }
+  },
+  {
+   "type": "poster",
+   "x": -2.116,
+   "z": -2.7,
+   "rot": 0,
+   "y": 1.75
+  },
+  {
+   "type": "poster",
+   "x": -1.325,
+   "z": -2.7,
+   "rot": 0,
+   "y": 1.75
+  },
+  {
+   "type": "poster",
+   "x": -0.534,
+   "z": -2.7,
+   "rot": 0,
+   "y": 1.75
+  },
+  {
+   "type": "model",
+   "model": "holidayTreeDecorated",
+   "x": -2.772,
+   "z": -2.16,
+   "rot": 0,
+   "fn": {
+    "kind": "tree"
+   }
+  },
+  {
+   "type": "model",
+   "model": "lampRoundFloor",
+   "x": -0.23,
+   "z": -2.4,
+   "rot": 0
+  },
+  {
+   "type": "model",
+   "model": "televisionVintage",
+   "x": -3.0,
+   "z": -0.99,
+   "rot": 90
+  },
+  {
+   "type": "shelf",
+   "x": -3.0,
+   "z": 0.135,
+   "rot": 90,
+   "style": "low"
+  },
+  {
+   "type": "model",
+   "model": "lampRoundTable",
+   "x": -3.0,
+   "z": 0.54,
+   "rot": 0,
+   "y": 0.92
+  },
+  {
+   "type": "model",
+   "model": "holidayWreathDecorated",
+   "x": -3.17,
+   "z": 0.135,
+   "rot": 90,
+   "y": 1.75
+  },
+  {
+   "type": "guestbook",
+   "x": -3.05,
+   "z": 1.17,
+   "rot": 270,
+   "style": "stand"
+  },
+  {
+   "type": "lowTable",
+   "x": -0.44,
+   "z": 0.945,
+   "rot": 0,
+   "rug": {
+    "w": 3.2,
+    "d": 2.4
+   },
+   "colors": {
+    "wood": "#5E3A22"
+   }
+  },
+  {
+   "type": "heap",
+   "x": -0.44,
+   "z": 0.945,
+   "rot": 0,
+   "y": 0.56
+  },
+  {
+   "type": "phone",
+   "x": 0.158,
+   "z": 1.503,
+   "rot": 0,
+   "y": 0.56
+  },
+  {
+   "type": "projector",
+   "x": -1.32,
+   "z": 0.495,
+   "rot": 0,
+   "y": 0.56
+  },
+  {
+   "type": "globe",
+   "x": 0.44,
+   "z": 0.495,
+   "rot": 0,
+   "y": 0.56
+  },
+  {
+   "type": "model",
+   "model": "pottedPlant",
+   "x": 2.86,
+   "z": 2.205,
+   "rot": 0
+  },
+  {
+   "type": "model",
+   "model": "pottedPlant",
+   "x": -2.85,
+   "z": 2.34,
+   "rot": 0
+  },
+  {
+   "type": "glow",
+   "x": -0.44,
+   "z": 0.945,
+   "rot": 0,
+   "y": 1.5,
+   "level": 4
+  }
+ ]
+}
