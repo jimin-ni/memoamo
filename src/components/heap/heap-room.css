@@ -579,8 +579,9 @@
 .heap-room .share-pop .share-note { margin: 8px 0 0; font-size: 12px; color: #4f6a2a; overflow-wrap: anywhere; }
 
 /* 채널 섹션 (J6, channel-tab.tsx): CREATOR TOOLS 판의 CHANNELS. 시안 단위 --u 는 위의 꾸미기 판과 같다 */
-.heap-room .ch-fields { grid-template-columns: repeat(2, calc(290 * var(--u))); column-gap: calc(24 * var(--u)); }
-.heap-room .ch-field .ed-h4 { margin-top: calc(10 * var(--u)); }
+/* 채널 연결, 영상 찾기, 링크 넣기를 한 줄씩 세로로 쌓는다. 칸 사이 12 */
+.heap-room .ch-fields { grid-template-columns: calc(290 * var(--u)); row-gap: calc(12 * var(--u)); }
+.heap-room .ch-field .ed-h4 { margin-top: 0; }
 .heap-room .ch-inputrow { position: relative; display: block; width: calc(290 * var(--u)); }
 .heap-room .ch-inputrow .ed-input { width: 100%; padding-right: calc(40 * var(--u)); }
 .heap-room .ch-inputrow textarea.ed-input { height: calc(40 * var(--u)); min-height: calc(40 * var(--u)); max-height: calc(200 * var(--u)); padding-top: calc(9 * var(--u)); resize: vertical; line-height: 1.4; font-family: var(--cp-ui); }
