@@ -977,7 +977,11 @@ export function setupEdit(ctx) {
     ctx.glowMarksOn = !v; ctx.syncGlowMarks(); // 팔로워로 보는 동안은 작은 빛의 구슬도 숨긴다
     canvas.style.cursor = '';
   }
-  const overDock = ev => { const d = root.querySelector('.ed-dock')?.getBoundingClientRect(); return !!d && ev.clientX >= d.left && ev.clientX <= d.right && ev.clientY >= d.top && ev.clientY <= d.bottom; };
+  // 넣어 두기 자리: 아래 독과 오른쪽 가구 목록 (room-editor.tsx)
+  const DROP_ZONES = '.ed-dock, .ed-side';
+  const overEl = (el, ev) => { const d = el.getBoundingClientRect(); return ev.clientX >= d.left && ev.clientX <= d.right && ev.clientY >= d.top && ev.clientY <= d.bottom; };
+  const overDock = ev => [...root.querySelectorAll(DROP_ZONES)].some(el => overEl(el, ev));
+  const markDrop = ev => root.querySelectorAll(DROP_ZONES).forEach(el => el.classList.toggle('drop', !!ev && overEl(el, ev)));
 
   // ---------- 들어오기, 나가기 ----------
   // resume: 팔레트를 바꾸며 다시 마운트했을 때 그 전 마운트의 편집 상태 (opts.resume). 가구, 시간, 팔레트는 이미 이 마운트의 레이아웃에 있다.
@@ -1100,7 +1104,7 @@ export function setupEdit(ctx) {
     if (ed.press && !ed.move && Math.hypot(ev.clientX - ed.press.clientX, ev.clientY - ed.press.clientY) > 5) { startDrag(ed.press, ev); emit(); }
     if (ed.move) {
       if (ev.target === canvas || !ed.move.isNew) update(ev);
-      root.querySelector('.ed-dock')?.classList.toggle('drop', !ed.move.isNew && overDock(ev));
+      markDrop(ed.move.isNew ? null : ev);
       canvas.style.cursor = 'grabbing';
       if (ev.target === canvas) ev.stopPropagation();
       return;
@@ -1121,7 +1125,7 @@ export function setupEdit(ctx) {
       return;
     }
     ed.press = null;
-    root.querySelector('.ed-dock')?.classList.remove('drop');
+    markDrop(null);
     if (ed.move && !ed.move.isNew) { dropDrag(ev); canvas.style.cursor = ''; emit(); }
   }, { capture: true });
   on(window, 'contextmenu', ev => {
