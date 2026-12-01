@@ -502,6 +502,11 @@
 .heap-room .ch-list b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .heap-room .ch-list small { color: rgba(47, 44, 36, 0.66); white-space: nowrap; }
 .heap-room .ch-list .ed-chip { margin-left: auto; flex: none; }
+/* 새 영상 가져오기 뒤의 연결 끊기, 그 자리에 뜨는 확인 줄 */
+.heap-room .ch-list .ed-chip ~ .ed-chip, .heap-room .ch-list .ch-confirm .ed-chip { margin-left: 0; }
+.heap-room .ch-list .ch-confirm { margin-left: auto; flex: none; display: flex; align-items: center; gap: 6px; }
+.heap-room .ch-list .ed-chip ~ .ch-confirm { margin-left: 0; }
+.heap-room .ch-list .ch-confirm small { color: #a23a2a; }
 /* 게시물 링크 붙여넣기 (판정 J12): 여러 줄 입력과 줄마다의 결과 */
 .heap-room .ch-paste { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .heap-room .ch-paste textarea { width: 100%; box-sizing: border-box; min-height: 56px; max-height: 160px; resize: vertical; font: inherit; font-size: 12px; line-height: 1.45; padding: 5px 8px; border: 1px solid rgba(86, 83, 68, 0.35); border-radius: 4px; background: rgba(255, 255, 255, 0.6); color: inherit; }

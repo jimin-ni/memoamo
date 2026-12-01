@@ -8,6 +8,7 @@ import {
   browseYoutubeAction,
   connectYoutubeChannelAction,
   excludeReelAction,
+  removeChannelAction,
   restoreReelAction,
   type AddPostLinksResult,
   type AddYoutubePicksResult,
@@ -111,6 +112,8 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
   const [picker, setPicker] = useState<Picker | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set());
   const [pickOutcome, setPickOutcome] = useState<Record<string, YoutubePickOutcome>>({});
+  // 연결 끊기를 확인하는 중인 채널
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   if (!owner) return <p className="note">{tx("방 주인만 볼 수 있어요.", "Only the room owner can see this.")}</p>;
   const { channels, reels } = owner;
@@ -279,6 +282,26 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
     });
   };
 
+  // 채널 연결을 끊는다. 가져온 영상은 힙에 남는다.
+  const removeChannel = (id: string, title: string) => {
+    setBusyId(id);
+    setNote(null);
+    startTransition(async () => {
+      try {
+        const r = await removeChannelAction(id);
+        if (r.ok) {
+          setNote({ text: tx(`「${title}」 연결을 끊었어요. 영상 ${r.keptReels}개는 힙에 남아요`, `Disconnected “${title}”. Its ${r.keptReels} videos stay on the pile`), bad: false });
+          router.refresh();
+        } else setNote({ text: localize(r.message, lang), bad: true });
+      } catch {
+        setNote({ text: tx("끊지 못했어요. 잠시 뒤에 다시 해 주세요.", "Couldn’t disconnect. Please try again in a moment."), bad: true });
+      } finally {
+        setBusyId(null);
+        setConfirmId(null);
+      }
+    });
+  };
+
   const q = query.trim().toLowerCase();
   const matched = reels.filter((r) => (!onlyExcluded || r.excluded) && (!q || r.title.toLowerCase().includes(q)));
   const shown = matched.slice(0, LIST_MAX);
@@ -389,6 +412,26 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
                   {c.platform === "youtube" && c.url && (
                     <button type="button" className="ed-chip" disabled={busy} onClick={() => connect(c.url!)} title={tx(`새 영상 가져오기는 ${waitText(HEAP_FUNNEL_POLICY.importMinIntervalMs / 1000, lang)}에 한 번이에요`, `You can import new videos once every ${waitText(HEAP_FUNNEL_POLICY.importMinIntervalMs / 1000, lang)}`)}>
                       {tx("새 영상 가져오기", "Import new videos")}
+                    </button>
+                  )}
+                  {confirmId === c.id ? (
+                    <span className="ch-confirm" role="group" aria-label={tx("연결 끊기 확인", "Confirm disconnect")}>
+                      <small>
+                        {tx(
+                          `채널 연결을 끊어요. 가져온 영상 ${reels.filter((r) => r.channelId === c.id).length}개는 힙에 남아요`,
+                          `Disconnects the channel. Its ${reels.filter((r) => r.channelId === c.id).length} imported videos stay on the pile`,
+                        )}
+                      </small>
+                      <button type="button" className="btn small" disabled={busy} onClick={() => removeChannel(c.id, c.title)}>
+                        {busyId === c.id ? "…" : tx("끊기", "Disconnect")}
+                      </button>
+                      <button type="button" className="ed-chip" disabled={busy} onClick={() => setConfirmId(null)}>
+                        {tx("취소", "Cancel")}
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" className="ed-chip" disabled={busy} onClick={() => setConfirmId(c.id)}>
+                      {tx("연결 끊기", "Disconnect")}
                     </button>
                   )}
                 </li>

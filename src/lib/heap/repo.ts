@@ -1217,11 +1217,18 @@ export async function withImportLock<T>(
 }
 
 // 이 크리에이터의 마지막 가져오기 시각. 채널을 연결할 때 channels 행의 updated_at이 갱신되므로 그 최댓값이다. 없으면 null.
-export async function getLastImportAt(creatorId: string): Promise<Date | null> {
+// 가져오기 간격은 채널마다 센다: 유튜브 계정이 둘이면 둘째를 바로 연결할 수 있다.
+export async function getLastImportAt(creatorId: string, platform: HeapChannelPlatform, externalId: string): Promise<Date | null> {
   const rows = await db
     .select({ at: sql<string | null>`max(${heapCreatorChannels.updatedAt})` })
     .from(heapCreatorChannels)
-    .where(eq(heapCreatorChannels.creatorId, creatorId));
+    .where(
+      and(
+        eq(heapCreatorChannels.creatorId, creatorId),
+        eq(heapCreatorChannels.platform, platform),
+        eq(heapCreatorChannels.externalId, externalId),
+      ),
+    );
   const at = rows[0]?.at;
   return at ? new Date(at) : null;
 }
@@ -1285,6 +1292,35 @@ export async function claimCreatorChannel(
       })
       .returning({ id: heapCreatorChannels.id });
     return { ok: true as const, id: saved.id };
+  });
+}
+
+// 방 주인이 연결한 채널 하나를 끊는다. 가져온 영상은 힙에 남는다 (0007: 채널 연결을 지워도 영상의 출처와 링크는 남긴다).
+// 영상의 channel_id는 FK(on delete set null)가 비운다. 카드 뒷면의 업로더가 방 주인 이름으로 바뀌지 않게,
+// 비어 있는 uploader_name에 채널 이름을 먼저 적어 둔다. 채널 행이 지워지면 다른 크리에이터가 이 채널을 연결할 수 있다.
+export async function removeCreatorChannel(
+  creatorId: string,
+  channelId: string,
+): Promise<{ ok: true; keptReels: number } | Fail<"no-room" | "channel-not-found">> {
+  if (!isUuid(channelId)) return fail("channel-not-found");
+  return db.transaction(async (tx) => {
+    const roomRows = await tx.select({ id: heapRooms.id }).from(heapRooms).where(eq(heapRooms.creatorId, creatorId)).for("update");
+    const room = roomRows[0];
+    if (!room) return fail("no-room");
+    const owned = await tx
+      .select({ id: heapCreatorChannels.id, title: heapCreatorChannels.title })
+      .from(heapCreatorChannels)
+      .where(and(eq(heapCreatorChannels.id, channelId), eq(heapCreatorChannels.creatorId, creatorId)));
+    if (!owned[0]) return fail("channel-not-found");
+    // uploader_name 은 1~100자다. 채널 이름이 비었으면 null 그대로 둔다.
+    const name = owned[0].title.trim().slice(0, 100) || null;
+    const kept = await tx
+      .update(heapReels)
+      .set({ uploaderName: sql`coalesce(${heapReels.uploaderName}, ${name})` })
+      .where(eq(heapReels.channelId, channelId))
+      .returning({ id: heapReels.id });
+    await tx.delete(heapCreatorChannels).where(and(eq(heapCreatorChannels.id, channelId), eq(heapCreatorChannels.creatorId, creatorId)));
+    return { ok: true as const, keptReels: kept.length };
   });
 }
 

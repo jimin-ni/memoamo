@@ -36,6 +36,7 @@ import {
   type PastedReelInput,
   type PastedReelStatus,
   getLastImportAt,
+  removeCreatorChannel,
   getRoomByCreator,
   importReels,
   setReelExcluded,
@@ -175,13 +176,13 @@ export async function connectYoutubeChannelAction(channel: string): Promise<Conn
 
   try {
     const run = await withImportLock(viewer.id, async (): Promise<Outcome> => {
-      const interval = HEAP_FUNNEL_POLICY.importMinIntervalMs;
-      const last = await getLastImportAt(viewer.id);
-      const elapsed = last ? Date.now() - last.getTime() : interval;
-      if (elapsed < interval) return { kind: "tooSoon", retryAfterSec: Math.ceil((interval - elapsed) / 1000) };
-
+      // 간격은 채널마다다. 채널을 알아야 세므로 찾기(API 1유닛)가 먼저고, 찾기는 위의 메모리 제한기가 막는다.
       const found = await resolveYoutubeChannel(client, ref);
       if (!found) return { kind: "notFound" };
+      const interval = HEAP_FUNNEL_POLICY.importMinIntervalMs;
+      const last = await getLastImportAt(viewer.id, "youtube", found.externalId);
+      const elapsed = last ? Date.now() - last.getTime() : interval;
+      if (elapsed < interval) return { kind: "tooSoon", retryAfterSec: Math.ceil((interval - elapsed) / 1000) };
       // 채널 확인과 넣기는 한 트랜잭션이라 같은 채널을 두 사람이 동시에 연결할 수 없다 (늦은 쪽은 channel-taken).
       // 채널 행의 updated_at이 가져오기 간격의 기준이다. 업로드를 읽기 전에 먼저 갱신해, 중간에 실패해도 간격이 지켜진다.
       const saved = await claimCreatorChannel(
@@ -517,4 +518,19 @@ export async function excludeReelAction(reelId: string): Promise<SetExcludedResu
 // 뺀 영상을 힙으로 되돌린다.
 export async function restoreReelAction(reelId: string): Promise<SetExcludedResult> {
   return setExcluded(reelId, false);
+}
+
+// ---------- 채널 연결 끊기 ----------
+
+export type RemoveChannelResult =
+  | { ok: true; keptReels: number }
+  | Fail<"not-signed-in" | "not-creator" | "no-room" | "channel-not-found">;
+
+// 내가 연결한 채널을 끊는다. 가져온 영상은 힙에 남는다. 방은 세션으로 찾는다.
+export async function removeChannelAction(channelId: unknown): Promise<RemoveChannelResult> {
+  const auth = await requireSignedIn();
+  if ("ok" in auth) return auth;
+  if (typeof channelId !== "string") return fail("channel-not-found");
+  const result = await removeCreatorChannel(auth.viewer.id, channelId);
+  return result.ok ? result : fail(result.reason);
 }
