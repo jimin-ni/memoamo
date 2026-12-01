@@ -118,8 +118,11 @@ export function SplashStream({ k }: { k: string }) {
     els.forEach((el, i) => {
       const dur = (weight[i] / total) * FILL;
       const [line] = svg.createDrawable(el);
+      // 길이 0 대시도 브라우저가 시작점에 획 두께만 한 가는 선으로 그린다. 그래서 차오르기 전과 다 빠진 뒤에는 숨긴다
+      tl.set(line, { opacity: 1 }, at);
       tl.add(line, { draw: ["0 0", "0 1"], duration: dur, ease: "linear" }, at);
       tl.add(line, { draw: ["0 1", "1 1"], duration: dur, ease: "linear" }, at + FILL + HOLD);
+      tl.set(line, { opacity: 0 }, at + FILL + HOLD + dur);
       at += dur;
     });
     return () => {
@@ -141,7 +144,7 @@ export function SplashStream({ k }: { k: string }) {
       <g clipPath={`url(#${clip})`}>
         {FLOW_PIECES.map((p, i) => (
           <g key={i} clipPath={`url(#${clip}-${i})`}>
-            <path d={p.d} className="sp-stream" />
+            <path d={p.d} className="sp-stream" style={{ opacity: 0 }} />
           </g>
         ))}
       </g>
