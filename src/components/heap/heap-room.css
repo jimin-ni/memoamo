@@ -247,8 +247,6 @@
 }
 .heap-room .ed-top::-webkit-scrollbar { display: none; }
 .heap-room .ed-top > * { flex: none; }
-.heap-room .ed-top b { font: 500 16px var(--cp-display); text-transform: uppercase; }
-.heap-room .ed-room { font-family: var(--hand); font-size: 22px; line-height: 1; color: var(--clay); background: none; border: 0; padding: 0; margin-right: 4px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .heap-room .ed-top .btn { white-space: nowrap; }
 .heap-room .ed-top .ed-save { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heap-room .ed-more { font-size: 15px; line-height: 1; padding-inline: 10px; }
@@ -263,11 +261,7 @@
 .heap-room .ed-menu button:disabled { opacity: 0.45; cursor: default; }
 .heap-room .ed-menu button:focus-visible { outline: 2px solid var(--clay); }
 .heap-room .ed-menu kbd { font: 11px var(--ui); color: rgba(47, 44, 36, 0.55); }
-/* 좁은 방 자리: 위 막대의 글자를 덜어 낸다 (꾸미기 제목, 저장 상태 글) */
-@container (max-width: 1500px) {
-  .heap-room .ed-top > b { display: none; }
-  .heap-room .ed-room { max-width: 140px; }
-}
+/* 좁은 방 자리: 위 막대의 저장 상태 글을 덜어 낸다 */
 @container (max-width: 1200px) {
   .heap-room .ed-top { gap: 5px; padding: 0 6px; }
   .heap-room .ed-top .ed-save { display: none; }
@@ -519,9 +513,6 @@
 .heap-room .ed-calrow { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 4px; background: rgba(86, 83, 68, 0.07); }
 .heap-room .ed-calrow input { font: 13px var(--ui); color: var(--ink); background: #fff8ec; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; padding: 6px 8px; }
 /* 위 막대의 방 이름: 누르면 그 자리에서 고친다 (B8) */
-.heap-room button.ed-room { background: none; border: 0; padding: 2px 4px; border-radius: 4px; cursor: text; }
-.heap-room button.ed-room:hover { background: rgba(166, 97, 60, 0.12); }
-.heap-room button.ed-room:focus-visible { outline: 2px solid var(--clay); }
 .heap-room .ed-name { position: relative; display: flex; align-items: center; gap: 6px; }
 .heap-room .ed-name input { width: 220px; font: 22px/1 var(--hand); color: var(--clay); background: #fff8ec; border: 1px solid var(--clay); border-radius: 4px; padding: 2px 8px; }
 .heap-room .ed-name input[aria-invalid="true"] { border-color: #c2452d; }

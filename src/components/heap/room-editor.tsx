@@ -20,10 +20,10 @@ import { catalogueLabel } from "@/lib/heap/catalogue-label";
 import { useLocalize } from "@/lib/i18n/use-localize";
 
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
-// B8: 방 이름 고치기(위 막대의 이름을 누른다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
+// B8: 방 이름 고치기(체크리스트의 방 이름 단추가 위 막대에 이름 칸을 연다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V, 왼쪽 판 VIEW 의 단추), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
 //     저장 전으로(이번 방문에서 저장하기 바로 전의 모습을 다시 깐다, 되돌릴 수 있다). B9: 템플릿 탭, 체크리스트(setup-checklist.tsx)의 단추.
 // 가구를 집고 끌고 돌리는 일, 팔레트, 모양 바꾸기, 되돌리기 기록은 엔진(engine/edit.js)이 한다. 이 컴포넌트는 그 위의 단추들이다:
-// 위 막대(되돌리기, 위에서 보기, 맞추기, ⋯ 메뉴(시간, 처음으로, 저장 전으로, 팔로워로 보기), 저장, 나가기), 아래 독(가구 · 기능 · 색·무늬 · 템플릿 · 채널 탭),
+// 위 막대(되돌리기, 맞추기, ⋯ 메뉴(시간, 처음으로, 저장 전으로), 저장, 나가기), 왼쪽 DECORATE 판(보기, 가구), 오른쪽 CREATOR TOOLS 판(기능 · 색 · 템플릿 · 채널 · 통계),
 // 고른 가구 위의 막대, 가구 아래의 기능 말풍선, 기능 표, 알림.
 // 엔진과는 방 루트 요소의 이벤트로만 이야기한다: heap:get 으로 한 번 읽고, heap:editcmd 로 시키고, heap:editstate 로 듣고,
 // heap:thumb 으로 가구 그림을 받는다 (engine/dock-thumbs.js). 말풍선과 기능 표의 자리는 엔진이 프레임마다 정한다.
@@ -390,7 +390,7 @@ export function RoomEditor({
   const goSection = (k: "fn" | "pal" | "ch") => sections.current[k]?.scrollIntoView({ block: "start", behavior: "smooth" });
   // FEATURES 섹션 위에 있는 동안은 기능을 달 수 있는 빈 가구에도 점선 + 표를 보인다
   const [fnHint, setFnHint] = useState(false);
-  // 위 막대의 ⋯ 메뉴 (시간, 처음으로, 저장 전으로, 팔로워로 보기). left 는 메뉴를 펼칠 자리(방 루트 기준 px)
+  // 위 막대의 ⋯ 메뉴 (시간, 처음으로, 저장 전으로). left 는 메뉴를 펼칠 자리(방 루트 기준 px)
   const [menu, setMenu] = useState<{ left: number } | null>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
   // 위 막대에서 고치는 중인 방 이름 (null 이면 고치지 않는다)과 그 이름이 왜 안 되는지
@@ -930,12 +930,8 @@ export function RoomEditor({
   return (
     <>
       <div className="ed-top" role="toolbar" aria-label={tx("꾸미기", "Decorate")}>
-        <b>{tx("꾸미기", "Decorate")}</b>
-        {nameDraft === null ? (
-          <button className="ed-room" type="button" onClick={startName} disabled={busy} title={tx("눌러서 방 이름 바꾸기 · 저장하면 팔로워에게 보여요", "Click to rename the room · followers see it once you save")}>
-            {shownName}
-          </button>
-        ) : (
+        {/* 위 막대에는 꾸미기 제목과 방 이름을 두지 않는다. 체크리스트의 「방 이름」 단추를 누를 때만 이름 칸이 열린다 */}
+        {nameDraft !== null && (
           <span className="ed-name">
             <input
               autoFocus
@@ -990,7 +986,7 @@ export function RoomEditor({
             const r = rootRef.current?.getBoundingClientRect();
             setMenu({ left: b && r ? Math.max(8, Math.min(b.left - r.left, r.width - 228)) : 8 });
           }}
-          title={tx("시간, 처음으로, 저장 전으로, 팔로워로 보기", "Time, reset, before save, view as follower")}
+          title={tx("시간, 처음으로, 저장 전으로", "Time, reset, before save")}
           aria-label={tx("더 보기", "More")}
         >
           ⋯
@@ -1039,18 +1035,6 @@ export function RoomEditor({
               {tx("저장 전으로", "Before save")}
             </button>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            disabled={busy}
-            onClick={() => {
-              setMenu(null);
-              setPreview(true);
-            }}
-            title={tx("팔로워에게 보이는 모습 (V)", "What followers see (V)")}
-          >
-            {tx("팔로워로 보기", "View as follower")} <kbd>V</kbd>
-          </button>
         </div>
       )}
 
@@ -1287,6 +1271,10 @@ export function RoomEditor({
             </button>
             <button type="button" className="ed-btn" aria-pressed={plan} disabled={busy} onClick={() => !plan && cmd({ op: "plan" })} title={tx("위에서 보기 (T)", "Top view (T)")}>
               {tx("위에서 보기", "Top view")}
+            </button>
+            {/* 팔로워로 보기: 3D 보기 밑. 누르면 꾸미기 화면을 숨기고 팔로워에게 보이는 방을 보인다 */}
+            <button type="button" className="ed-btn" disabled={busy} onClick={() => setPreview(true)} title={tx("팔로워에게 보이는 모습 (V)", "What followers see (V)")}>
+              {tx("팔로워로 보기", "View as follower")}
             </button>
           </div>
         </section>
