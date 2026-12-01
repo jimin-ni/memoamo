@@ -463,6 +463,8 @@ export function HeapRoom({
         dataBase: DATA_BASE,
         data: mountData,
         resume: r,
+        // 그래픽 켬/끔의 처음 값: 엔진이 첫 그림 전에 넣어 셰이더를 한 번만 짓는다 (engine/index.js). 바뀐 값은 heap:fxpreset 으로 간다
+        fx: fxLevelRef.current,
         viewerName,
         signedIn,
         roomUuid: data.roomUuid,

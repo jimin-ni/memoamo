@@ -42,7 +42,8 @@ export function setupLoop(ctx) {
   rehostSitCam();
 
   // 한 장 그리기. 방 효과(fx.js, ?debug=1)가 있으면 그 체인으로, 없으면 장면을 바로 그린다
-  const draw = () => (ctx.draw ? ctx.draw() : renderer.render(scene, camera));
+  // 그리기 전에 빌려준 점광원을 램프 자리로 옮긴다 (furniture.js 의 syncLights: 점광원 수를 늘 같게)
+  const draw = () => { ctx.syncLights?.(); return ctx.draw ? ctx.draw() : renderer.render(scene, camera); };
 
   // 프레임 루프
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -47,8 +47,28 @@ export function setupFurniture(ctx) {
     if (l) lent.set(l, build);
     return l ?? null;
   };
+  // 빌린 쪽은 점광원을 자기 묶음에 붙이지만(g.add), 숨긴 묶음 아래의 빛은 three 가 세지 않는다: 온보딩이 아직 떨어지지 않은 가구를 숨기면(intro.js)
+  // 점광원 수가 바뀌어 모든 셰이더를 다시 짓는다 (2026-12-01 측정: 온보딩 한 번에 PBR 셰이더 약 50 번, 필요한 것은 11 개).
+  // 그래서 그리기 전마다 빛을 장면 바로 아래로 옮기고, 빛이 있던 자리에 빈 표식(anchor)을 남겨 그 위치를 따라간다.
+  // 표식이 숨은 묶음 안에 있으면 세기를 0 으로 둔다: 숨은 램프는 전처럼 비추지 않고, 점광원 수는 늘 POOL 이다.
+  const anchors = new Map(); // 점광원 → 표식
+  const shown = o => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; };
+  ctx.syncLights = () => {
+    for (const l of lent.keys()) {
+      if (l.parent !== scene) {
+        if (!l.parent) continue; // 아직 붙이지 않았다
+        const a = anchors.get(l) ?? new THREE.Object3D();
+        a.name = 'lamp-light-anchor'; a.position.copy(l.position);
+        l.parent.add(a); scene.add(l); anchors.set(l, a);
+      }
+      const a = anchors.get(l);
+      if (!a) continue;
+      a.updateWorldMatrix(true, false); l.position.setFromMatrixPosition(a.matrixWorld);
+      if (!shown(a)) l.intensity = 0;
+    }
+  };
   // 이 build 가 빌린 점광원을 장면으로 돌려받는다 (다시 짓기 전에: 묶음과 함께 지워지지 않게)
-  function takeBack(build) { for (const [l, b] of lent) if (b === build) { lent.delete(l); park(l); } }
+  function takeBack(build) { for (const [l, b] of lent) if (b === build) { lent.delete(l); anchors.get(l)?.removeFromParent(); anchors.delete(l); park(l); } }
   // 작은 빛(glow)은 빛만 내는 것이라 몫을 먼저 받는다: 작은 빛, 손으로 만든 램프, 램프 모델 순서다.
   function lampLight(build, it) {
     if (!isLit(it)) return null;
