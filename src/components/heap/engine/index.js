@@ -194,6 +194,7 @@ async function fontsReady(F, art) {
   const wait = Promise.all([art,
     document.fonts.load('40px "Nanum Pen Script"', '가나 abc'), document.fonts.load('600 20px "IBM Plex Sans KR"', '만 1234'),
     document.fonts.load(`20px ${F.pixel}`, '가나 abc'), document.fonts.load(`20px ${F.rounded}`, '가나 @abc'), document.fonts.load(`500 20px ${F.body}`, '2026.11'),
+    document.fonts.load(`500 20px ${F.spine}`, '가나 ABC'),
   ]);
   await Promise.race([wait, new Promise(r => setTimeout(r, 3000))]);
 }

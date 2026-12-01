@@ -81,7 +81,6 @@
 .heap-room .btn.ghost:hover:not(:disabled):not([aria-disabled="true"]), .heap-room .btn.paper:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--cp-cream); }
 .heap-room .btn[hidden] { display: none; }
 .heap-room .btn:focus-visible { outline: 2px solid var(--cp-white); outline-offset: 2px; box-shadow: 0 0 0 4px var(--cp-ink); }
-.heap-room .btn .k { opacity: 0.6; margin-right: 6px; font-variant-numeric: tabular-nums; }
 /* 쪽지 트리: 나온 쪽지 옆의 ‹ › (tree.js). HUD 는 pointer-events 가 꺼져 있어 단추만 받는다. */
 .heap-room .tree-step { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--cp-ink); border-radius: 4px; font: 700 28px/1 var(--cp-ui); color: var(--cp-ink); background: var(--cp-white); cursor: pointer; }
 .heap-room .tree-step.prev { left: max(16px, env(safe-area-inset-left, 0px)); }

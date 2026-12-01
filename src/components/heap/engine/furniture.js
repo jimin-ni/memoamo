@@ -144,7 +144,7 @@ export function setupFurniture(ctx) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, LOW.albumH, LOW.albumD), flat(a.color));
       m.position.set(lx, y2 + LOW.albumH / 2, 0); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
       const lc = makeCanvas(96, 360), lt = canvasTexture(lc);
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, ctx.shelf.labelH), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9 }));
+      const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, ctx.shelf.labelH), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9, transparent: true }));
       label.material.userData.repaint = () => ctx.updateAlbums();
       label.position.set(lx, y2 + LOW.albumH / 2, LOW.albumD / 2 + 0.002); label.userData.album = a.key;
       g.add(m, label); add(m); add(label);
@@ -193,8 +193,8 @@ export function setupFurniture(ctx) {
         m.position.set(lx, 0.995 + 0.26, 0); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
         const lc = makeCanvas(96, 360);
         const lt = canvasTexture(lc);
-        const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.41), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9 }));
-        label.material.userData.repaint = () => ctx.updateAlbums(); // 이름표는 종이, 잉크, 포인트 색으로 그린다 (shelf.js)
+        const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.41), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9, transparent: true }));
+        label.material.userData.repaint = () => ctx.updateAlbums(); // 이름표는 바탕 없이 글자만 그린다 (shelf.js)
         label.position.set(lx, 0.995 + 0.26, 0.181); label.userData.album = a.key;
         g.add(m, label); add(m); add(label);
         ctx.shelf.albums.push({ ...a, mesh: m, label, lc, lt });
