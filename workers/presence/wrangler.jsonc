@@ -12,7 +12,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "vars": {
     // 웹소켓을 열 수 있는 사이트 (쉼표로 여러 개)
-    "ALLOWED_ORIGINS": "https://creators-mini-rooms.onrender.com"
+    "ALLOWED_ORIGINS": "https://memoamo.xyz,https://creators-mini-rooms.onrender.com"
   },
   // 오류와 console 로그만 남긴다. 요청마다 자동으로 남는 기록(invocation logs)은 끈다: 방문자 정보를 모으지 않는다
   "observability": {
