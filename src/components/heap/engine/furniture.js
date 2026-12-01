@@ -39,10 +39,18 @@ export function setupFurniture(ctx) {
   // 독의 그림(dock-thumbs.js)처럼 방의 build 가 아닌 것에는 빌려주지 않고 새로 만든다 (자기 장면이다).
   const POOL = MAX_LAMP_LIGHTS + 1;
   const park = l => { l.intensity = 0; l.color.set(0xffb86b); l.distance = 9; l.decay = 1.2; l.position.set(0, -50, 0); scene.add(l); };
-  const pool = Array.from({ length: POOL }, () => { const l = new THREE.PointLight(); park(l); return l; });
+  // 몫의 크기는 방이 쓰는 만큼 단계(4, 8, 16)로 잡는다. 점광원 하나하나가 모든 PBR 셰이더에 들어가 짓는 시간이 그만큼 는다
+  // (2026-12-01 측정, 캐시 없이 셰이더 하나: 4 개 135 ms, 8 개 210 ms, 16 개 386 ms). 쓰지 않는 몫은 세기 0 이라 화면은 같다.
+  // 꾸미기에서 빛을 더 넣어 단계를 넘을 때만 다음 단계로 늘린다 (그때 한 번 셰이더를 다시 짓는다).
+  const TIERS = [4, 8, POOL];
+  const pool = [];
+  const grow = need => { const size = TIERS.find(t => t >= need) ?? POOL; while (pool.length < size) { const l = new THREE.PointLight(); park(l); pool.push(l); } };
+  // 이 목록이 쓸 몫을 미리 잡는다: 몫을 차지하는 빛(MAX_LAMP_LIGHTS 까지)과 글로브 하나. 램프 모델을 알아보려면 카탈로그가 있어야 한다 (index.js 가 먼저 읽는다)
+  ctx.sizeLights = items => grow(Math.min(MAX_LAMP_LIGHTS, items.filter(takesLight).length) + 1);
   const lent = new Map(); // 빌려준 점광원 → 빌린 build
   ctx.lendLight = build => {
     if (build !== ctx.build) return null;
+    if (pool.every(x => lent.has(x))) grow(pool.length + 1);
     const l = pool.find(x => !lent.has(x));
     if (l) lent.set(l, build);
     return l ?? null;
@@ -391,6 +399,7 @@ export function setupFurniture(ctx) {
   ctx.build = { group: null, groups: [], obst: [], items: [], lamps: [], slots: [], slotMeshes: [], seats: [], seatMeshes: [], rugMeshes: [], loads: new Set() };
   function buildItems(items, first = false) {
     if (ctx.build.group) { takeBack(ctx.build); scene.remove(ctx.build.group); disposeScene(ctx.build.group, ctx.KEPT); }
+    ctx.sizeLights(items);
     shelfParts.length = 0; ctx.shelf = null;
     if (ctx.build.loads.size) ctx.cancelThumbs(ctx.build.loads); // 바뀐 가구가 아직 받던 썸네일은 여기서 멈춘다
     // groups[i]: items[i] 로 지은 그룹 (userData.itemIndex = i). 꾸미기(edit.js)가 메시에서 가구를 찾고, 끄는 동안 이 그룹만 옮긴다.

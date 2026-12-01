@@ -104,6 +104,9 @@ async function run(ctx) {
   setupFixtures(ctx); // 예전 고정 소품을 가구로 (좌식 탁자, 휴대폰, 방명록, 스크린, 포스터, 창)
   setupSlots(ctx);
   setupModels(ctx);
+  // 카탈로그를 먼저 읽는다: 첫 빌드가 램프 모델을 알아보고 점광원 몫의 크기를 정한다 (furniture.js 의 sizeLights)
+  await ctx.getCatalogue();
+  if (ctx.disposed) return;
   // 받침 위에 선 작은 가구를 받침의 윗면에 딱 맞춰 짓는다 (surfaces.ts 의 settleItems: 러브쑤 방의 조리대 위 물건 0.9 → 0.84).
   // DB 는 고치지 않는다. 기준(original, baseLayout)도 맞춘 값으로 두어 꾸미기가 바뀐 것으로 보지 않고, 다음 저장에 맞춘 값이 들어간다.
   // 다시 마운트(opts.resume)는 이미 맞춘 목록을 이어받는다.
