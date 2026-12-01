@@ -48,10 +48,22 @@ export function SplashChannel({ k }: { k: string }) {
 //   x0~x1: 이 마디가 칠할 수 있는 다리 범위(LEG_CUTS 기준). 획 두께(9.5)가 다리 폭보다 넓어
 //   옆 다리까지 칠하면, 빠진 자리에 흰 조각이 남는다. 그래서 마디마다 자기 다리만 칠하게 자른다.
 //   세로 마디는 위아래로 EXT 만큼 늘려 반원과 겹친다. 맞닿기만 하면 이음매에 검은 실선이 보인다.
-//   y0~y1: 칠할 수 있는 높이. 반원은 획 두께가 반지름의 두 배보다 넓어, 안쪽 획이 중심 너머(틈 끝 쪽)로
-//   튀어나와 옆 다리에 흰 선을 미리 긋는다. 그래서 반원은 꺾이는 높이 바깥쪽만 칠하게 자른다.
-type Piece = { d: string; kind: "down" | "up" | "turn"; x0: number; x1: number; y0: number; y1: number };
+//   y0~y1: 칠할 수 있는 높이. 반원은 꺾이는 높이 바깥쪽만 칠하게 자른다.
+//   반원은 FLOW 의 반지름(약 3.8)에 두께 9.5 로 그리면 안쪽 획이 중심을 넘어 반대편까지 쐐기처럼 뻗어,
+//   물보다 앞에 가는 흰 선이 생긴다. 그래서 반원은 반지름 SECTOR/2, 두께 SECTOR 로 그린다.
+//   안쪽 끝이 정확히 중심에 닿아, 중심에서 펼쳐지는 부채꼴이 된다. SECTOR 는 굽이 바깥 끝(중심에서 약 8)보다 크게.
+//   len: 속도 계산용 길이. 반원은 원래 반지름 기준(πr)으로 잰다.
+type Piece = {
+  d: string;
+  kind: "down" | "up" | "turn";
+  len: number;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+};
 const EXT = 0.6;
+const SECTOR = 10;
 const legOf = (x: number) => LEG_CUTS.findIndex((c, i) => x >= c && x < LEG_CUTS[i + 1]);
 const FLOW_PIECES: Piece[] = (() => {
   const t = FLOW.split(" ");
@@ -71,6 +83,7 @@ const FLOW_PIECES: Piece[] = (() => {
       out.push({
         d: `M${x} ${y - s * EXT} V${ny + s * EXT}`,
         kind: s > 0 ? "down" : "up",
+        len: Math.abs(ny - y),
         x0: LEG_CUTS[leg],
         x1: LEG_CUTS[leg + 1],
         y0: -2,
@@ -80,13 +93,17 @@ const FLOW_PIECES: Piece[] = (() => {
       i += 1;
     } else {
       // "A<rx>" ry rot large sweep x y: 토큰 7개
-      const arc = t.slice(i, i + 7).join(" ");
+      const r = Number(t[i].slice(1));
+      const sweep = t[i + 4];
       const nx = Number(t[i + 5]);
+      const cx = (x + nx) / 2;
+      const h = SECTOR / 2;
       // 위쪽 반원(틈 위, y 8~9.5)은 그 높이 위만, 아래쪽 반원(틈 아래, y 19.5)은 그 높이 아래만
       const top = y < 14;
       out.push({
-        d: `M${x} ${y} ${arc}`,
+        d: `M${cx - h} ${y} A${h} ${h} 0 0 ${sweep} ${cx + h} ${y}`,
         kind: "turn",
+        len: Math.PI * r,
         x0: LEG_CUTS[legOf(x)],
         x1: LEG_CUTS[legOf(nx) + 1],
         y0: top ? -2 : y,
@@ -109,7 +126,7 @@ export function SplashStream({ k }: { k: string }) {
   const root = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const els = [...root.current!.querySelectorAll<SVGPathElement>(".sp-stream")];
-    const weight = els.map((el, i) => el.getTotalLength() * PACE[FLOW_PIECES[i].kind]);
+    const weight = FLOW_PIECES.map((p) => p.len * PACE[p.kind]);
     const total = weight.reduce((a, b) => a + b, 0);
     const FILL = 2500; // 차오르기
     const HOLD = 400; // 가득 찬 채 머무르기
@@ -117,12 +134,17 @@ export function SplashStream({ k }: { k: string }) {
     let at = 0;
     els.forEach((el, i) => {
       const dur = (weight[i] / total) * FILL;
-      const [line] = svg.createDrawable(el);
-      // 길이 0 대시도 브라우저가 시작점에 획 두께만 한 가는 선으로 그린다. 그래서 차오르기 전과 다 빠진 뒤에는 숨긴다
-      tl.set(line, { opacity: 1 }, at);
-      tl.add(line, { draw: ["0 0", "0 1"], duration: dur, ease: "linear" }, at);
-      tl.add(line, { draw: ["0 1", "1 1"], duration: dur, ease: "linear" }, at + FILL + HOLD);
-      tl.set(line, { opacity: 0 }, at + FILL + HOLD + dur);
+      // svg.createDrawable 은 pathLength="1000" 을 붙이는데, Chromium 은 pathLength 가 붙은 반원 대시를
+      // 그릴 때 아직 안 닿은 반원 끝쪽에 얇은 쐐기를 잘못 그린다(물보다 앞서 보이던 흰 선).
+      // 그래서 실제 길이로 대시를 직접 움직인다. 대시 L, 틈 L 에서 offset L(빈) 에서 0(가득), -L(빈)
+      const L = el.getTotalLength();
+      el.setAttribute("stroke-dasharray", `${L} ${L}`);
+      el.setAttribute("stroke-dashoffset", `${L}`);
+      // 길이 0 대시도 시작점에 가는 선이 남을 수 있어, 차오르기 전과 다 빠진 뒤에는 숨긴다
+      tl.set(el, { opacity: 1 }, at);
+      tl.add(el, { strokeDashoffset: [L, 0], duration: dur, ease: "linear" }, at);
+      tl.add(el, { strokeDashoffset: [0, -L], duration: dur, ease: "linear" }, at + FILL + HOLD);
+      tl.set(el, { opacity: 0 }, at + FILL + HOLD + dur);
       at += dur;
     });
     return () => {
@@ -144,7 +166,11 @@ export function SplashStream({ k }: { k: string }) {
       <g clipPath={`url(#${clip})`}>
         {FLOW_PIECES.map((p, i) => (
           <g key={i} clipPath={`url(#${clip}-${i})`}>
-            <path d={p.d} className="sp-stream" style={{ opacity: 0 }} />
+            <path
+              d={p.d}
+              className="sp-stream"
+              style={{ opacity: 0, strokeWidth: p.kind === "turn" ? SECTOR : undefined }}
+            />
           </g>
         ))}
       </g>
