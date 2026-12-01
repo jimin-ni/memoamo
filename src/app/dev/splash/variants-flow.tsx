@@ -48,7 +48,9 @@ export function SplashChannel({ k }: { k: string }) {
 //   x0~x1: 이 마디가 칠할 수 있는 다리 범위(LEG_CUTS 기준). 획 두께(9.5)가 다리 폭보다 넓어
 //   옆 다리까지 칠하면, 빠진 자리에 흰 조각이 남는다. 그래서 마디마다 자기 다리만 칠하게 자른다.
 //   세로 마디는 위아래로 EXT 만큼 늘려 반원과 겹친다. 맞닿기만 하면 이음매에 검은 실선이 보인다.
-type Piece = { d: string; kind: "down" | "up" | "turn"; x0: number; x1: number };
+//   y0~y1: 칠할 수 있는 높이. 반원은 획 두께가 반지름의 두 배보다 넓어, 안쪽 획이 중심 너머(틈 끝 쪽)로
+//   튀어나와 옆 다리에 흰 선을 미리 긋는다. 그래서 반원은 꺾이는 높이 바깥쪽만 칠하게 자른다.
+type Piece = { d: string; kind: "down" | "up" | "turn"; x0: number; x1: number; y0: number; y1: number };
 const EXT = 0.6;
 const legOf = (x: number) => LEG_CUTS.findIndex((c, i) => x >= c && x < LEG_CUTS[i + 1]);
 const FLOW_PIECES: Piece[] = (() => {
@@ -71,6 +73,8 @@ const FLOW_PIECES: Piece[] = (() => {
         kind: s > 0 ? "down" : "up",
         x0: LEG_CUTS[leg],
         x1: LEG_CUTS[leg + 1],
+        y0: -2,
+        y1: 30,
       });
       y = ny;
       i += 1;
@@ -78,7 +82,16 @@ const FLOW_PIECES: Piece[] = (() => {
       // "A<rx>" ry rot large sweep x y: 토큰 7개
       const arc = t.slice(i, i + 7).join(" ");
       const nx = Number(t[i + 5]);
-      out.push({ d: `M${x} ${y} ${arc}`, kind: "turn", x0: LEG_CUTS[legOf(x)], x1: LEG_CUTS[legOf(nx) + 1] });
+      // 위쪽 반원(틈 위, y 8~9.5)은 그 높이 위만, 아래쪽 반원(틈 아래, y 19.5)은 그 높이 아래만
+      const top = y < 14;
+      out.push({
+        d: `M${x} ${y} ${arc}`,
+        kind: "turn",
+        x0: LEG_CUTS[legOf(x)],
+        x1: LEG_CUTS[legOf(nx) + 1],
+        y0: top ? -2 : y,
+        y1: top ? y : 30,
+      });
       x = nx;
       y = Number(t[i + 6]);
       i += 7;
@@ -120,7 +133,7 @@ export function SplashStream({ k }: { k: string }) {
         <LogoClip id={clip} />
         {FLOW_PIECES.map((p, i) => (
           <clipPath key={i} id={`${clip}-${i}`}>
-            <rect x={p.x0} y={-2} width={p.x1 - p.x0} height={32} />
+            <rect x={p.x0} y={p.y0} width={p.x1 - p.x0} height={p.y1 - p.y0} />
           </clipPath>
         ))}
       </defs>
