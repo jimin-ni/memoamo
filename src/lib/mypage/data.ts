@@ -3,7 +3,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { getOpenBubbleRoomId, getRoomByCreator, getVisitCounts, listCreatorChannels } from "@/lib/heap/repo";
+import { getOpenBubbleRoomId, getRoomByCreator, getVisitCounts } from "@/lib/heap/repo";
 import { getNoteCounts } from "@/lib/heap/notes-repo";
 import { listMyBlocks } from "@/lib/heap/blocks-repo";
 import { getRoom } from "@/lib/bubble/repo";
@@ -21,10 +21,7 @@ export async function loadMyPageData(): Promise<MyPageData | null> {
   const [blocks, room] = await Promise.all([listMyBlocks(user.id), getRoomByCreator(user.id)]);
   let creator: MyCreatorData | null = null;
   if (canChat || room) {
-    const [openRoomId, channels] = await Promise.all([
-      canChat ? getOpenBubbleRoomId(user.id) : null,
-      listCreatorChannels(user.id),
-    ]);
+    const openRoomId = canChat ? await getOpenBubbleRoomId(user.id) : null;
     const [visits, notes, chatRoom] = await Promise.all([
       room ? getVisitCounts(room.id) : { today: 0, total: 0 },
       room ? getNoteCounts(room.id, user.id) : { received: 0, unread: 0, replied: 0 },
@@ -35,7 +32,6 @@ export async function loadMyPageData(): Promise<MyPageData | null> {
       visits,
       notes,
       chat: canChat ? { openRoomId, members: chatRoom?.member_count ?? 0 } : null,
-      channels: channels.map((c) => ({ platform: c.platform, title: c.title, url: c.channelUrl })),
     };
   }
 

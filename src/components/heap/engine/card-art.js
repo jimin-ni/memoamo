@@ -19,22 +19,13 @@ export function setupCardArt(ctx) {
   };
   for (const d of Object.values(DIMS)) { d.CH = d.B + d.PH + d.STRIP; d.w = d.CW * S; d.h = d.CH * S; d.geo = new THREE.PlaneGeometry(d.w, d.h); }
 
-  // 붙여 넣은 게시물 카드(인스타그램·틱톡·X)의 색: 방 팔레트에서 플랫폼마다 하나씩 가져온다.
-  const LINK_TONE = { instagram: 'accent', tiktok: 'olive', x: 'ink' };
+  // 썸네일이 없는 카드(X 등)의 색: 방 팔레트에서 플랫폼마다 하나씩 가져온다.
+  const LINK_TONE = { x: 'ink' };
   // 플랫폼 표시. 로고 파일을 쓰지 않고 선 몇 개로 그린다. col 은 선 색이다.
   function platformMark(g, platform, cx, cy, s, col) {
     g.save();
     g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(2, s * 0.1); g.lineCap = 'round'; g.lineJoin = 'round';
-    if (platform === 'instagram') {
-      const r = s * 0.3;
-      g.beginPath(); g.roundRect(cx - s * 0.75, cy - s * 0.75, s * 1.5, s * 1.5, r); g.stroke();
-      g.beginPath(); g.arc(cx, cy, s * 0.42, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.arc(cx + s * 0.46, cy - s * 0.46, s * 0.1, 0, Math.PI * 2); g.fill();
-    } else if (platform === 'tiktok') {
-      g.beginPath(); g.arc(cx - s * 0.3, cy + s * 0.5, s * 0.3, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.moveTo(cx, cy + s * 0.5); g.lineTo(cx, cy - s * 0.75); g.stroke();
-      g.beginPath(); g.moveTo(cx, cy - s * 0.75); g.quadraticCurveTo(cx + s * 0.8, cy - s * 0.55, cx + s * 0.55, cy - s * 0.02); g.stroke();
-    } else if (platform === 'x') {
+    if (platform === 'x') {
       g.beginPath(); g.moveTo(cx - s * 0.6, cy - s * 0.6); g.lineTo(cx + s * 0.6, cy + s * 0.6); g.stroke();
       g.beginPath(); g.moveTo(cx + s * 0.6, cy - s * 0.6); g.lineTo(cx - s * 0.6, cy + s * 0.6); g.stroke();
     } else {

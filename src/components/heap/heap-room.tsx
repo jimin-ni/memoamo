@@ -93,7 +93,7 @@ export type HeapRoomData = {
   // changed: 로그인한 사람이 마지막으로 다녀간 뒤 바뀐 방이면 true (문에 붙은 방 목록에 점이 찍힌다). 로그인하지 않았으면 모두 false.
   rooms: { id: string; name: string; blurb: string; changed: boolean; shot: string }[];
   layout: Record<string, unknown>;
-  // platform: heap_reels.platform (유튜브는 썸네일 카드, 인스타그램·틱톡은 제목 카드) · url: 정규 원본 주소
+  // platform: heap_reels.platform (유튜브는 썸네일 카드, 썸네일이 없는 플랫폼은 제목 카드) · url: 정규 원본 주소
   reels: {
     id: string;
     platform: string;

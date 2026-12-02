@@ -37,7 +37,7 @@ const EXACT: Record<string, string> = {
   "연결할 수 있는 채널 수를 넘었어요.": "You’ve reached the channel limit.",
   "지금은 영상 가져오기를 쓸 수 없어요.": "Video import isn’t available right now.",
   "영상을 가져오지 못했어요. 잠시 뒤에 다시 해 주세요.": "Couldn’t import videos. Please try again in a moment.",
-  "받을 수 있는 링크가 없어요. 인스타그램이나 틱톡 게시물 주소를 한 줄에 하나씩 붙여 넣어 주세요.": "No usable links. Paste Instagram or TikTok post addresses, one per line.",
+  "유튜브 영상 링크만 넣을 수 있어요. 한 줄에 하나씩 붙여 넣어 주세요.": "Only YouTube video links can be added. Paste one per line.",
   "한 번에 붙여 넣을 수 있는 링크 수를 넘었어요. 나눠서 넣어 주세요.": "Too many links at once. Please paste them in smaller batches.",
   "영상을 찾을 수 없어요.": "Video not found.",
   "뺄 수 있는 영상 수를 넘었어요.": "You can’t hide any more videos.",

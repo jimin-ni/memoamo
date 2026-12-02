@@ -16,7 +16,6 @@ import { HEAP_FUNNEL_POLICY, HEAP_POLICY } from "@/lib/heap/policy";
 import type {
   HeapChannelPlatform,
   HeapPiecePlatform,
-  HeapStorableLinkPlatform,
   ParsedPiece,
 } from "@/lib/heap/platform";
 import { allocateCaps, classifyReel, REEL_CLASSES, type ReelClass, type ReelCounts } from "@/lib/heap/caps";
@@ -1362,13 +1361,13 @@ export async function importReels(input: {
     const existingKeys = new Set(existing.map((reel) => `${reel.platform}:${reel.externalId}`));
 
     // 지금 힙에 보이는 영상의 갈래별 수 (뺀 영상은 세지 않는다)
-    const have: ReelCounts = { shorts: 0, long: 0, instagram: 0 };
+    const have: ReelCounts = { shorts: 0, long: 0 };
     for (const reel of existing) {
       if (!excluded.has(`${reel.platform}:${reel.externalId}`)) have[classifyReel(reel)] += 1;
     }
 
     let skippedExcluded = 0;
-    const fresh: Record<ReelClass, ImportCandidate[]> = { shorts: [], long: [], instagram: [] };
+    const fresh: Record<ReelClass, ImportCandidate[]> = { shorts: [], long: [] };
     const refresh: ImportCandidate[] = [];
     for (const candidate of input.candidates) {
       const key = `youtube:${candidate.externalId}`;
@@ -1380,18 +1379,17 @@ export async function importReels(input: {
     const available: ReelCounts = {
       shorts: have.shorts + fresh.shorts.length,
       long: have.long + fresh.long.length,
-      instagram: have.instagram + fresh.instagram.length,
     };
     const allocation = allocateCaps(available);
     const chosen: ImportCandidate[] = [];
-    const added = { shorts: 0, long: 0 };
+    const added: ReelCounts = { shorts: 0, long: 0 };
     let skippedByCap = 0;
     for (const cls of REEL_CLASSES) {
       const slots = Math.max(0, allocation[cls] - have[cls]);
       const take = fresh[cls].slice(0, slots);
       skippedByCap += fresh[cls].length - take.length;
       chosen.push(...take);
-      if (cls !== "instagram") added[cls] = take.length;
+      added[cls] = take.length;
     }
 
     const rows = [...chosen, ...refresh].map((candidate) => ({
@@ -1436,16 +1434,9 @@ export async function importReels(input: {
   });
 }
 
-// ---------- 붙여 넣은 게시물 링크 ----------
+// ---------- 골라 넣은 유튜브 영상 (영상 찾기, 링크 붙여넣기) ----------
 
-export type PastedReelInput = {
-  platform: HeapStorableLinkPlatform;
-  externalId: string;
-  sourceUrl: string;
-  title: string;
-};
-
-// 링크 하나의 결과. added = 새로 넣음, duplicate = 이미 방에 있음, excluded = 힙에서 빼 둔 링크, cap = 상한이 차서 못 넣음.
+// 영상 하나의 결과. added = 새로 넣음, duplicate = 이미 방에 있음, excluded = 힙에서 빼 둔 링크, cap = 상한이 차서 못 넣음.
 export type PastedReelStatus = "added" | "duplicate" | "excluded" | "cap";
 
 export type AddPastedReelsResult = {
@@ -1456,20 +1447,6 @@ export type AddPastedReelsResult = {
   visible: ReelCounts;
 };
 
-// 크리에이터가 붙여 넣은 게시물 링크를 방에 넣는다. 규칙은 addReelsCapped와 같다.
-// 채널(channel_id)은 없다. 가져오기가 아니라 링크 하나하나라서 연결된 채널에 속하지 않는다.
-export async function addPastedReels(input: {
-  roomId: string;
-  creatorId: string;
-  links: PastedReelInput[];
-}): Promise<AddPastedReelsResult | Fail<"no-room">> {
-  return addReelsCapped({
-    roomId: input.roomId,
-    creatorId: input.creatorId,
-    // 게시물 카드는 세로로 그린다.
-    reels: input.links.map((link) => ({ ...link, channelId: null, wide: false })),
-  });
-}
 
 // 방 주인이 고른 유튜브 영상(영상 주소, 재생목록, 아무 채널에서 고른 것). 정보는 서버가 API로 다시 읽은 값이다.
 // channelId: 방 주인이 연결한 채널의 영상이면 그 채널 행의 id, 아니면 null.
@@ -1553,13 +1530,13 @@ async function addReelsCapped(input: {
       .where(eq(heapReels.roomId, room.id));
     const existingKeys = new Set(existing.map((reel) => `${reel.platform}:${reel.externalId}`));
 
-    const have: ReelCounts = { shorts: 0, long: 0, instagram: 0 };
+    const have: ReelCounts = { shorts: 0, long: 0 };
     for (const reel of existing) {
       if (!excluded.has(`${reel.platform}:${reel.externalId}`)) have[classifyReel(reel)] += 1;
     }
 
     const outcome: Record<string, PastedReelStatus> = {};
-    const fresh: Record<ReelClass, NewReelRow[]> = { shorts: [], long: [], instagram: [] };
+    const fresh: Record<ReelClass, NewReelRow[]> = { shorts: [], long: [] };
     // 한 번에 같은 영상이 두 번 와도 한 줄만 넣는다 (뒤의 것은 결과를 받지 않는다: 부르는 쪽이 중복으로 센다).
     const seen = new Set<string>();
     for (const link of input.reels) {
@@ -1574,14 +1551,13 @@ async function addReelsCapped(input: {
     const available: ReelCounts = {
       shorts: have.shorts + fresh.shorts.length,
       long: have.long + fresh.long.length,
-      instagram: have.instagram + fresh.instagram.length,
     };
     const allocation = allocateCaps(available);
     const chosen: NewReelRow[] = [];
     const visible: ReelCounts = { ...have };
     // 갈래 몫과 별도로 합계 상한도 지킨다. 한 갈래가 이미 몫을 넘긴 방에서는 allocateCaps가 그 갈래를 줄이지 못해
     // 남은 몫을 다른 갈래에 내주기 때문에, 방이 이미 300줄이어도 다른 갈래가 더 들어갈 수 있다.
-    let spare = Math.max(0, HEAP_FUNNEL_POLICY.importTotalMax - (have.shorts + have.long + have.instagram));
+    let spare = Math.max(0, HEAP_FUNNEL_POLICY.importTotalMax - (have.shorts + have.long));
     for (const cls of REEL_CLASSES) {
       const slots = Math.min(Math.max(0, allocation[cls] - have[cls]), spare);
       fresh[cls].forEach((link, i) => {
