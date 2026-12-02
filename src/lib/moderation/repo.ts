@@ -23,6 +23,7 @@ import {
   applyAutoBlock,
   countStrikes as countStrikesWith,
   lockUser,
+  needsRecheck,
   planScreen,
   recordScreenEvent,
   takeDownPosts,
@@ -153,10 +154,11 @@ export async function saveChatMessage(args: {
   replyToId?: string | null;
   result: ScreenResult;
   privileged: boolean;
-}): Promise<SaveNotice> {
+}): Promise<{ notice: SaveNotice; recheckId: string | null }> {
   const { result } = args;
   return db.transaction(async (tx) => {
     const plan = await planScreen(tx, args.senderId, result, args.privileged);
+    const recheck = needsRecheck(result.openai, plan.status);
     const [msg] = await tx
       .insert(bubbleMessages)
       .values({
@@ -167,9 +169,11 @@ export async function saveChatMessage(args: {
         screenStatus: plan.status,
         screenedAt: sql`now()`,
         normalizedHash: result.normalizedHash,
+        openaiStatus: result.openai,
+        recheckStatus: recheck ? "pending" : "none",
       })
       .returning({ id: bubbleMessages.id });
-    return recordScreenEvent(tx, {
+    const notice = await recordScreenEvent(tx, {
       userId: args.senderId,
       roomOwnerId: args.roomOwnerId,
       surface: "chat",
@@ -177,6 +181,8 @@ export async function saveChatMessage(args: {
       result,
       plan,
     });
+    // 판정 실패로 공개한 글: 호출한 쪽이 Render Workflow 재판정을 시작한다.
+    return { notice, recheckId: recheck ? msg.id : null };
   });
 }
 
