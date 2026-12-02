@@ -1,4 +1,4 @@
-import type { Language } from "@/lib/i18n";
+import type { Language } from "../i18n";
 
 // AI 스크리닝(모더레이션) 정책 값. 숫자를 바꿀 때는 이 파일만 고친다.
 // 기준 문서: docs/planning/12-ai-screening.md
