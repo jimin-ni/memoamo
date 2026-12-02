@@ -29,7 +29,7 @@ export function setupFixtures(ctx) {
   BUILD.lowTable = (g, it, build) => {
     // 러그는 예전처럼 종이 색 바탕에 포인트 색 테두리다: 바닥 널(나무색)과 구별된다
     ctx.fitModel(g, build, 'rugRectangle', { z: 0.15, y: 0.004, w: it.rug?.w ?? 3.8, h: 0.02, d: it.rug?.d ?? 2.9, rug: true, as: { carpet: 'carpetWhite', carpetDarker: 'carpet' } });
-    ctx.fitModel(g, build, 'tableCoffee', { w: T.w, h: T.top, d: T.d });
+    ctx.fitModel(g, build, 'tableCoffee', { w: T.w, h: T.top, d: T.d, colors: it.colors });
     ctx.fitModel(g, build, 'pillow', { z: T.d / 2 + 0.5, w: 0.75, h: 0.1, d: 0.75, lay: true });
     const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.12, 8), tone(C, 'paper')); mug.position.set(1.05, T.top + 0.06, 0.6); mug.castShadow = true; g.add(mug);
     const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.052, 8), flat('#4a2f1e')); coffee.rotation.x = -Math.PI / 2; coffee.position.set(1.05, T.top + 0.115, 0.6); g.add(coffee);

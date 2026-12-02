@@ -294,14 +294,14 @@ export function setupFurniture(ctx) {
   // rug 면 그림자를 드리우지 않고 발소리가 먹먹해지는 러그 메시로 센다. 읽는 동안 가구가 바뀌면 버린다.
   // 독의 그림(dock-thumbs.js, build.thumb)은 build.waits 를 기다린 뒤 찍는다. 메시의 기하는 캐시의 것이라 userData.cached 로 표시해 버리지 않게 한다
   // as: 재질 이름 → 그 이름 대신 물들일 팔레트 열쇠 (예: 러그 가운데를 carpet 대신 종이 색으로)
-  ctx.fitModel = (g, build, id, { x = 0, y = 0, z = 0, w, h, d, lay = false, rug = false, as = {} }) => {
+  ctx.fitModel = (g, build, id, { x = 0, y = 0, z = 0, w, h, d, lay = false, rug = false, as = {}, colors = null }) => {
     (build.waits ??= []).push(ctx.loadModel(id).then(m => {
       if (!m || ctx.disposed || (!build.thumb && build !== ctx.build)) return;
       const inst = m.root.clone(), own = new Map();
       inst.traverse(o => {
         if (!o.isMesh) return;
         o.userData.cached = true;
-        const name = o.material.name, spec = as[name] ? 'tint:' + as[name] : specOf({}, name);
+        const name = o.material.name, spec = as[name] ? 'tint:' + as[name] : specOf({ colors }, name);
         if (spec) {
           if (!own.has(o.material)) { const c = o.material.clone(); c.color.set(palColour(C, spec)); mark(c, spec); own.set(o.material, c); }
           o.material = own.get(o.material);
