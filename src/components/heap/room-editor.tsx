@@ -8,6 +8,7 @@ import { charCount, checkRoomName } from "@/lib/heap/slug";
 import { HEAP_TEMPLATES, type HeapTemplate } from "@/lib/heap/templates";
 import { moveFunctions, shellOf, SHELL_KEYS, type MoveItem } from "@/lib/heap/template-move";
 import type { HeapOwnerData, SavedRoom } from "./heap-room";
+import { BATH_ICON, PIXEL_ICONS } from "./cat-icons";
 import { ChannelTab } from "./channel-tab";
 import { StatsTab } from "./stats-tab";
 import type { ChecklistAction } from "./setup-checklist";
@@ -19,10 +20,10 @@ import { catalogueLabel } from "@/lib/heap/catalogue-label";
 import { useLocalize } from "@/lib/i18n/use-localize";
 
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
-// B8: 방 이름 고치기(위 막대의 이름을 누른다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
+// B8: 방 이름 고치기(체크리스트의 방 이름 단추가 위 막대에 이름 칸을 연다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V, 왼쪽 판 VIEW 의 단추), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
 //     저장 전으로(이번 방문에서 저장하기 바로 전의 모습을 다시 깐다, 되돌릴 수 있다). B9: 템플릿 탭, 체크리스트(setup-checklist.tsx)의 단추.
 // 가구를 집고 끌고 돌리는 일, 팔레트, 모양 바꾸기, 되돌리기 기록은 엔진(engine/edit.js)이 한다. 이 컴포넌트는 그 위의 단추들이다:
-// 위 막대(되돌리기, 위에서 보기, 맞추기, ⋯ 메뉴(시간, 처음으로, 저장 전으로, 팔로워로 보기), 저장, 나가기), 아래 독(가구 · 기능 · 색·무늬 · 템플릿 · 채널 탭),
+// 위 막대(되돌리기, 맞추기, ⋯ 메뉴(시간, 처음으로, 저장 전으로), 저장, 나가기), 왼쪽 DECORATE 판(보기, 가구), 오른쪽 CREATOR TOOLS 판(기능 · 색 · 템플릿 · 채널 · 통계),
 // 고른 가구 위의 막대, 가구 아래의 기능 말풍선, 기능 표, 알림.
 // 엔진과는 방 루트 요소의 이벤트로만 이야기한다: heap:get 으로 한 번 읽고, heap:editcmd 로 시키고, heap:editstate 로 듣고,
 // heap:thumb 으로 가구 그림을 받는다 (engine/dock-thumbs.js). 말풍선과 기능 표의 자리는 엔진이 프레임마다 정한다.
@@ -86,43 +87,81 @@ const TIMES: [string, string, string][] = [
   ["night", "밤", "Night"],
 ];
 
-// 카탈로그의 category 를 묶어 보여 주는 순서. 모델이 없는 묶음은 나오지 않고, 여기 없는 category 는 소품으로 간다.
-const GROUPS = [
-  { label: "침대", cats: ["bed"] },
-  { label: "책상·탁자", cats: ["table"] },
-  { label: "의자·소파", cats: ["chair", "sofa"] },
-  { label: "책장", cats: ["shelf"] },
-  { label: "주방", cats: ["kitchen"] },
-  { label: "조명", cats: ["lamp"] },
-  { label: "음향", cats: ["audio"] },
-  { label: "화분", cats: ["plant"] },
-  { label: "러그", cats: ["rug"] },
-  { label: "화면", cats: ["screen"] },
-  { label: "소품", cats: ["decor"] },
-  { label: "크리스마스", cats: ["크리스마스"] },
-  // 이야기 소품 (catalogue.json 의 _story). 맨 뒤에 둔다: 아래 groupOf 가 GROUPS[10] 을 소품 묶음으로 쓴다
-  { label: "먹방", cats: ["food"] },
+// 왼쪽 DECORATE 판의 가구 분류: 큰 분류(MAIN CATEGORY) → 작은 분류(SUBCATEGORY) → 가구(DETAILS).
+// 작은 분류가 하나뿐인 큰 분류는 작은 분류 줄 없이 바로 가구를 보인다. 모델이 없는 분류는 나오지 않는다.
+// 카탈로그 category 로 나누고, 주방 category 의 욕실 가구와 소품 category 의 세탁기·쿠션은 이름(id)으로 갈라낸다.
+type Sub = { key: string; ko: string; en: string; has: (m: Model) => boolean };
+type Cat = { key: string; ko: string; en: string; subs: Sub[] };
+const isBath = (m: Model) => /^(bathroom|bathtub|shower|toilet|washer|dryer)/.test(m.id);
+const isPillow = (m: Model) => m.id.startsWith("pillow");
+const ofCat = (c: string) => (m: Model) => m.category === c;
+const KNOWN = ["bed", "table", "chair", "sofa", "shelf", "kitchen", "screen", "audio", "lamp", "plant", "rug", "decor", "크리스마스", "food", "hand"];
+const CATS: Cat[] = [
+  {
+    key: "furniture",
+    ko: "가구",
+    en: "Furniture",
+    subs: [
+      { key: "beds", ko: "침대", en: "Beds", has: ofCat("bed") },
+      { key: "tables", ko: "책상·탁자", en: "Tables", has: ofCat("table") },
+      { key: "chairs", ko: "의자", en: "Chairs", has: ofCat("chair") },
+      { key: "sofas", ko: "소파", en: "Sofas", has: ofCat("sofa") },
+      { key: "storage", ko: "수납", en: "Storage", has: ofCat("shelf") },
+    ],
+  },
+  { key: "bath", ko: "욕실", en: "Bath", subs: [{ key: "bath", ko: "욕실", en: "Bath", has: (m) => isBath(m) && (m.category === "kitchen" || m.category === "decor") }] },
+  { key: "kitchen", ko: "주방", en: "Kitchen", subs: [{ key: "kitchen", ko: "주방", en: "Kitchen", has: (m) => m.category === "kitchen" && !isBath(m) }] },
+  {
+    key: "electronics",
+    ko: "전자기기",
+    en: "Electronics",
+    subs: [
+      { key: "screens", ko: "화면", en: "Screens", has: ofCat("screen") },
+      { key: "audio", ko: "음향", en: "Audio", has: ofCat("audio") },
+    ],
+  },
+  { key: "lighting", ko: "조명", en: "Lighting", subs: [{ key: "lighting", ko: "조명", en: "Lighting", has: ofCat("lamp") }] },
+  { key: "plants", ko: "식물", en: "Plants", subs: [{ key: "plants", ko: "식물", en: "Plants", has: ofCat("plant") }] },
+  {
+    key: "textiles",
+    ko: "패브릭",
+    en: "Textiles",
+    subs: [
+      { key: "rugs", ko: "러그", en: "Rugs", has: ofCat("rug") },
+      { key: "pillows", ko: "쿠션", en: "Pillows", has: isPillow },
+    ],
+  },
+  // 방 소품(손 가구): 사진 더미, 방명록, 액자, 달력 …
+  { key: "memories", ko: "추억", en: "Memories", subs: [{ key: "memories", ko: "추억", en: "Memories", has: ofCat("hand") }] },
+  // 여기 없는 category 도 소품으로 간다
+  { key: "decors", ko: "소품", en: "Decors", subs: [{ key: "decors", ko: "소품", en: "Decors", has: (m) => (m.category === "decor" || !KNOWN.includes(m.category)) && !isBath(m) && !isPillow(m) }] },
+  { key: "seasonal", ko: "크리스마스", en: "Seasonal", subs: [{ key: "seasonal", ko: "크리스마스", en: "Seasonal", has: ofCat("크리스마스") }] },
+  // 이야기 소품 (catalogue.json 의 _story)
+  { key: "food", ko: "먹방", en: "Food", subs: [{ key: "food", ko: "먹방", en: "Food", has: ofCat("food") }] },
 ];
-// 묶음 이름(label 은 고른 묶음을 기억하는 열쇠로도 쓴다)의 영어
-const GROUP_EN: Record<string, string> = {
-  침대: "Beds",
-  "책상·탁자": "Tables",
-  "의자·소파": "Seating",
-  책장: "Shelves",
-  주방: "Kitchen",
-  조명: "Lighting",
-  음향: "Audio",
-  화분: "Plants",
-  러그: "Rugs",
-  화면: "Screens",
-  소품: "Decor",
-  크리스마스: "Christmas",
-  먹방: "Food",
-  "방 소품": "Room pieces",
+const catName = (c: { ko: string; en: string }, lang: Language) => (lang === "en" ? c.en : c.ko);
+// 가구 하나가 들어가는 큰 분류와 작은 분류 (찾기에 이름을 보탠다)
+const placeOf = (m: Model): [Cat, Sub] | null => {
+  for (const c of CATS) for (const s of c.subs) if (s.has(m)) return [c, s];
+  return null;
 };
-const groupName = (label: string, lang: Language) => (lang === "en" ? GROUP_EN[label] ?? label : label);
-const KNOWN = GROUPS.flatMap((g) => g.cats);
-const groupOf = (m: Model) => GROUPS.find((g) => g.cats.includes(m.category)) ?? (m.category === "hand" ? null : GROUPS[10]);
+// 분류 칸의 그림: 시안의 회색 동그라미 위에 잉크색 픽셀 아이콘 (cat-icons.ts, Pixelarticons). 열쇠는 큰 분류와 작은 분류의 key
+function CatIcon({ k }: { k: string }) {
+  return (
+    <svg className="ed-caticon" viewBox="0 0 108 108" aria-hidden="true">
+      <circle cx="54" cy="54" r="54" fill="#D4CBC7" />
+      {k === "bath" ? (
+        <svg x="22" y="22" width="64" height="64" viewBox="0 0 90 90">
+          <path d={BATH_ICON} fill="#451400" />
+        </svg>
+      ) : PIXEL_ICONS[k] ? (
+        <svg x="27" y="27" width="54" height="54" viewBox="0 0 24 24">
+          <path d={PIXEL_ICONS[k]} fill="#451400" />
+        </svg>
+      ) : null}
+    </svg>
+  );
+}
 // 엔진이 직접 만드는 가구(벽 액자, 책상 달력, 방 v2 의 방 소품)는 카탈로그에 없어서 한 묶음으로 따로 낸다. 그림은 없고 이름만 보인다
 // (사진 더미는 일반 폴라로이드 그림, HAND_PIC). 방 v2: 사진 더미, 탁자, 휴대폰, 방명록, 스크린, 포스터, 창은 모두 가구다 (docs/dev/heap-room-v2.md).
 const HAND_MODELS: Model[] = [
@@ -140,7 +179,6 @@ const HAND_MODELS: Model[] = [
   { id: `${HAND_PREFIX}calendar`, label: "탁상 달력", category: "hand" },
   { id: `${HAND_PREFIX}glow`, label: "작은 빛", category: "hand" },
 ];
-const HAND_GROUP = "방 소품";
 // 소품 묶음(GROUPS 의 "소품")에 카탈로그 모델과 함께 내는 손 가구. 방 소품 묶음에는 나오지 않는다
 const DECOR_HANDS: Model[] = [{ id: `${HAND_PREFIX}globe`, label: "스노우 글로브", category: "decor" }];
 // 독의 손 가구 id → 커서에 붙일 항목 (x, z, rot 는 엔진이 정한다). 없는 id 는 { type: id } 다.
@@ -206,15 +244,15 @@ const localModel = (m: Model, lang: Language): Model => {
   return { ...m, label: HAND_EN[m.id] ?? catalogueLabel(m, lang) };
 };
 
-// 다섯 기능: 독의 기능 탭 순서, 짧은 이름, 칸의 표시, 기본 모양 (붙일 가구가 없을 때 커서에 올린다)
+// 여섯 기능: CREATOR TOOLS 의 FEATURES 순서, 짧은 이름, 칸의 표시, 기본 모양 (붙일 가구가 없을 때 커서에 올린다)
 const FN_ORDER: SlotKind[] = ["music", "latest", "pc", "keepsake", "calendar", "tree"];
 const FN_NAME: Record<SlotKind, [string, string]> = {
   music: ["음악", "Music"],
-  latest: ["최신 영상", "Latest video"],
-  pc: ["PC 링크", "PC links"],
+  latest: ["최신 영상", "Recent video"],
+  pc: ["PC 링크", "PC link"],
   keepsake: ["기념품", "Keepsake"],
   calendar: ["달력", "Calendar"],
-  tree: ["쪽지 트리", "Letter tree"],
+  tree: ["쪽지 트리", "Letter"],
 };
 const fnName = (k: SlotKind, lang: Language) => FN_NAME[k][lang === "en" ? 1 : 0];
 const FN_GLYPH: Record<SlotKind, string> = { music: "♪", latest: "▶", pc: "↗", keepsake: "★", calendar: "▦", tree: "✦" };
@@ -346,9 +384,13 @@ export function RoomEditor({
   const localize = useLocalize();
   const [room, setRoom] = useState<RoomState | null>(null);
   const [st, setSt] = useState<EditState | null>(null);
-  // 가구는 오른쪽 목록(.ed-side)에 늘 열려 있다. 아래 독의 탭은 null 이면 접혀 있다.
-  const [tab, setTab] = useState<"fn" | "pal" | "tpl" | "ch" | "st" | null>(null);
-  // 위 막대의 ⋯ 메뉴 (시간, 처음으로, 저장 전으로, 팔로워로 보기). left 는 메뉴를 펼칠 자리(방 루트 기준 px)
+  // 왼쪽 DECORATE 판(.ed-side)은 가구, 오른쪽 CREATOR TOOLS 판(.ed-tools)은 기능 · 색 · 템플릿 · 채널 · 통계다. 둘 다 늘 열려 있다.
+  // 오른쪽 판의 섹션 (체크리스트 단추가 그 섹션으로 넘긴다)
+  const sections = useRef<Partial<Record<"fn" | "pal" | "tpl" | "ch" | "st", HTMLElement | null>>>({});
+  const goSection = (k: "fn" | "pal" | "ch") => sections.current[k]?.scrollIntoView({ block: "start", behavior: "smooth" });
+  // FEATURES 섹션 위에 있는 동안은 기능을 달 수 있는 빈 가구에도 점선 + 표를 보인다
+  const [fnHint, setFnHint] = useState(false);
+  // 위 막대의 ⋯ 메뉴 (시간, 처음으로, 저장 전으로). left 는 메뉴를 펼칠 자리(방 루트 기준 px)
   const [menu, setMenu] = useState<{ left: number } | null>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
   // 위 막대에서 고치는 중인 방 이름 (null 이면 고치지 않는다)과 그 이름이 왜 안 되는지
@@ -358,7 +400,9 @@ export function RoomEditor({
   const [note, setNote] = useState<{ text: string; undo: boolean; seq: number } | null>(null);
   const noteSeq = useRef(0);
   const [recent, setRecent] = useState<string[]>(readRecent);
-  const [cat, setCat] = useState<string>(() => (readRecent().length ? "recent" : GROUPS[0].label));
+  // 고른 큰 분류("recent" 는 최근)와 작은 분류. null 이면 고르지 않았다
+  const [cat, setCat] = useState<string | null>(null);
+  const [sub, setSub] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [armedId, setArmedId] = useState<string | null>(null);
   // 열린 기능 말풍선 (가구 번호). 고른 가구가 바뀌면 닫힌다.
@@ -457,6 +501,8 @@ export function RoomEditor({
   // 사진 더미는 방에 하나까지 (layout.ts). 있으면 독의 더미는 고를 수 없다
   const heapTaken = items.some((it) => it.type === "heap");
   const busy = !!st?.busy;
+  // 위에서 보기 중 (engine/edit-camera.js)
+  const plan = !!st?.view?.plan;
   const bubbleOpen = bubbleFor != null && bubbleFor === sel && !!selItem && !st?.moving && !busy && canCarryFn(selItem);
   // 고른 가구가 바뀌면 모양 바꾸기 목록도 닫는다 (렌더 중에 앞의 값과 견준다)
   const [swapSel, setSwapSel] = useState<number | null>(null);
@@ -695,28 +741,42 @@ export function RoomEditor({
     setNameErr("");
   };
 
-  // ---------- 가구 목록: 칩, 찾기, 최근 ----------
+  // ---------- 가구 목록: 분류, 찾기, 최근 ----------
   const handModels = HAND_MODELS.map((m) => localModel(m, lang));
   const decorHands = DECOR_HANDS.map((m) => localModel(m, lang));
-  const groups = GROUPS.map((g) => ({
-    label: g.label,
-    models: [
-      ...placeable.filter((m) => g.cats.includes(m.category) || (g.cats.includes("decor") && !KNOWN.includes(m.category))),
-      ...decorHands.filter((m) => g.cats.includes(m.category)),
-    ],
-  })).filter((g) => g.models.length > 0);
-  groups.push({ label: HAND_GROUP, models: handModels });
   const allModels = [...placeable, ...handModels, ...decorHands];
   const byId = new Map(allModels.map((m) => [m.id, m]));
+  // 모델이 있는 분류만
+  const cats = CATS.map((c) => ({ ...c, subs: c.subs.filter((s) => allModels.some(s.has)) })).filter((c) => c.subs.length > 0);
+  const catObj = cats.find((c) => c.key === cat) ?? null;
+  const subObj = catObj?.subs.find((s) => s.key === sub) ?? null;
   const q = query.trim().toLowerCase();
-  // 찾기: 이름(한국어 또는 영어), 모델 id 의 낱말, 묶음 이름. 낱말마다 모두 맞아야 한다 ("의자" 는 의자·소파 묶음 전체를 찾는다).
-  const hay = (m: Model) =>
-    `${m.label} ${m.id.replace(HAND_PREFIX, "").replace(/([a-z])([A-Z0-9])/g, "$1 $2")} ${groupOf(m)?.label ?? HAND_GROUP} ${groupName(groupOf(m)?.label ?? HAND_GROUP, "en")}`.toLowerCase();
+  // 찾기: 이름(한국어 또는 영어), 모델 id 의 낱말, 분류 이름. 낱말마다 모두 맞아야 한다 ("의자" 는 의자 분류 전체를 찾는다).
+  const hay = (m: Model) => {
+    const p = placeOf(m);
+    const names = p ? `${p[0].ko} ${p[0].en} ${p[1].ko} ${p[1].en}` : "";
+    return `${m.label} ${m.id.replace(HAND_PREFIX, "").replace(/([a-z])([A-Z0-9])/g, "$1 $2")} ${names}`.toLowerCase();
+  };
   const shownModels: Model[] = q
     ? allModels.filter((m) => q.split(/\s+/).every((w) => hay(m).includes(w)))
     : cat === "recent"
       ? recent.flatMap((id) => byId.get(id) ?? [])
-      : (groups.find((g) => g.label === cat) ?? groups[0]).models;
+      : subObj
+        ? allModels.filter(subObj.has)
+        : [];
+  const showDetails = !!q || cat === "recent" || !!subObj;
+  // 큰 분류를 누르면 그것만 남고 작은 분류가 열린다 (작은 분류가 하나면 바로 가구). 고른 것을 다시 누르면 모두 보인다
+  const pickCat = (key: string) => {
+    if (cat === key) {
+      setCat(null);
+      setSub(null);
+      return;
+    }
+    const c = cats.find((x) => x.key === key);
+    setCat(key);
+    setSub(c && c.subs.length === 1 ? c.subs[0].key : null);
+  };
+  const pickSub = (key: string) => setSub(sub === key ? null : key);
 
   // ---------- 모양 바꾸기 ----------
   // 같은 기능을 달 수 있는 다른 모양. 기능이 달려 있으면 그 기능, 없으면 이 가구가 달 수 있는 기능 중 하나라도 같은 것.
@@ -798,13 +858,13 @@ export function RoomEditor({
   useEffect(() => {
     runAction.current = (k) => {
       if (k === "name") startName();
-      else if (k === "palette") setTab("pal");
-      else if (k === "channel") setTab("ch");
+      else if (k === "palette") goSection("pal");
+      else if (k === "channel") goSection("ch");
       else if (k === "pc") {
-        setTab("fn");
+        goSection("fn");
         fnAct("pc", "desk"); // 판정 J4: PC 기능을 단 책상
       } else if (k === "keepsake") {
-        setTab("fn");
+        goSection("fn");
         fnAct("keepsake");
       }
     };
@@ -870,12 +930,8 @@ export function RoomEditor({
   return (
     <>
       <div className="ed-top" role="toolbar" aria-label={tx("꾸미기", "Decorate")}>
-        <b>{tx("꾸미기", "Decorate")}</b>
-        {nameDraft === null ? (
-          <button className="ed-room" type="button" onClick={startName} disabled={busy} title={tx("눌러서 방 이름 바꾸기 · 저장하면 팔로워에게 보여요", "Click to rename the room · followers see it once you save")}>
-            {shownName}
-          </button>
-        ) : (
+        {/* 위 막대에는 꾸미기 제목과 방 이름을 두지 않는다. 체크리스트의 「방 이름」 단추를 누를 때만 이름 칸이 열린다 */}
+        {nameDraft !== null && (
           <span className="ed-name">
             <input
               autoFocus
@@ -911,9 +967,6 @@ export function RoomEditor({
         <button className="btn ghost small" type="button" disabled={!st?.canRedo || busy} onClick={() => cmd({ op: "redo" })} title="Ctrl+Shift+Z">
           {tx("다시 하기", "Redo")}
         </button>
-        <button className="btn ghost small" type="button" aria-pressed={!!st?.view?.plan} disabled={busy} onClick={() => cmd({ op: "plan" })} title={tx("위에서 보기 (T)", "Top view (T)")}>
-          {tx("위에서", "Top")}
-        </button>
         {/* 확대하거나 옮긴 뒤에만 보인다: 좁은 창에서 위 막대가 넘치지 않게 */}
         {st?.view?.fitted === false && (
           <button className="btn ghost small" type="button" disabled={busy} onClick={() => cmd({ op: "fit" })} title={tx("방 전체 보기 (Home 또는 0)", "Fit the whole room (Home or 0)")}>
@@ -933,7 +986,7 @@ export function RoomEditor({
             const r = rootRef.current?.getBoundingClientRect();
             setMenu({ left: b && r ? Math.max(8, Math.min(b.left - r.left, r.width - 228)) : 8 });
           }}
-          title={tx("시간, 처음으로, 저장 전으로, 팔로워로 보기", "Time, reset, before save, view as follower")}
+          title={tx("시간, 처음으로, 저장 전으로", "Time, reset, before save")}
           aria-label={tx("더 보기", "More")}
         >
           ⋯
@@ -982,18 +1035,6 @@ export function RoomEditor({
               {tx("저장 전으로", "Before save")}
             </button>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            disabled={busy}
-            onClick={() => {
-              setMenu(null);
-              setPreview(true);
-            }}
-            title={tx("팔로워에게 보이는 모습 (V)", "What followers see (V)")}
-          >
-            {tx("팔로워로 보기", "View as follower")} <kbd>V</kbd>
-          </button>
         </div>
       )}
 
@@ -1016,13 +1057,13 @@ export function RoomEditor({
         </div>
       )}
 
-      {/* 기능 표: 기능이 달린 가구에는 채운 표, 달 수 있는 빈 가구에는 (기능 탭이 열렸거나 고른 가구일 때) 점선 +. 자리는 엔진이 정한다. */}
+      {/* 기능 표: 기능이 달린 가구에는 채운 표, 달 수 있는 빈 가구에는 (FEATURES 섹션 위에 있거나 고른 가구일 때) 점선 +. 자리는 엔진이 정한다. */}
       {!st?.moving && !busy && (
         <div className="ed-badges">
           {items.map((it, i) => {
             if (!canCarryFn(it)) return null;
             const set = !!it.fn;
-            if (!set && tab !== "fn" && sel !== i) return null;
+            if (!set && !fnHint && sel !== i) return null;
             return (
               <button
                 key={i}
@@ -1219,142 +1260,203 @@ export function RoomEditor({
 
       {busy && <p className="ed-busy" role="status">{tx("방을 다시 짓는 중…", "Rebuilding the room…")}</p>}
 
-      <aside className="ed-side" aria-label={tx("가구", "Furniture")}>
-        <div className="ed-side-head">
-          <b>{tx("가구", "Furniture")}</b>
-          <small>{tx(`방에 ${items.length}개`, `${items.length} in room`)}</small>
-        </div>
-        <div className="ed-side-find">
+      {/* 왼쪽 판: DECORATE. 보기(3D, 위에서), 찾기, 큰 분류 → 작은 분류 → 가구. 스크롤은 되지만 막대는 보이지 않는다 */}
+      <aside className="ed-side ed-panel" aria-label={tx("꾸미기", "Decorate")}>
+        <h2 className="ed-ptitle">{tx("꾸미기", "Decorate")}</h2>
+        <section className="ed-sec">
+          <h3 className="ed-h">{tx("보기", "View")}</h3>
+          <div className="ed-row2">
+            <button type="button" className="ed-btn" aria-pressed={!plan} disabled={busy} onClick={() => plan && cmd({ op: "plan" })} title={tx("3D 보기 (T)", "3D view (T)")}>
+              {tx("3D 보기", "3D view")}
+            </button>
+            <button type="button" className="ed-btn" aria-pressed={plan} disabled={busy} onClick={() => !plan && cmd({ op: "plan" })} title={tx("위에서 보기 (T)", "Top view (T)")}>
+              {tx("위에서 보기", "Top view")}
+            </button>
+            {/* 팔로워로 보기: 3D 보기 밑. 누르면 꾸미기 화면을 숨기고 팔로워에게 보이는 방을 보인다 */}
+            <button type="button" className="ed-btn" disabled={busy} onClick={() => setPreview(true)} title={tx("팔로워에게 보이는 모습 (V)", "What followers see (V)")}>
+              {tx("팔로워로 보기", "View as follower")}
+            </button>
+          </div>
+        </section>
+        <section className="ed-sec">
+          <h3 className="ed-h">{tx("찾기", "Search")}</h3>
           <input
-            className="ed-search"
+            className="ed-input ed-search"
             type="search"
             value={query}
-            placeholder={tx("가구 찾기 (예: 의자, lamp)", "Find furniture (e.g. chair, 의자)")}
-            aria-label={tx("가구 찾기", "Find furniture")}
+            placeholder={tx("가구 찾기 (예: 의자, lamp)", "Search items (e.g. chair, 의자)")}
+            aria-label={tx("가구 찾기", "Search items")}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") setQuery("");
             }}
           />
-          <div className="ed-chips">
-            <button type="button" className="ed-chip" aria-pressed={!q && cat === "recent"} onClick={() => { setCat("recent"); setQuery(""); }}>
-              {tx("최근", "Recent")}
-            </button>
-            {groups.map((g) => (
-              <button key={g.label} type="button" className="ed-chip" aria-pressed={!q && cat === g.label} onClick={() => { setCat(g.label); setQuery(""); }}>
-                {groupName(g.label, lang)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="ed-side-grid">
-          {!room ? (
-            <p className="note">{tx("불러오는 중…", "Loading…")}</p>
-          ) : !room.catalogue ? (
-            <p className="note">{tx("가구 목록을 불러오지 못했어요.", "Couldn’t load the furniture list.")}</p>
-          ) : shownModels.length === 0 ? (
-            <p className="note">{q ? tx("맞는 가구가 없어요.", "No matching furniture.") : tx("최근에 꺼낸 가구가 아직 없어요.", "No recently used furniture yet.")}</p>
-          ) : (
-            shownModels.map((m) => (
-              <Tile
-                key={m.id}
-                m={m}
-                pic={HAND_PIC[m.id] ?? thumb(m.id)}
-                pressed={armedId === m.id}
-                disabled={busy || (HEAP_IDS.has(m.id) && heapTaken)}
-                onPick={() => arm(m)}
-              />
-            ))
-          )}
-        </div>
-        <div className="ed-side-foot">
-          <a className="ed-credit" href="https://kenney.nl" target="_blank" rel="noopener noreferrer">
-            {tx("가구", "Furniture")}: Kenney (CC0)
-          </a>
-        </div>
+        </section>
+        {!room ? (
+          <p className="note">{tx("불러오는 중…", "Loading…")}</p>
+        ) : !room.catalogue ? (
+          <p className="note">{tx("가구 목록을 불러오지 못했어요.", "Couldn’t load the furniture list.")}</p>
+        ) : (
+          <>
+            {!q && (
+              <section className="ed-sec">
+                <h3 className="ed-h">{tx("큰 분류", "Main category")}</h3>
+                <div className="ed-grid ed-cats">
+                  {(!cat || cat === "recent") && (
+                    <button type="button" className="ed-cat" aria-pressed={cat === "recent"} onClick={() => pickCat("recent")}>
+                      <CatIcon k="recent" />
+                      <span>{tx("최근", "Recent")}</span>
+                    </button>
+                  )}
+                  {cats
+                    .filter((c) => !cat || c.key === cat)
+                    .map((c) => (
+                      <button key={c.key} type="button" className="ed-cat" aria-pressed={cat === c.key} onClick={() => pickCat(c.key)}>
+                        <CatIcon k={c.key} />
+                        <span>{catName(c, lang)}</span>
+                      </button>
+                    ))}
+                </div>
+              </section>
+            )}
+            {!q && catObj && catObj.subs.length > 1 && (
+              <section className="ed-sec">
+                <h3 className="ed-h">{tx("작은 분류", "Subcategory")}</h3>
+                <div className="ed-grid ed-cats">
+                  {catObj.subs
+                    .filter((s) => !sub || s.key === sub)
+                    .map((s) => (
+                      <button key={s.key} type="button" className="ed-cat" aria-pressed={sub === s.key} onClick={() => pickSub(s.key)}>
+                        <CatIcon k={s.key} />
+                        <span>{catName(s, lang)}</span>
+                      </button>
+                    ))}
+                </div>
+              </section>
+            )}
+            {showDetails && (
+              <section className="ed-sec">
+                <h3 className="ed-h">{tx("가구", "Details")}</h3>
+                {shownModels.length === 0 ? (
+                  <p className="note">{q ? tx("맞는 가구가 없어요.", "No matching furniture.") : tx("최근에 꺼낸 가구가 아직 없어요.", "No recently used furniture yet.")}</p>
+                ) : (
+                  <div className="ed-grid ed-items">
+                    {shownModels.map((m) => (
+                      <Tile
+                        key={m.id}
+                        m={m}
+                        pic={HAND_PIC[m.id] ?? thumb(m.id)}
+                        pressed={armedId === m.id}
+                        disabled={busy || (HEAP_IDS.has(m.id) && heapTaken)}
+                        onPick={() => arm(m)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </>
+        )}
+        <a className="ed-credit" href="https://kenney.nl" target="_blank" rel="noopener noreferrer">
+          {tx("가구", "Furniture")}: Kenney (CC0)
+        </a>
       </aside>
 
-      <div className={tab ? "ed-dock open" : "ed-dock"}>
-        <div className="ed-tabs" role="tablist" aria-label={tx("꾸미기 독", "Decorating dock")}>
-          {(
-            [
-              ["fn", tx("기능", "Functions")],
-              ["pal", tx("색·무늬", "Colours")],
-              ["tpl", tx("템플릿", "Templates")],
-              ["ch", tx("채널", "Channels")],
-              ["st", tx("통계", "Stats")],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} type="button" role="tab" className="ed-tab" aria-selected={tab === k} onClick={() => setTab(tab === k ? null : k)}>
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {tab === "fn" && (
-          <div className="ed-pane">
-            <div className="ed-strip">
-              {FN_ORDER.map((k) => {
-                const have = items.flatMap((it, i) => (it.fn?.kind === k ? [i] : []));
-                const can = items.findIndex((it) => !it.fn && slotKindsFor(it.type, it.model).includes(k));
-                const skins = allModels.filter((m) => kindsOfId(m.id).includes(k)).map((m) => m.label);
-                if (k === "keepsake") skins.push(tx("앨범 책장", "Album shelf"));
-                const dflt = byId.get(FN_DEFAULT[k]);
-                const status = have.length
-                  ? tx(`${have.map((i) => itemLabel(items[i], models, lang)).join(", ")}에 붙어 있어요`, `On the ${have.map((i) => itemLabel(items[i], models, lang)).join(", ")}`)
-                  : can >= 0
-                    ? tx(`${itemLabel(items[can], models, lang)}에 붙일 수 있어요`, `Can go on the ${itemLabel(items[can], models, lang)}`)
-                    : tx("붙일 가구가 아직 없어요", "No furniture to put it on yet");
-                const act = () => fnAct(k);
-                return (
-                  <div key={k} className={have.length ? "ed-fncard set" : "ed-fncard"}>
-                    <b>
-                      {FN_GLYPH[k]} {fnName(k, lang)}
-                    </b>
-                    <small>{status}</small>
-                    <small title={skins.join(", ")}>
-                      {tx("가구", "Furniture")}: {skins.join(", ")}
-                    </small>
-                    <button type="button" className="btn small" disabled={busy || (!have.length && can < 0 && !dflt)} onClick={act}>
-                      {have.length ? tx("고르기", "Select") : can >= 0 ? tx("붙이기", "Attach") : tx(`${dflt?.label ?? "가구"} 놓기`, `Place ${dflt?.label ?? "furniture"}`)}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+      {/* 오른쪽 판: CREATOR TOOLS. 기능, 색, 템플릿, 채널, 통계. 위에서 보기 동안은 숨겨 방을 넓게 보인다 */}
+      <aside className="ed-tools ed-panel" aria-label={tx("크리에이터 도구", "Creator tools")} hidden={plan}>
+        <h2 className="ed-ptitle">{tx("크리에이터 도구", "Creator tools")}</h2>
+        <section
+          className="ed-sec"
+          ref={(el) => {
+            sections.current.fn = el;
+          }}
+          onPointerEnter={() => setFnHint(true)}
+          onPointerLeave={() => setFnHint(false)}
+        >
+          <h3 className="ed-h">{tx("기능", "Features")}</h3>
+          <div className="ed-grid ed-cards">
+            {FN_ORDER.map((k) => {
+              const have = items.flatMap((it, i) => (it.fn?.kind === k ? [i] : []));
+              const can = items.findIndex((it) => !it.fn && slotKindsFor(it.type, it.model).includes(k));
+              const skins = allModels.filter((m) => kindsOfId(m.id).includes(k)).map((m) => m.label);
+              if (k === "keepsake") skins.push(tx("앨범 책장", "Album shelf"));
+              const dflt = byId.get(FN_DEFAULT[k]);
+              const status = have.length
+                ? tx(`${have.map((i) => itemLabel(items[i], models, lang)).join(", ")}에 붙어 있어요`, `On the ${have.map((i) => itemLabel(items[i], models, lang)).join(", ")}`)
+                : can >= 0
+                  ? tx(`${itemLabel(items[can], models, lang)}에 붙일 수 있어요`, `Can go on the ${itemLabel(items[can], models, lang)}`)
+                  : tx("붙일 가구가 아직 없어요", "No furniture to put it on yet");
+              return (
+                <div key={k} className={have.length ? "ed-card set" : "ed-card"}>
+                  <b className="ed-card-t">{fnName(k, lang)}</b>
+                  <p className="ed-card-p">{status}</p>
+                  <p className="ed-card-p" title={skins.join(", ")}>
+                    {tx("가구", "Furniture")}: {skins.join(", ")}
+                  </p>
+                  <button type="button" className="ed-btn" disabled={busy || (!have.length && can < 0 && !dflt)} onClick={() => fnAct(k)}>
+                    {have.length ? tx("고르기", "Select") : can >= 0 ? tx("붙이기", "Attach") : tx(`${dflt?.label ?? "가구"} 놓기`, `Place ${dflt?.label ?? "furniture"}`)}
+                  </button>
+                </div>
+              );
+            })}
           </div>
-        )}
-
-        {tab === "tpl" && (
-          <div className="ed-pane">
-            <div className="ed-strip">
-              {HEAP_TEMPLATES.map((t) => (
-                <button key={t.id} type="button" className="ed-tplcard" disabled={busy || !room} onClick={() => applyTemplate(t)}>
-                  {/* 템플릿 그림은 public/heap/templates 의 정적 파일이다 (만들기 화면과 같은 그림) */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={t.image} alt="" draggable={false} />
-                  <b>{lang === "en" ? t.labelEn : t.label}</b>
-                  <small>{lang === "en" ? t.blurbEn : t.blurb}</small>
-                </button>
-              ))}
-              <p className="note ed-tplnote">
-                {tx(
-                  "템플릿을 고르면 가구, 색, 방 크기가 그 템플릿으로 바뀌어요. 붙여 둔 링크와 기념품은 맞는 가구로 옮겨요. 되돌리기로 바로 돌아올 수 있어요.",
-                  "Choosing a template replaces the furniture, colours and room size. Links and keepsakes move to matching furniture. Undo brings everything back.",
-                )}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {tab === "ch" && <ChannelTab owner={owner} />}
-
-        {tab === "st" && <StatsTab roomUuid={roomUuid} />}
-
-        {tab === "pal" && (
+        </section>
+        <section
+          className="ed-sec"
+          ref={(el) => {
+            sections.current.pal = el;
+          }}
+        >
+          <h3 className="ed-h">{tx("색", "Colors")}</h3>
           <ColourPane palette={st?.palette ?? null} brand={st?.brand ?? null} backdrop={st?.backdrop ?? null} busy={busy} cmd={cmd} />
-        )}
-      </div>
+        </section>
+        <section
+          className="ed-sec"
+          ref={(el) => {
+            sections.current.tpl = el;
+          }}
+        >
+          <h3 className="ed-h">{tx("템플릿", "Templates")}</h3>
+          <div className="ed-grid ed-cards">
+            {HEAP_TEMPLATES.map((t) => (
+              <div key={t.id} className="ed-card ed-tplcard">
+                {/* 템플릿 그림은 public/heap/templates 의 정적 파일이다 (만들기 화면과 같은 그림) */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={t.image} alt="" draggable={false} />
+                <b className="ed-card-t">{lang === "en" ? t.labelEn : t.label}</b>
+                <p className="ed-card-p">{lang === "en" ? t.blurbEn : t.blurb}</p>
+                <button type="button" className="ed-btn" disabled={busy || !room} onClick={() => applyTemplate(t)}>
+                  {tx("적용", "Enter")}
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="note ed-secnote">
+            {tx(
+              "템플릿을 고르면 가구, 색, 방 크기가 그 템플릿으로 바뀌어요. 붙여 둔 링크와 기념품은 맞는 가구로 옮겨요. 되돌리기로 바로 돌아올 수 있어요.",
+              "Choosing a template replaces the furniture, colours and room size. Links and keepsakes move to matching furniture. Undo brings everything back.",
+            )}
+          </p>
+        </section>
+        <section
+          className="ed-sec"
+          ref={(el) => {
+            sections.current.ch = el;
+          }}
+        >
+          <h3 className="ed-h">{tx("채널", "Channels")}</h3>
+          <ChannelTab owner={owner} />
+        </section>
+        <section
+          className="ed-sec"
+          ref={(el) => {
+            sections.current.st = el;
+          }}
+        >
+          <h3 className="ed-h">{tx("통계", "Stats")}</h3>
+          <StatsTab roomUuid={roomUuid} />
+        </section>
+      </aside>
     </>
   );
 }

@@ -25,7 +25,7 @@ import type { HeapOwnerData } from "./heap-room";
 import { useLanguage, type Language } from "@/lib/settings/prefs";
 import { localize } from "@/lib/i18n/server-text";
 
-// 꾸미기 독의 채널 탭 (판정 J6). 방 주인의 연결한 채널, 채널 연결(유튜브 주소 또는 @핸들), 가져온 영상 목록과 영상마다 빼기·되돌리기.
+// 꾸미기 CREATOR TOOLS 의 채널 섹션 (판정 J6). 방 주인의 연결한 채널, 채널 연결(유튜브 주소 또는 @핸들), 가져온 영상 목록과 영상마다 빼기·되돌리기.
 // 쓰기는 서버 액션(funnel-actions.ts)이 하고, 방은 서버가 세션으로 찾는다. 성공하면 router.refresh() 로 새 스냅샷을 받는다:
 // 이 탭의 목록은 page.tsx 가 다시 읽은 값이고, 방의 더미는 heap-room.tsx 가 heap:reels 로 엔진에 넘긴다 (엔진은 다시 뜨지 않는다).
 // 채널이 정말 이 크리에이터의 것인지는 확인하지 않는다 (판정 I1). 다른 크리에이터가 이미 연결한 채널만 거절한다.
@@ -114,6 +114,8 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
   const [pickOutcome, setPickOutcome] = useState<Record<string, YoutubePickOutcome>>({});
   // 연결 끊기를 확인하는 중인 채널
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  // 영상 목록(VIDEO LIST) 펼침. 영상 찾기로 후보가 오면 저절로 펼친다
+  const [listOpen, setListOpen] = useState(false);
 
   if (!owner) return <p className="note">{tx("방 주인만 볼 수 있어요.", "Only the room owner can see this.")}</p>;
   const { channels, reels } = owner;
@@ -209,6 +211,7 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
         return;
       }
       setPicker(r);
+      setListOpen(true);
       setPickOutcome({});
       // 영상 하나를 찾았으면 바로 골라 둔다.
       setChosen(new Set(r.source.kind === "video" ? r.videos.filter((x) => x.status === "new").map((x) => x.id) : []));
@@ -308,259 +311,296 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
   const channelName = new Map(channels.map((c) => [c.id, c.title]));
 
   return (
-    <div className="ed-pane ch-pane">
-      <div className="ch-side">
+    <div className="ch-pane">
+      <div className="ed-grid ch-fields">
         <form
-          className="ch-connect"
+          className="ch-field"
           onSubmit={(e) => {
             e.preventDefault();
             if (!busy) connect(input);
           }}
         >
-          <input
-            className="ed-search"
-            value={input}
-            maxLength={200}
-            placeholder={tx("youtube.com/@이름 또는 @핸들", "youtube.com/@name or @handle")}
-            aria-label={tx("연결할 유튜브 채널 주소나 핸들", "YouTube channel address or handle to connect")}
-            onChange={(e) => setInput(e.target.value)}
-          />
-          <button className="btn small" type="submit" disabled={busy}>
-            {pending && busyId === null ? tx("연결하는 중…", "Connecting…") : tx("채널 연결", "Connect channel")}
-          </button>
+          <h4 className="ed-h4">{tx("채널 연결", "Connect channel")}</h4>
+          <span className="ch-inputrow">
+            <input
+              className="ed-input"
+              value={input}
+              maxLength={200}
+              placeholder={tx("youtube.com/@이름 또는 @핸들", "youtube.com/@name or @handle")}
+              aria-label={tx("연결할 유튜브 채널 주소나 핸들", "YouTube channel address or handle to connect")}
+              onChange={(e) => setInput(e.target.value)}
+            />
+            <button className="ch-go" type="submit" disabled={busy} title={tx("채널 연결", "Connect channel")} aria-label={tx("채널 연결", "Connect channel")}>
+              {pending && busyId === null ? "…" : "↵"}
+            </button>
+          </span>
         </form>
-        {note && (
-          <p className={note.bad ? "note ch-note ed-bad" : "note ch-note"} role="status">
-            {note.text}
-          </p>
-        )}
         <form
-          className="ch-connect"
+          className="ch-field"
           onSubmit={(e) => {
             e.preventDefault();
             if (!busy) browse();
           }}
         >
-          <input
-            className="ed-search"
-            value={source}
-            maxLength={2048}
-            placeholder="영상·재생목록·채널 주소나 @핸들"
-            aria-label="골라 넣을 유튜브 영상, 재생목록, 채널 주소"
-            onChange={(e) => setSource(e.target.value)}
-          />
-          <button className="btn small" type="submit" disabled={busy} title="내 채널이 아니어도 돼요. 찾은 영상 중에서 골라 넣어요.">
-            찾기
-          </button>
+          <h4 className="ed-h4">{tx("영상 찾기", "Search video")}</h4>
+          <span className="ch-inputrow">
+            <input
+              className="ed-input"
+              value={source}
+              maxLength={2048}
+              placeholder="영상 재생목록 채널 주소…"
+              aria-label="골라 넣을 유튜브 영상, 재생목록, 채널 주소"
+              title="내 채널이 아니어도 돼요. 찾은 영상 중에서 골라 넣어요."
+              onChange={(e) => setSource(e.target.value)}
+            />
+            <button className="ch-go" type="submit" disabled={busy} title="찾기" aria-label="찾기">
+              ↵
+            </button>
+          </span>
         </form>
         <form
-          className="ch-paste"
+          className="ch-field"
           onSubmit={(e) => {
             e.preventDefault();
             if (!busy) submitPaste();
           }}
         >
-          <textarea
-            value={paste}
-            maxLength={HEAP_FUNNEL_POLICY.pasteTextMaxChars}
-            placeholder={tx(
-              `인스타그램·틱톡 게시물 주소 (한 줄에 하나, ${HEAP_FUNNEL_POLICY.pasteLinksMax}줄까지)\n제목을 붙이려면 "주소 | 제목"`,
-              `Instagram/TikTok post addresses (one per line, up to ${HEAP_FUNNEL_POLICY.pasteLinksMax})\nTo add a title: "address | title"`,
-            )}
-            aria-label={tx("힙에 넣을 게시물 주소", "Post addresses to add to the pile")}
-            onChange={(e) => setPaste(e.target.value)}
-          />
-          <div className="ch-paste-row">
-            <button className="btn small" type="submit" disabled={busy}>
-              {tx("링크 넣기", "Add links")}
+          <h4 className="ed-h4">{tx("링크 넣기", "Add links")}</h4>
+          <span className="ch-inputrow">
+            <textarea
+              className="ed-input"
+              rows={1}
+              value={paste}
+              maxLength={HEAP_FUNNEL_POLICY.pasteTextMaxChars}
+              placeholder={tx("인스타그램·틱톡 게시물 주소", "Instagram/TikTok post address")}
+              title={tx(
+                `한 줄에 하나, ${HEAP_FUNNEL_POLICY.pasteLinksMax}줄까지. 제목을 붙이려면 "주소 | 제목". 링크 하나가 카드 하나가 돼요.`,
+                `One per line, up to ${HEAP_FUNNEL_POLICY.pasteLinksMax}. To add a title: "address | title". Each link becomes one card.`,
+              )}
+              aria-label={tx("힙에 넣을 게시물 주소", "Post addresses to add to the pile")}
+              onChange={(e) => setPaste(e.target.value)}
+              onKeyDown={(e) => {
+                // Ctrl+Enter 로 넣는다 (Enter 는 줄바꿈)
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  if (!busy) submitPaste();
+                }
+              }}
+            />
+            <button className="ch-go" type="submit" disabled={busy} title={tx("링크 넣기 (Ctrl+Enter)", "Add links (Ctrl+Enter)")} aria-label={tx("링크 넣기", "Add links")}>
+              ↵
             </button>
-            <small>{tx("링크 하나가 카드 하나가 돼요. 재생은 각 플랫폼의 공식 임베드로 열려요.", "Each link becomes one card. Playback opens in each platform’s official embed.")}</small>
-          </div>
-          {rows && rows.length > 0 && (
-            <ul className="ch-rows" aria-label={tx("붙여 넣은 링크 결과", "Pasted link results")}>
-              {rows.map((row, i) => {
-                const st = PASTE_STATUS[row.status];
-                return (
-                  <li key={`${i}-${row.line}`} className={st.bad ? "bad" : undefined}>
-                    <b>{st[lang]}</b>
-                    <span title={row.line}>
-                      {row.platform ? `${PLATFORM_NAME[row.platform] ?? row.platform} · ` : ""}
-                      {row.line}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          </span>
         </form>
-        <p className="ch-totals" title={tx(`갈래마다 기본 몫이 있고 합계는 ${HEAP_FUNNEL_POLICY.importTotalMax}개예요. 안 쓴 몫은 다른 갈래로 넘어가요.`, `Each type has a base share, up to ${HEAP_FUNNEL_POLICY.importTotalMax} in total. Unused shares go to the other types.`)}>
-          {tx("힙에 보이는 영상", "Videos on the pile")} {REEL_CLASSES.map((k) => `${KIND_NAME[k]} ${totals[k]}/${caps[k]}`).join(" · ")} · {tx("합계", "Total")} {visible.length}/
-          {HEAP_FUNNEL_POLICY.importTotalMax}
+      </div>
+      {note && (
+        <p className={note.bad ? "note ch-note ed-bad" : "note ch-note"} role="status">
+          {note.text}
         </p>
-        {channels.length === 0 ? (
-          <p className="note">{tx("아직 연결한 채널이 없어요. 유튜브 채널을 연결하면 공개 영상이 힙에 쌓여요.", "No channels connected yet. Connect a YouTube channel and its public videos pile up here.")}</p>
-        ) : (
-          <ul className="ch-list" aria-label={tx("연결한 채널", "Connected channels")}>
-            {channels.map((c) => {
-              const mine = count(visible.filter((r) => r.channelId === c.id));
-              return (
-                <li key={c.id}>
-                  <b>{c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer">{c.title}</a> : c.title}</b>
-                  <small>
-                    {PLATFORM_NAME[c.platform] ?? c.platform} · {REEL_CLASSES.filter((k) => k !== "instagram" || mine[k]).map((k) => `${KIND_NAME[k]} ${mine[k]}`).join(" · ")}
-                  </small>
-                  {c.platform === "youtube" && c.url && (
-                    <button type="button" className="ed-chip" disabled={busy} onClick={() => connect(c.url!)} title={tx(`새 영상 가져오기는 ${waitText(HEAP_FUNNEL_POLICY.importMinIntervalMs / 1000, lang)}에 한 번이에요`, `You can import new videos once every ${waitText(HEAP_FUNNEL_POLICY.importMinIntervalMs / 1000, lang)}`)}>
-                      {tx("새 영상 가져오기", "Import new videos")}
-                    </button>
+      )}
+      {rows && rows.length > 0 && (
+        <ul className="ch-rows" aria-label={tx("붙여 넣은 링크 결과", "Pasted link results")}>
+          {rows.map((row, i) => {
+            const st = PASTE_STATUS[row.status];
+            return (
+              <li key={`${i}-${row.line}`} className={st.bad ? "bad" : undefined}>
+                <b>{st[lang]}</b>
+                <span title={row.line}>
+                  {row.platform ? `${PLATFORM_NAME[row.platform] ?? row.platform} · ` : ""}
+                  {row.line}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {channels.length === 0 ? (
+        <p className="note">{tx("아직 연결한 채널이 없어요. 유튜브 채널을 연결하면 공개 영상이 힙에 쌓여요.", "No channels connected yet. Connect a YouTube channel and its public videos pile up here.")}</p>
+      ) : (
+        <ul className="ch-list" aria-label={tx("연결한 채널", "Connected channels")}>
+          {channels.map((c) => {
+            const mine = count(visible.filter((r) => r.channelId === c.id));
+            return (
+              <li key={c.id}>
+                <h4 className="ed-h4" title={c.title}>
+                  {c.url ? (
+                    <a href={c.url} target="_blank" rel="noopener noreferrer">
+                      {c.title}
+                    </a>
+                  ) : (
+                    c.title
                   )}
-                  {confirmId === c.id ? (
-                    <span className="ch-confirm" role="group" aria-label={tx("연결 끊기 확인", "Confirm disconnect")}>
-                      <small>
-                        {tx(
-                          `채널 연결을 끊어요. 가져온 영상 ${reels.filter((r) => r.channelId === c.id).length}개는 힙에 남아요`,
-                          `Disconnects the channel. Its ${reels.filter((r) => r.channelId === c.id).length} imported videos stay on the pile`,
-                        )}
-                      </small>
-                      <button type="button" className="btn small" disabled={busy} onClick={() => removeChannel(c.id, c.title)}>
+                </h4>
+                <small>
+                  {PLATFORM_NAME[c.platform] ?? c.platform} · {REEL_CLASSES.filter((k) => k !== "instagram" || mine[k]).map((k) => `${KIND_NAME[k]} ${mine[k]}`).join(" · ")}
+                </small>
+                {confirmId === c.id ? (
+                  <span className="ch-confirm" role="group" aria-label={tx("연결 끊기 확인", "Confirm disconnect")}>
+                    <small>
+                      {tx(
+                        `채널 연결을 끊어요. 가져온 영상 ${reels.filter((r) => r.channelId === c.id).length}개는 힙에 남아요`,
+                        `Disconnects the channel. Its ${reels.filter((r) => r.channelId === c.id).length} imported videos stay on the pile`,
+                      )}
+                    </small>
+                    <span className="ed-row2">
+                      <button type="button" className="ed-btn" disabled={busy} onClick={() => removeChannel(c.id, c.title)}>
                         {busyId === c.id ? "…" : tx("끊기", "Disconnect")}
                       </button>
-                      <button type="button" className="ed-chip" disabled={busy} onClick={() => setConfirmId(null)}>
+                      <button type="button" className="ed-btn" disabled={busy} onClick={() => setConfirmId(null)}>
                         {tx("취소", "Cancel")}
                       </button>
                     </span>
-                  ) : (
-                    <button type="button" className="ed-chip" disabled={busy} onClick={() => setConfirmId(c.id)}>
+                  </span>
+                ) : (
+                  <span className="ed-row2">
+                    {c.platform === "youtube" && c.url ? (
+                      <button type="button" className="ed-btn" disabled={busy} onClick={() => connect(c.url!)} title={tx(`새 영상 가져오기는 ${waitText(HEAP_FUNNEL_POLICY.importMinIntervalMs / 1000, lang)}에 한 번이에요`, `You can import new videos once every ${waitText(HEAP_FUNNEL_POLICY.importMinIntervalMs / 1000, lang)}`)}>
+                        {tx("새 영상 가져오기", "Import new")}
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    <button type="button" className="ed-btn" disabled={busy} onClick={() => setConfirmId(c.id)}>
                       {tx("연결 끊기", "Disconnect")}
                     </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-      {picker ? (
-        <div className="ch-main">
-          <div className="ch-tools">
-            <b className="ch-title" title={picker.source.title}>
-              {SOURCE_NAME[picker.source.kind]} ·{" "}
-              <a href={picker.source.url} target="_blank" rel="noopener noreferrer">
-                {picker.source.title || "제목 없음"}
-              </a>
-            </b>
-            <small>
-              고른 영상 {chosen.size}/{Math.min(pickMax, picker.videos.length)}
-            </small>
-            <button
-              type="button"
-              className="ed-chip"
-              disabled={busy}
-              onClick={() => {
-                const open = picker.videos.filter((x) => pickable(x.id, x.status)).map((x) => x.id);
-                setChosen(chosen.size > 0 ? new Set() : new Set(open.slice(0, pickMax)));
-              }}
-              title={`한 번에 ${pickMax}개까지 고를 수 있어요`}
-            >
-              {chosen.size > 0 ? "모두 풀기" : "모두 고르기"}
-            </button>
-            <button className="btn small" type="button" disabled={busy || chosen.size === 0} onClick={addPicks}>
-              힙에 넣기
-            </button>
-            <button type="button" className="ed-chip" disabled={pending} onClick={() => setPicker(null)}>
-              닫기
-            </button>
-          </div>
-          <ul className="ch-reels" aria-label="골라 넣을 영상">
-            {picker.videos.map((x) => {
-              const done = pickOutcome[x.id];
-              const open = pickable(x.id, x.status);
-              const status = done ?? (x.status === "new" ? null : x.status);
-              return (
-                <li key={x.id} className={open ? undefined : "taken"}>
-                  <input
-                    type="checkbox"
-                    checked={chosen.has(x.id)}
-                    disabled={!open || busy || (!chosen.has(x.id) && chosen.size >= pickMax)}
-                    onChange={() => flip(x.id)}
-                    aria-label={`「${x.title || "제목 없음"}」 고르기`}
-                  />
-                  <span className="ch-kind">{x.short ? KIND_NAME.shorts : KIND_NAME.long}</span>
-                  <span className="ch-title" title={x.title}>
-                    <a href={x.url} target="_blank" rel="noopener noreferrer">
-                      {x.title || "제목 없음"}
-                    </a>
                   </span>
-                  <small>{[status ? PICK_STATUS[status] : null, x.channelTitle, x.published].filter(Boolean).join(" · ")}</small>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : (
-      <div className="ch-main">
-        <div className="ch-tools">
-          <input
-            className="ed-search"
-            type="search"
-            value={query}
-            placeholder={tx("가져온 영상 찾기", "Find imported videos")}
-            aria-label={tx("가져온 영상 찾기", "Find imported videos")}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setQuery("");
-            }}
-          />
-          <button type="button" className="ed-chip" aria-pressed={onlyExcluded} onClick={() => setOnlyExcluded(!onlyExcluded)}>
-            {tx("뺀 것만", "Hidden only")} ({excludedCount})
-          </button>
-          <small>
-            {matched.length > LIST_MAX
-              ? tx(`${matched.length}개 중 ${LIST_MAX}개만 보여요 · 찾기로 좁혀 보세요`, `Showing ${LIST_MAX} of ${matched.length} · narrow it down with search`)
-              : tx(`${matched.length}개`, `${matched.length}`)}
-          </small>
-        </div>
-        {reels.length === 0 ? (
-          <p className="note">{tx("가져온 영상이 아직 없어요.", "No imported videos yet.")}</p>
-        ) : (
-          <ul className="ch-reels" aria-label={tx("가져온 영상", "Imported videos")}>
-            {shown.map((r) => (
-              <li key={r.id} className={r.excluded ? "out" : undefined}>
-                <span className="ch-kind">{KIND_NAME[r.kind]}</span>
-                <span className="ch-title" title={r.title}>
-                  {r.url ? (
-                    <a href={r.url} target="_blank" rel="noopener noreferrer">
-                      {r.title || tx("제목 없음", "Untitled")}
-                    </a>
-                  ) : (
-                    r.title || tx("제목 없음", "Untitled")
-                  )}
-                </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="ch-totals" title={tx(`갈래마다 기본 몫이 있고 합계는 ${HEAP_FUNNEL_POLICY.importTotalMax}개예요. 안 쓴 몫은 다른 갈래로 넘어가요.`, `Each type has a base share, up to ${HEAP_FUNNEL_POLICY.importTotalMax} in total. Unused shares go to the other types.`)}>
+        {tx("힙에 보이는 영상", "Videos on the pile")} {REEL_CLASSES.map((k) => `${KIND_NAME[k]} ${totals[k]}/${caps[k]}`).join(" · ")} · {tx("합계", "Total")} {visible.length}/
+        {HEAP_FUNNEL_POLICY.importTotalMax}
+      </p>
+      <h4 className="ed-h4">{tx("뺀 것만", "Hidden only")}</h4>
+      <div className="ed-row2">
+        <button type="button" className="ed-btn" aria-pressed={onlyExcluded} onClick={() => setOnlyExcluded(!onlyExcluded)}>
+          {tx("뺀 것만", "Hidden only")} ({excludedCount})
+        </button>
+      </div>
+      <h4 className="ed-h4">{tx("영상 목록", "Video list")}</h4>
+      <div className="ed-acc">
+        <button type="button" className="ed-acc-h" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
+          <span>{picker ? `${SOURCE_NAME[picker.source.kind]} · ${picker.source.title || "제목 없음"}` : tx("영상 목록 보기", "View video list")}</span>
+          <i aria-hidden="true" />
+        </button>
+        {listOpen &&
+          (picker ? (
+            <div className="ed-acc-b">
+              <div className="ch-tools">
                 <small>
-                  {[
-                    r.platform === "youtube" ? null : (PLATFORM_NAME[r.platform] ?? r.platform),
-                    r.channelId ? channelName.get(r.channelId) : null,
-                    r.published,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  고른 영상 {chosen.size}/{Math.min(pickMax, picker.videos.length)} ·{" "}
+                  <a href={picker.source.url} target="_blank" rel="noopener noreferrer">
+                    원본 열기
+                  </a>
                 </small>
+              </div>
+              <div className="ed-row2">
+                <button className="ed-btn" type="button" disabled={busy || chosen.size === 0} onClick={addPicks}>
+                  힙에 넣기
+                </button>
                 <button
                   type="button"
-                  className="ed-chip"
-                  aria-pressed={r.excluded}
+                  className="ed-btn"
                   disabled={busy}
-                  onClick={() => toggle(r.id, !r.excluded, r.title)}
-                  title={r.excluded ? tx("힙에 되돌리기", "Put back on the pile") : tx("힙에서 빼기 (영상은 지우지 않아요)", "Remove from the pile (the video isn’t deleted)")}
+                  onClick={() => {
+                    const open = picker.videos.filter((x) => pickable(x.id, x.status)).map((x) => x.id);
+                    setChosen(chosen.size > 0 ? new Set() : new Set(open.slice(0, pickMax)));
+                  }}
+                  title={`한 번에 ${pickMax}개까지 고를 수 있어요`}
                 >
-                  {busyId === r.id ? "…" : r.excluded ? tx("되돌리기", "Restore") : tx("빼기", "Remove")}
+                  {chosen.size > 0 ? "모두 풀기" : "모두 고르기"}
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
+                <button type="button" className="ed-btn" disabled={pending} onClick={() => setPicker(null)}>
+                  닫기
+                </button>
+              </div>
+              <ul className="ch-reels" aria-label="골라 넣을 영상">
+                {picker.videos.map((x) => {
+                  const done = pickOutcome[x.id];
+                  const open = pickable(x.id, x.status);
+                  const status = done ?? (x.status === "new" ? null : x.status);
+                  return (
+                    <li key={x.id} className={open ? undefined : "taken"}>
+                      <label className="ch-pick">
+                        <input
+                          type="checkbox"
+                          checked={chosen.has(x.id)}
+                          disabled={!open || busy || (!chosen.has(x.id) && chosen.size >= pickMax)}
+                          onChange={() => flip(x.id)}
+                          aria-label={`「${x.title || "제목 없음"}」 고르기`}
+                        />
+                        <span className="ch-kind">{x.short ? KIND_NAME.shorts : KIND_NAME.long}</span>
+                      </label>
+                      <span className="ch-line">
+                        <a className="ch-title" href={x.url} target="_blank" rel="noopener noreferrer" title={x.title}>
+                          {x.title || "제목 없음"}
+                        </a>
+                        <small>{[status ? PICK_STATUS[status] : null, x.channelTitle, x.published].filter(Boolean).join(" · ")}</small>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : (
+            <div className="ed-acc-b">
+              <input
+                className="ed-input"
+                type="search"
+                value={query}
+                placeholder={tx("가져온 영상 찾기", "Find imported videos")}
+                aria-label={tx("가져온 영상 찾기", "Find imported videos")}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setQuery("");
+                }}
+              />
+              <small className="ch-count">
+                {matched.length > LIST_MAX
+                  ? tx(`${matched.length}개 중 ${LIST_MAX}개만 보여요 · 찾기로 좁혀 보세요`, `Showing ${LIST_MAX} of ${matched.length} · narrow it down with search`)
+                  : tx(`${matched.length}개`, `${matched.length}`)}
+              </small>
+              {reels.length === 0 ? (
+                <p className="note">{tx("가져온 영상이 아직 없어요.", "No imported videos yet.")}</p>
+              ) : (
+                <ul className="ch-reels" aria-label={tx("가져온 영상", "Imported videos")}>
+                  {shown.map((r) => (
+                    <li key={r.id} className={r.excluded ? "out" : undefined}>
+                      <span className="ch-kind">{KIND_NAME[r.kind]}</span>
+                      <span className="ch-line">
+                        {r.url ? (
+                          <a className="ch-title" href={r.url} target="_blank" rel="noopener noreferrer" title={r.title}>
+                            {r.title || tx("제목 없음", "Untitled")}
+                          </a>
+                        ) : (
+                          <span className="ch-title" title={r.title}>
+                            {r.title || tx("제목 없음", "Untitled")}
+                          </span>
+                        )}
+                        <small>
+                          {[r.platform === "youtube" ? null : (PLATFORM_NAME[r.platform] ?? r.platform), r.channelId ? channelName.get(r.channelId) : null, r.published].filter(Boolean).join(" · ")}
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        className="ed-btn"
+                        aria-pressed={r.excluded}
+                        disabled={busy}
+                        onClick={() => toggle(r.id, !r.excluded, r.title)}
+                        title={r.excluded ? tx("힙에 되돌리기", "Put back on the pile") : tx("힙에서 빼기 (영상은 지우지 않아요)", "Remove from the pile (the video isn’t deleted)")}
+                      >
+                        {busyId === r.id ? "…" : r.excluded ? tx("되돌리기", "Restore") : tx("빼기", "Remove")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
       </div>
-      )}
     </div>
   );
 }

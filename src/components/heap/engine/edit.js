@@ -978,7 +978,7 @@ export function setupEdit(ctx) {
     canvas.style.cursor = '';
   }
   // 넣어 두기 자리: 아래 독과 오른쪽 가구 목록 (room-editor.tsx)
-  const DROP_ZONES = '.ed-dock, .ed-side';
+  const DROP_ZONES = '.ed-side, .ed-tools';
   const overEl = (el, ev) => { const d = el.getBoundingClientRect(); return ev.clientX >= d.left && ev.clientX <= d.right && ev.clientY >= d.top && ev.clientY <= d.bottom; };
   const overDock = ev => [...root.querySelectorAll(DROP_ZONES)].some(el => overEl(el, ev));
   const markDrop = ev => root.querySelectorAll(DROP_ZONES).forEach(el => el.classList.toggle('drop', !!ev && overEl(el, ev)));
