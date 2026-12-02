@@ -11,12 +11,12 @@
 
 | 항목 | 상태 |
 |---|---|
-| 끝난 단계 | 1 (Workflow 서비스, 슬러그 `memoamo-agent`), 4 (`persist.ts` 분리), 6·8의 코드 작성 (`moderation.recheck`, `moderation.sweep`), 2 (`0014` 공유 DB 적용), 3 (`moderation_worker` 생성과 권한 확인), 묶음 빌드 확인 (`check.shared` 성공, 지움) |
+| 끝난 단계 | 1, 2 (`0014` 적용), 3 (`moderation_worker`), 4 (`persist.ts`), 5 (저장 때 `pending`), **6 (`recheck` 실행 확인, 시연 최소선)**, 7 코드 (`startRecheck`, 전송 뒤 `after()`), 8 코드 (`sweep` task) |
 | 대기 | 없음. main은 이 브랜치로 계속 받아 오며 개발하고, 에이전트까지 끝나면 main에 머지 (2026-12-02 main 머지 1회) |
-| 다음 할 일 | 사용자: Workflow Environment `DATABASE_URL`을 `moderation_worker` Internal 주소로 (값은 로컬 `workflows/.env`의 `MODERATION_DATABASE_URL_RENDER`) → 5단계(`saveChatMessage`에 표시 저장) → 6단계 실행 확인 → 7단계 |
-| 남은 확인 | 4단계 화면 확인 (로컬 위반 문장 → 숨김, 경고 n/3). `recheck`, `sweep`의 실제 DB 실행 |
-| 주의 | `0014`가 공유 DB에 적용됨 (2026-12-02). 5단계 코드는 이제 넣어도 됨 |
-| 사용자가 할 일 | Workflow 전용 OpenAI 키 넣음, Render API 키를 웹 서비스·Workflow 서비스 `RENDER_API_KEY`에 넣음, 웹 서비스 `RENDER_WORKFLOW_SLUG` 넣음 (2026-12-02). 남은 것: Workflow `DATABASE_URL` 교체 |
+| 다음 할 일 | 7단계 화면 확인 (로컬 앱에서 실제 전송 → 숨김) → 8단계 Cron Job → 9단계 시연 녹화. 배포 웹 서비스는 main 머지 전까지 이 코드가 없음 |
+| 남은 확인 | 4단계 화면 확인, 7단계 화면 경로(`after()`), 중복 실행·삭제 글 재판정, `sweep` 실제 실행 |
+| 주의 | 로컬 확인 때 `.env.local`의 `OPENAI_API_KEY`를 일부러 틀린 값으로 둠. 끝나면 되돌림 |
+| 사용자가 할 일 | 키 등록 끝 (Workflow: `OPENAI_API_KEY`, `RENDER_API_KEY`, `DATABASE_URL`=`moderation_worker`. 웹 서비스: `RENDER_API_KEY`, `RENDER_WORKFLOW_SLUG`). 테스트 데이터 정리 여부 결정 |
 | 관련 이슈 | #124 `jimins-claude/feature-agents` 삭제 제안 (답 대기), #125 공유 DB·공용 코드 변경 동의 (동의 받음) |
 | Render 설정 | Branch `jimins-claude/feature-render-workflows`, Root `workflows`, Build `npm ci`, Start `npm start`, Singapore |
 
@@ -96,7 +96,7 @@ Render 대시보드 설정
 - [x] 이슈에서 권한 범위 합의 확인
 - [x] 비밀번호를 로컬에서 만들고 16 문서 5장 SQL 실행 (SQL과 비밀번호는 커밋하지 않음)
 - [x] 확인: 이 계정으로 `SELECT email FROM "user"` 거부, `DELETE FROM bubble_messages` 거부, `SELECT id FROM bubble_messages LIMIT 1` 성공
-- [ ] Render Workflow 서비스 Environment에 `DATABASE_URL` (Internal URL + 이 계정)
+- [x] Render Workflow 서비스 Environment에 `DATABASE_URL` (Internal URL + 이 계정)
 
 ## 4. 저장 로직 분리 (`persist.ts`)
 
@@ -111,10 +111,10 @@ Render 대시보드 설정
 
 ## 5. 저장할 때 재판정 표시
 
-- [ ] `saveChatMessage`: `openaiStatus = result.openai` 저장
-- [ ] 재판정 대상(`error`, `timeout`, `skipped_rate`, `skipped_breaker`)이고 `plan.status === "published"`면 `recheckStatus = "pending"`
-- [ ] 단위 테스트: `openai` 값별로 `recheckStatus`가 맞게 정해지는지 (`moderation.test.ts`에 추가)
-- [ ] 확인: 로컬 `.env.local`의 `OPENAI_API_KEY`를 일부러 틀린 값으로 두고 보통 문장 전송 → DB에서 `recheck_status = 'pending'`
+- [x] `saveChatMessage`: `openaiStatus = result.openai` 저장
+- [x] 재판정 대상(`error`, `timeout`, `skipped_rate`, `skipped_breaker`)이고 `plan.status === "published"`면 `recheckStatus = "pending"`
+- [x] 단위 테스트: `needsRecheck`의 `openai` 값별 결과 (`persist.test.ts`). `saveChatMessage`는 이 함수 결과를 그대로 씀
+- [x] 확인: 로컬 `.env.local`의 `OPENAI_API_KEY`를 일부러 틀린 값으로 두고 보통 문장 전송 → DB에서 `recheck_status = 'pending'`
 
 ## 6. `moderation.recheck` task (시연 최소선)
 
@@ -124,10 +124,10 @@ Render 대시보드 설정
 - [x] `workflows/src/moderation/moderate.ts`: OpenAI Moderation 호출. 사용자 상한 없음, 시간 제한과 재시도만
 - [x] `workflows/src/moderation/tasks.ts`: `recheck(surface, messageId)` (동작은 16 문서 6-3)
 - [x] **의존성 해석 문제 대응**: `../src/lib/schema.ts`가 쓰는 `drizzle-orm`을 Render에서 찾을 수 있게 `workflows/build.mjs`(esbuild)로 `dist/index.js` 한 파일로 묶음. `npm ci`의 `postinstall`이 빌드하므로 Render 설정은 그대로. `drizzle-orm` 0.45.4, `pg` 8.23.1 추가. `tsconfig.json`의 `paths`로 타입도 한 벌로 맞춤. 레포 밖 빈 폴더에서 `dist/index.js` 단독 실행 확인. Render에서 `check.shared` 실행 확인은 남음
-- [ ] Render Workflow Environment에 `OPENAI_API_KEY` (Workflow 전용 키)
+- [x] Render Workflow Environment에 `OPENAI_API_KEY` (Workflow 전용 키)
 
 확인
-- [ ] 5단계에서 만든 `pending` 메시지 id로 대시보드 실행 `["chat", "<id>"]`
+- [x] 5단계에서 만든 `pending` 메시지 id로 대시보드 실행 `["chat", "<id>"]`
   - 보통 문장: `recheck_status = 'done'`, 화면 변화 없음
   - 위반 문장: 다른 구독자 화면에서 내려감, `moderation_events`에 `source = 'auto'` 기록, 경고 수 +1
 - [ ] 같은 id로 한 번 더 실행해도 아무것도 바뀌지 않음 (중복 안전)
@@ -135,12 +135,12 @@ Render 대시보드 설정
 
 ## 7. 웹 서비스에서 자동 실행
 
-- [ ] 루트에 `@renderinc/sdk` 설치
-- [ ] `src/lib/workflows.ts` (`server-only`): `startRecheck(surface, id)`. `RENDER_API_KEY`나 `RENDER_WORKFLOW_SLUG`가 없으면 아무것도 안 함
-- [ ] `src/lib/bubble/actions.ts`: 저장 결과가 `pending`이면 `after(() => startRecheck("chat", id))`. 오류는 로그만
-- [ ] `.env.example`에 두 키 추가 (값 없이)
-- [ ] Render 웹 서비스 Environment에 두 키 추가
-- [ ] 검사: `npx tsc --noEmit`, `npx eslint src scripts`, `npm run build`
+- [x] 루트에 `@renderinc/sdk` 설치
+- [x] `src/lib/workflows.ts` (`server-only`): `startRecheck(surface, id)`. `RENDER_API_KEY`나 `RENDER_WORKFLOW_SLUG`가 없으면 아무것도 안 함
+- [x] `src/lib/bubble/actions.ts`: 저장 결과가 `pending`이면 `after(() => startRecheck("chat", id))`. 오류는 로그만
+- [x] `.env.example`에 두 키 추가 (값 없이)
+- [x] Render 웹 서비스 Environment에 두 키 추가
+- [x] 검사: `npx tsc --noEmit`, `npx eslint src scripts`, `npm run build`
 - [ ] 확인: 배포 환경에서 위반 문장이 판정 실패로 공개된 뒤 몇 초 안에 내려가는지, 걸린 시간 기록
 
 ## 8. `moderation.sweep` + Cron Job
@@ -173,3 +173,5 @@ Render 대시보드 설정
 | 2026-12-02 | 2 | 미적용이 `0014`뿐인 것 확인 후 공유 DB 적용 |
 | 2026-12-02 | 3 | `moderation_worker` 생성. 허용(버블 읽기, `user`의 `id`·`role`, 재판정 열 UPDATE) 4건과 거부(`user.email`, `account`, `session`, DELETE, 본문 UPDATE, INSERT) 6건 확인. 비밀번호는 로컬 `workflows/.env`에만 |
 | 2026-12-02 | 키 | Workflow 전용 OpenAI 키, Render API 키(웹 서비스, Workflow), `RENDER_WORKFLOW_SLUG`(웹 서비스) 등록 |
+| 2026-12-02 | 5, 7 코드 | `saveChatMessage`가 `openai_status`, `recheck_status` 저장하고 재판정 대상 id 반환. `src/lib/workflows.ts` `startRecheck`, 버블 전송 뒤 `after()`로 시작. 루트에 `@renderinc/sdk` 1.11.0. `tsc`, `eslint`, 테스트 90개, `build` 통과 |
+| 2026-12-02 | 6 | 로컬(`OPENAI_API_KEY` 일부러 틀림, 401)에서 test11 → creatorTest03 방에 두 문장 저장 → 둘 다 `pending` → `startRecheck`로 Render 실행. 위반 문장(영어 위협)은 `blocked`, `moderation_events`에 `source = auto`, `openai:harassment/threatening`, 경고 +1. 보통 문장은 `published` 그대로 `done`. 저장→재판정 끝 6.5초, 9.6초 |
