@@ -11,10 +11,10 @@
 
 | 항목 | 상태 |
 |---|---|
-| 끝난 단계 | 1, 2 (`0014` 적용), 3 (`moderation_worker`), 4 (`persist.ts`), 5 (저장 때 `pending`), **6 (`recheck` 실행 확인, 시연 최소선)**, 7 코드 (`startRecheck`, 전송 뒤 `after()`), 8 코드 (`sweep` task) |
+| 끝난 단계 | 1~6, 7 코드 (`startRecheck`, 전송 뒤 `after()`), **8 (`sweep` + Cron Job, 실행 확인)** |
 | 대기 | 없음. main은 이 브랜치로 계속 받아 오며 개발하고, 에이전트까지 끝나면 main에 머지 (2026-12-02 main 머지 1회) |
-| 다음 할 일 | 7단계 화면 확인 (로컬 앱에서 실제 전송 → 숨김) → 8단계 Cron Job → 9단계 시연 녹화. 배포 웹 서비스는 main 머지 전까지 이 코드가 없음 |
-| 남은 확인 | 4단계 화면 확인, 7단계 화면 경로(`after()`), 중복 실행·삭제 글 재판정, `sweep` 실제 실행 |
+| 다음 할 일 | 7단계 화면 확인 (로컬 앱에서 실제 전송 → 숨김) → 9단계 시연 녹화. 배포 웹 서비스는 main 머지 전까지 이 코드가 없음 (그동안은 Cron이 10분 안에 처리) |
+| 남은 확인 | 4단계 화면 확인, 7단계 화면 경로(`after()`), 중복 실행·삭제 글 재판정 |
 | 주의 | 로컬 확인 때 `.env.local`의 `OPENAI_API_KEY`를 일부러 틀린 값으로 둠. 끝나면 되돌림 |
 | 사용자가 할 일 | 키 등록 끝 (Workflow: `OPENAI_API_KEY`, `RENDER_API_KEY`, `DATABASE_URL`=`moderation_worker`. 웹 서비스: `RENDER_API_KEY`, `RENDER_WORKFLOW_SLUG`). 테스트 데이터 정리 여부 결정 |
 | 관련 이슈 | #124 `jimins-claude/feature-agents` 삭제 제안 (답 대기), #125 공유 DB·공용 코드 변경 동의 (동의 받음) |
@@ -146,9 +146,9 @@ Render 대시보드 설정
 ## 8. `moderation.sweep` + Cron Job
 
 - [x] `tasks.ts`에 `sweep()` 추가 (16 문서 6-3)
-- [ ] `workflows/src/cron/sweep.ts`: `startTask("<slug>/moderation.sweep", [])`만 하고 끝
-- [ ] Render Cron Job 서비스 생성: 같은 브랜치, Singapore, 일정 `*/10 * * * *`, 명령 `cd workflows && npm ci && npx tsx src/cron/sweep.ts`, Environment에 `RENDER_API_KEY`, `RENDER_WORKFLOW_SLUG`
-- [ ] 확인: 웹 서비스의 `RENDER_API_KEY`를 잠시 빼고 위반 문장 전송 → 10분 안에 내려감
+- [x] `workflows/src/cron/sweep.ts`: `startTask("<slug>/moderation.sweep", [])`만 하고 끝 (10분 칸마다 `idempotencyKey`). `npm run cron:sweep`
+- [x] Render Cron Job 서비스 생성: 같은 브랜치, Singapore, Root `workflows`, Build `npm ci`, 일정 `*/10 * * * *`, Command `npm run cron:sweep`, Environment에 `RENDER_API_KEY`, `RENDER_WORKFLOW_SLUG`
+- [x] 확인: 재판정을 시작하지 않은 `pending` 위반 글 → 다음 Cron 주기에 숨김 (웹 서비스 키를 빼는 대신 시작 호출을 생략해 같은 상황을 만듦)
 
 ## 9. 마무리
 
@@ -175,3 +175,4 @@ Render 대시보드 설정
 | 2026-12-02 | 키 | Workflow 전용 OpenAI 키, Render API 키(웹 서비스, Workflow), `RENDER_WORKFLOW_SLUG`(웹 서비스) 등록 |
 | 2026-12-02 | 5, 7 코드 | `saveChatMessage`가 `openai_status`, `recheck_status` 저장하고 재판정 대상 id 반환. `src/lib/workflows.ts` `startRecheck`, 버블 전송 뒤 `after()`로 시작. 루트에 `@renderinc/sdk` 1.11.0. `tsc`, `eslint`, 테스트 90개, `build` 통과 |
 | 2026-12-02 | 6 | 로컬(`OPENAI_API_KEY` 일부러 틀림, 401)에서 test11 → creatorTest03 방에 두 문장 저장 → 둘 다 `pending` → `startRecheck`로 Render 실행. 위반 문장(영어 위협)은 `blocked`, `moderation_events`에 `source = auto`, `openai:harassment/threatening`, 경고 +1. 보통 문장은 `published` 그대로 `done`. 저장→재판정 끝 6.5초, 9.6초 |
+| 2026-12-02 | 8 | `cron/sweep.ts` 추가, Render Cron Job 생성(사용자). 재판정 시작 없이 `pending` 위반 글 저장(11:11:41 UTC) → 11:20 주기 `sweep`이 찾아 `blocked` (11:20:16). 이전 주기(11:10)는 `found: 0`(글 저장 전). 테스트 데이터 삭제 |
