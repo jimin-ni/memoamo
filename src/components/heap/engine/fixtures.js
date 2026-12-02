@@ -6,6 +6,7 @@ import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark } from './palette.js';
 import { makeChip } from './chip.js';
 import { buildSnowGlobe, GLOBE_HEIGHT } from '../../snow-globe/model.js';
+import { TABLE_MOCK, buildMockTable } from './table-mock.js'; // [시안] ?table=a|b|c
 
 export function setupFixtures(ctx) {
   const { BUILD, C, box } = ctx;
@@ -27,6 +28,7 @@ export function setupFixtures(ctx) {
   // 탁자, 러그, 방석은 Kenney 모델(tableCoffee, rugRectangle, pillow)을 예전 치수의 상자에 맞춘 것이다 (furniture.js 의 fitModel).
   // 치수가 같아서 더미와 방석 자리(props.js)는 그대로다
   BUILD.lowTable = (g, it, build) => {
+    if (TABLE_MOCK) return buildMockTable(ctx, g, it, build);
     // 러그는 예전처럼 종이 색 바탕에 포인트 색 테두리다: 바닥 널(나무색)과 구별된다
     ctx.fitModel(g, build, 'rugRectangle', { z: 0.15, y: 0.004, w: it.rug?.w ?? 3.8, h: 0.02, d: it.rug?.d ?? 2.9, rug: true, as: { carpet: 'carpetWhite', carpetDarker: 'carpet' } });
     ctx.fitModel(g, build, 'tableCoffee', { w: T.w, h: T.top, d: T.d });

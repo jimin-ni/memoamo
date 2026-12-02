@@ -1,6 +1,7 @@
 // 사진 더미의 자리(HOST)와 그것을 보는 자리(SEAT).
 // 예전의 고정 소품(탁자, 러그, 방석, 머그, 휴대폰, 방명록, 스크린, 영사기)은 이제 가구다 (fixtures.js, docs/dev/heap-room-v2.md).
 import * as THREE from 'three';
+import { TABLE_MOCK, mockSeat } from './table-mock.js'; // [시안]
 
 export function setupProps(ctx) {
   const { layout, OBST } = ctx;
@@ -29,7 +30,8 @@ export function setupProps(ctx) {
       if (under?.type === 'lowTable') {
         // 좌식 탁자 위의 더미는 탁자 앞 방석에 앉아 본다 (방석은 탁자 지역 (0, 0, 1.4), fixtures.js)
         const a = THREE.MathUtils.degToRad(under.rot || 0);
-        SEAT = new THREE.Vector3(under.x + Math.sin(a) * 1.4, 0, under.z + Math.cos(a) * 1.4);
+        const seatD = TABLE_MOCK ? mockSeat() : 1.4;
+        SEAT = new THREE.Vector3(under.x + Math.sin(a) * seatD, 0, under.z + Math.cos(a) * seatD);
         seatFace = Math.PI + a;
       } else {
         // 서서 보는 자리: 더미(받침 가구가 있으면 그 가장자리)에서 0.45 떨어진 옆, 더미를 바라본다. 앞에 서면 보는 카메라가 머리에 막힌다.
