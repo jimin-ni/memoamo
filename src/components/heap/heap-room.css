@@ -327,6 +327,9 @@
 .heap-room .ed-cat[aria-pressed="true"] { background: var(--cp-ink); color: #fff; border-color: var(--cp-ink); }
 .heap-room .ed-caticon { flex: none; width: calc(108 * var(--u)); height: calc(108 * var(--u)); display: block; }
 .heap-room .ed-cat span { font: 500 calc(36 * var(--u)) / 1 var(--cp-display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* 한국어 화면: 분류 칸 글자와 왼쪽 판 소제목을 3px 줄여 잘리지 않게 한다 */
+.heap-room .ed-ko .ed-cat span { font-size: calc(36 * var(--u) - 3px); }
+.heap-room .ed-ko .ed-h { font-size: calc(38 * var(--u) - 3px); }
 /* 가구 칸: 그림만 보이고, 올리거나(초점) 고른 칸은 이름이 덮인다 (시안의 BED A) */
 .heap-room .ed-side .ed-tile {
   position: relative; width: calc(212 * var(--u)); height: calc(212 * var(--u)); padding: calc(14 * var(--u)); display: grid; place-items: center; overflow: hidden;
