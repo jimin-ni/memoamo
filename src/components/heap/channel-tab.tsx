@@ -60,8 +60,6 @@ const PICK_STATUS: Record<YoutubePickOutcome | "have", string> = {
 };
 type Picker = Extract<BrowseYoutubeResult, { ok: true }>;
 
-const caps = HEAP_FUNNEL_POLICY.importCaps;
-
 // "3분 20초" 꼴 (영어는 "3 min 20 s")
 function waitText(sec: number, lang: Language): string {
   const s = Math.max(1, Math.ceil(sec));
@@ -467,8 +465,8 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
           })}
         </ul>
       )}
-      <p className="ch-totals" title={tx(`갈래마다 기본 몫이 있고 합계는 ${HEAP_FUNNEL_POLICY.importTotalMax}개예요. 안 쓴 몫은 다른 갈래로 넘어가요.`, `Each type has a base share, up to ${HEAP_FUNNEL_POLICY.importTotalMax} in total. Unused shares go to the other types.`)}>
-        {tx("힙에 보이는 영상", "Videos on the pile")} {REEL_CLASSES.map((k) => `${KIND_NAME[k]} ${totals[k]}/${caps[k]}`).join(" · ")} · {tx("합계", "Total")} {visible.length}/
+      <p className="ch-totals" title={tx(`쇼츠와 롱폼을 합해 ${HEAP_FUNNEL_POLICY.importTotalMax}개까지 들어가요.`, `Shorts and long-form share one limit of ${HEAP_FUNNEL_POLICY.importTotalMax}.`)}>
+        {tx("힙에 보이는 영상", "Videos on the pile")} {REEL_CLASSES.map((k) => `${KIND_NAME[k]} ${totals[k]}`).join(" · ")} · {tx("합계", "Total")} {visible.length}/
         {HEAP_FUNNEL_POLICY.importTotalMax}
       </p>
       <h4 className="ed-h4">{tx("뺀 것만", "Hidden only")}</h4>
