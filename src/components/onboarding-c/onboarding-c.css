@@ -120,14 +120,6 @@
   width: clamp(170px, 28vw, 360px);
   height: auto;
 }
-.oc-intro p {
-  font-family: var(--font-text);
-  font-size: 18px;
-  font-weight: 400;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.74);
-  margin: 0;
-}
 .oc-scroll-hint {
   position: absolute;
   left: 50%;
