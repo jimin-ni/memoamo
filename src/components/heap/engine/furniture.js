@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { disposeScene, mulberry32, flattenFaceted } from './util.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark, palColour, partSpec, PART_OF, PART_MATS, BOOK_COUNT } from './palette.js';
-import { boxFaces } from './chamfer.js';
+import { boxFaces, chamferBox, mergeFlat } from './chamfer.js';
 
 export function setupFurniture(ctx) {
   const { rand, C, box, ALBUMS, scene } = ctx;
@@ -116,38 +116,59 @@ export function setupFurniture(ctx) {
   // 책장의 책: 책마다 상자 하나지만 보이는 면만 짓는다. 뒤(뒤판에 가린다)와 밑(카메라가 18도 아래로 내려가지 않는다)은 없다.
   // 같은 색(book:i)끼리 메시 하나로 모으고 (팔레트를 바꾸면 recolour 가 재질 색을 다시 칠한다), 윗면은 모두 종이색 메시 하나다:
   // 위에서 내려다보는 방 카메라에는 책 윗면이 종이 단면으로 보여야 책으로 읽힌다. 책 하나 = 삼각형 8 (예전 깎은 상자는 108)
+  const meshOf = (g, geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   function bookBin() {
-    const bins = new Map(), all = [];
+    // 선 책: 등(앞)과 양옆은 표지, 위는 종이. 눕힌 책(w 가 h 보다 크다): 위와 등은 표지, 양 끝은 종이
+    const bins = new Map(), up = [], lying = [];
     return {
-      put(i, bx) { const k = i % BOOK_COUNT; if (!bins.has(k)) bins.set(k, []); bins.get(k).push(bx); all.push(bx); },
+      put(i, bx) { const k = i % BOOK_COUNT, flat = bx.w > bx.h; if (!bins.has(k)) bins.set(k, { up: [], lying: [] }); bins.get(k)[flat ? 'lying' : 'up'].push(bx); (flat ? lying : up).push(bx); },
       mount(g) {
         const out = [];
-        const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); out.push(m); };
-        for (const [k, list] of bins) mk(boxFaces(list, ['+z', '-x', '+x']), tone(C, `book:${k}`));
-        if (all.length) mk(boxFaces(all, ['+y']), tone(C, 'paper'));
+        for (const [k, b] of bins) out.push(meshOf(g, mergeFlat([b.up.length && { geo: boxFaces(b.up, ['+z', '-x', '+x']) }, b.lying.length && { geo: boxFaces(b.lying, ['+y', '+z']) }].filter(Boolean)), tone(C, `book:${k}`)));
+        const pages = [up.length && { geo: boxFaces(up, ['+y']) }, lying.length && { geo: boxFaces(lying, ['+x', '-x']) }].filter(Boolean);
+        if (pages.length) out.push(meshOf(g, mergeFlat(pages), tone(C, 'paper')));
         return out;
       },
     };
   }
   function lowShelf(g, it, build) {
-    const { bevel } = ctx, wood = tone(C, 'woodDark'), add = m => { shelfParts.push(m); return m; };
+    const add = m => { shelfParts.push(m); return m; };
     const inW = LOW.w - 2 * LOW.side, sx = LOW.w / 2 - LOW.side / 2, topY = LOW.floors[2], bodyH = topY - LOW.legH;
+    // 틀: 짙은 나무 조각(옆판, 다리, 칸 판, 윗판)을 기하 하나로 합친다 (그리기 열 번 → 한 번).
+    // 칸 판은 보이는 면만 둔다: 끝은 옆판에, 뒤는 뒤판에 닿고, 밑면은 카메라가 18 도 아래로 내려가지 않아 보이지 않는다
+    const frame = [];
     for (const s of [-1, 1]) {
-      add(bevel(LOW.side, bodyH, LOW.d, wood, s * sx, LOW.legH + bodyH / 2, 0, { parent: g }));
-      for (const z of [-1, 1]) add(box(LOW.side - 0.01, LOW.legH, LOW.side - 0.01, wood, s * sx, LOW.legH / 2, z * (LOW.d / 2 - LOW.side / 2 - 0.01), { parent: g }));
+      frame.push({ geo: chamferBox(LOW.side, bodyH, LOW.d, 0.009), x: s * sx, y: LOW.legH + bodyH / 2 });
+      for (const z of [-1, 1]) frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: LOW.side - 0.01, h: LOW.legH, d: LOW.side - 0.01 }], ['+x', '-x', '+z', '-z']), x: s * sx, y: LOW.legH / 2, z: z * (LOW.d / 2 - LOW.side / 2 - 0.01) });
     }
-    add(box(inW, bodyH, 0.03, wood, 0, LOW.legH + bodyH / 2, -LOW.d / 2 + 0.015, { parent: g }));
-    for (const y of LOW.floors.slice(0, 2)) add(box(inW, LOW.t, LOW.d - 0.03, wood, 0, y + LOW.t / 2, 0.015, { parent: g }));
-    add(bevel(LOW.w + 0.04, LOW.t, LOW.d + 0.03, wood, 0, topY + LOW.t / 2, 0.015, { r: 0.012, parent: g })); // 윗판: 옆판 위를 덮는다
+    for (const y of LOW.floors.slice(0, 2)) frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: inW, h: LOW.t, d: LOW.d - 0.03 }], ['+y', '+z']), y: y + LOW.t / 2, z: 0.015 });
+    frame.push({ geo: chamferBox(LOW.w + 0.04, LOW.t, LOW.d + 0.03, 0.0072), y: topY + LOW.t / 2, z: 0.015 }); // 윗판: 옆판 위를 덮는다
+    add(meshOf(g, mergeFlat(frame), tone(C, 'woodDark')));
+    // 밝은 나무: 뒤판의 안쪽과 칸 판 앞의 얇은 띠. 어두운 칸 안에서 책이 뒤판과 갈라져 보이고, 칸마다 앞 가장자리에 빛이 걸린다
+    const trim = [{ geo: new THREE.BoxGeometry(inW, bodyH, 0.03), y: LOW.legH + bodyH / 2, z: -LOW.d / 2 + 0.015 }];
+    for (const y of LOW.floors.slice(0, 2)) trim.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: inW, h: LOW.t + 0.012, d: 0.014 }], ['+y', '+z']), y: y + LOW.t / 2 + 0.004, z: LOW.d / 2 - 0.001 });
+    add(meshOf(g, mergeFlat(trim), tone(C, 'woodB')));
+    // 책 자리의 작은 흔들림은 따로 정한 난수로 뽑는다 (방의 공용 수열을 더 쓰지 않는다)
+    const lr = mulberry32(4242);
     let n = 0;
     const shelved = bookBin();
     const book = (x, y0, th) => {
       const h = 0.22 + ctx.irand() * 0.06;
-      shelved.put(n++, { x, y: y0 + h / 2, z: -0.02, w: th, h, d: 0.19 });
+      shelved.put(n++, { x, y: y0 + h / 2, z: -0.02 + (lr() - 0.5) * 0.035, w: th, h, d: 0.19 }); // 앞뒤로 조금씩 들쭉날쭉
     };
-    // 아래 칸: 책으로 채우고 끝에 빈자리를 조금 남긴다
-    const y1 = LOW.floors[0] + LOW.t;
-    for (let x = -inW / 2 + 0.01; x < inW / 2 - 0.12;) { const th = 0.05 + ctx.irand() * 0.025; book(x + th / 2, y1, th); x += th + 0.006; }
+    // 기댄 책: 바닥 왼쪽 모서리를 축으로 왼쪽 빈자리 쪽으로 a 만큼 눕는다. 오른쪽 아래 모서리는 조금 뜬다
+    const leaning = (x0, y0, th, a) => {
+      const h = 0.22 + ctx.irand() * 0.06, cx = th / 2, cy = h / 2;
+      shelved.put(n++, { x: x0 + cx * Math.cos(a) - cy * Math.sin(a), y: y0 + cx * Math.sin(a) + cy * Math.cos(a), z: -0.02, w: th, h, d: 0.19, rz: a });
+    };
+    // 아래 칸: 책으로 채우고 끝에 빈자리를 조금 남긴다 (온보딩이 그 자리에 앨범을 꽂는다, intro.js). 왼쪽 셋째 쯤에 틈 하나와 거기 기댄 책
+    const y1 = LOW.floors[0] + LOW.t, gapAt = -inW / 2 + inW * 0.3;
+    let leaned = false;
+    for (let x = -inW / 2 + 0.01; x < inW / 2 - 0.12;) {
+      const th = 0.05 + ctx.irand() * 0.025;
+      if (!leaned && x > gapAt) { leaned = true; x += 0.05; leaning(x, y1, th, 0.2); x += th + 0.03; continue; }
+      book(x + th / 2, y1, th); x += th + 0.006;
+    }
     // 윗칸: 책 몇 권, 앨범, 책 몇 권, 앨범, ... 앨범 자리(slot)는 가장 두꺼운 앨범 폭이다
     const y2 = LOW.floors[1] + LOW.t;
     ctx.shelf = { group: g, albums: [], thick: { base: 0.05, per: 0.003, max: LOW.slot - 0.005 }, labelH: 0.24,
@@ -167,7 +188,16 @@ export function setupFurniture(ctx) {
       label.position.set(lx, y2 + LOW.albumH / 2, LOW.albumD / 2 + 0.002); label.userData.album = a.key;
       g.add(m, label); add(m); add(label);
       ctx.shelf.albums.push({ ...a, mesh: m, label, lc, lt });
-      if (i === ALBUMS.length - 1) while (x < inW / 2 - 0.08) { const th = 0.045 + ctx.irand() * 0.02; book(x + th / 2, y2, th); x += th + 0.006; }
+      if (i === ALBUMS.length - 1) {
+        while (x < inW / 2 - 0.3) { const th = 0.045 + ctx.irand() * 0.02; book(x + th / 2, y2, th); x += th + 0.006; }
+        // 끝에는 눕혀 쌓은 책 셋: 권마다 조금 짧고 비뚤다
+        let yy = y2;
+        for (let k = 0; k < 3; k++) {
+          const th = 0.034 + lr() * 0.014, len = 0.25 - k * 0.02;
+          shelved.put(n++, { x: inW / 2 - 0.02 - len / 2 + (lr() - 0.5) * 0.02, y: yy + th / 2, z: -0.005, w: len, h: th, d: 0.17 + lr() * 0.03, ry: (lr() - 0.5) * 0.18 });
+          yy += th;
+        }
+      }
     });
     shelved.mount(g).forEach(add);
     if (it.fn?.kind === 'keepsake') ctx.keepsakeObject(g, it, build, 'standee', 0.52, LOW.top, 0.06);

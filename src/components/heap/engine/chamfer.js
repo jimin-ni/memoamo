@@ -2,6 +2,7 @@
 // 꼭짓점은 공유하지 않는다: 면마다 평평한 그늘이다 (Kenney 가구와 같은 각진 모양).
 // k: 모서리에서 깎아 낸 다리 길이. 각 변의 절반을 넘지 않게 부르는 쪽이 정한다.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function chamferBox(w, h, d, k) {
   const H = [w / 2, h / 2, d / 2];
@@ -33,22 +34,42 @@ export function chamferBox(w, h, d, k) {
   return geo;
 }
 
+// 같은 재질로 칠할 조각들을 기하 하나로 합친다 (그리기 한 번). 조각마다 index 와 uv 를 버리고 자리를 구워 넣는다.
+// 법선은 다시 셈하지 않는다: 각진 조각은 이미 면마다 평평하다 (flat 재질은 화면에서 다시 각지게 칠한다).
+// parts: [{ geo, x?, y?, z?, rx?, ry?, rz? }] — geo 는 이 함수가 가져가 버린다
+export function mergeFlat(parts) {
+  const geos = parts.map(({ geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 }) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    if (g !== geo) geo.dispose();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
+    return g;
+  });
+  const out = mergeGeometries(geos);
+  geos.forEach(g => g.dispose());
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  return out;
+}
+
 // 여러 상자의 고른 면만 한 기하로 모은다 (면마다 삼각형 둘). 보이지 않는 면(책의 뒤, 밑)은 아예 만들지 않는다.
-// boxes: [{ x, y, z, w, h, d }] (가운데와 크기), faces: '+x' '-x' '+y' '-y' '+z' '-z' 중 고른 것
+// boxes: [{ x, y, z, w, h, d, rx?, ry?, rz? }] (가운데, 크기, 제 가운데에서 도는 각), faces: '+x' '-x' '+y' '-y' '+z' '-z' 중 고른 것
 const FACE = { '+x': [0, 1], '-x': [0, -1], '+y': [1, 1], '-y': [1, -1], '+z': [2, 1], '-z': [2, -1] };
 export function boxFaces(boxes, faces) {
   const pos = [], nor = [];
+  const R = new THREE.Matrix4(), v = new THREE.Vector3();
   for (const bx of boxes) {
     const c = [bx.x, bx.y, bx.z], h = [bx.w / 2, bx.h / 2, bx.d / 2];
+    R.makeRotationFromEuler(new THREE.Euler(bx.rx ?? 0, bx.ry ?? 0, bx.rz ?? 0)); // 상자마다 제 가운데에서 돈다 (기댄 책, 비뚤게 쌓은 책)
     for (const f of faces) {
       const [a, s] = FACE[f], b = (a + 1) % 3, e = (a + 2) % 3;
-      const at = (sb, se) => { const p = [...c]; p[a] += s * h[a]; p[b] += sb * h[b]; p[e] += se * h[e]; return p; };
+      const at = (sb, se) => { const p = [0, 0, 0]; p[a] = s * h[a]; p[b] = sb * h[b]; p[e] = se * h[e]; v.fromArray(p).applyMatrix4(R); return [v.x + c[0], v.y + c[1], v.z + c[2]]; };
       // 축 순서 (a, b, e) 가 오른손 좌표라 이 차례로 감으면 +a 쪽 면이 바깥을 본다. - 쪽은 거꾸로 감는다
       const q = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)];
       if (s < 0) q.reverse();
       pos.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
-      const n = [0, 0, 0]; n[a] = s;
-      for (let i = 0; i < 6; i++) nor.push(...n);
+      const n = [0, 0, 0]; n[a] = s; v.fromArray(n).transformDirection(R);
+      for (let i = 0; i < 6; i++) nor.push(v.x, v.y, v.z);
     }
   }
   const geo = new THREE.BufferGeometry();

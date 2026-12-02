@@ -1,6 +1,7 @@
 // 시간대: 시각에 따라 햇빛, 조명, 하늘, 램프를 바꾼다.
 import * as THREE from 'three';
 import { makeCanvas, canvasTexture } from './draw.js';
+import { paintView } from './sky.js';
 
 export function setupTime(ctx) {
   const { layout, scene, renderer, hemi, fill, sun, WIN, WALLS, on, root, onDispose } = ctx;
@@ -115,6 +116,7 @@ export function setupTime(ctx) {
       gr.addColorStop(0, css(k.sky[0])); gr.addColorStop(0.55, css(k.sky[1])); gr.addColorStop(1, css(k.sky[2])); sg.fillStyle = gr; sg.fillRect(0, 0, 4, 128);
       ctx.skyTex.needsUpdate = true;
     }
+    if (ctx.viewTex) { paintView(ctx.viewTex.image, k.sky, Math.min(1, k.lampI / 4.4)); ctx.viewTex.needsUpdate = true; } // 창밖 풍경: 밤에는 이웃집 창에 불
     ctx.lampBase = k.lampI; // frame() 이 이 값을 모든 램프의 불빛에 준다
     ctx.shadeNow = k.shadeI;
     for (const l of ctx.build.lamps) for (const s of l.shades) s.emissiveIntensity = l.off ? 0 : ctx.shadeNow;

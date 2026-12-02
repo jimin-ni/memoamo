@@ -262,11 +262,21 @@ export function setupHeap(ctx) {
     if (t >= 1) { c.position.copy(H.pos); c.quaternion.copy(H.quat); c.userData.anim = null; }
   }
 
+  // 카드 뒷면은 같이 쓴다: 더미에서 뒷면은 엎어진 카드(열 장에 한 장)에서만 보이고, 집어 들면 card-view.js 가 제 뒷면을 새로 그린다.
+  // 뒷면이 카드마다 다른 것은 종이 얼룩(씨앗), 오래됨, @핸들뿐이다. 모양(세로, 가로) x 핸들 x 오래됨 세 단계마다 텍스처 하나 (시안 방은 모양마다 하나).
+  // 팬 작품의 뒷면은 보낸 사람과 글이 있어 카드마다 그린다. 방을 다시 지으면(마운트) 새로 만든다
+  const backs = new Map();
+  function sharedBack(reel, aniso) {
+    const age = Math.round((reel.age ?? 0) * 2) / 2, key = ctx.BACK_SVG?.tall ? (reel.wide ? 'w' : 't') : [reel.wide ? 'w' : 't', reel.handle ?? '', age].join('|');
+    let t = backs.get(key);
+    if (!t) { t = canvasTexture(drawBack({ ...reel, age, seed: 1 + backs.size * 97 }), aniso); backs.set(key, t); }
+    return t;
+  }
   function makeCard(reel) {
     const aniso = renderer.capabilities.getMaxAnisotropy(), d = reel.wide ? DIMS.wide : DIMS.tall, fan = reel.kind === 'fan';
     const frontC = fan ? drawFanFront(reel) : drawCard(reel, null);
     const tex = canvasTexture(frontC, aniso);
-    const btex = canvasTexture(fan ? drawFanBack(reel) : drawBack(reel), aniso);
+    const btex = fan ? canvasTexture(drawFanBack(reel), aniso) : sharedBack(reel, aniso);
     const card = new THREE.Group();
     const front = new THREE.Mesh(d.geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }));
     const back = new THREE.Mesh(d.geo, new THREE.MeshStandardMaterial({ map: btex, roughness: 0.9 }));

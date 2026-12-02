@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { tr } from './lang.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone } from './palette.js';
+import { chamferBox, mergeFlat } from './chamfer.js';
+import { paintView, VIEW_SIZE } from './sky.js';
 import { DEBUG_ON, SHADOW_TEST } from './debug-flags.js';
 
 export function setupShell(ctx) {
@@ -60,16 +62,35 @@ export function setupShell(ctx) {
   { const sg = skyC.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 128);
     gr.addColorStop(0, '#f2c48f'); gr.addColorStop(0.55, '#e9a46b'); gr.addColorStop(1, '#8a7a55'); sg.fillStyle = gr; sg.fillRect(0, 0, 4, 128); }
   if (WIN) ctx.skyTex = canvasTexture(skyC); // 모든 창이 같은 하늘을 쓴다
+  ctx.viewTex = null;
+  if (WIN) { // 창밖 풍경 (sky.js): time.js 가 시각마다 다시 그린다. 처음은 해 질 녘 색
+    ctx.viewTex = canvasTexture(makeCanvas(VIEW_SIZE.w, VIEW_SIZE.h));
+    paintView(ctx.viewTex.image, [[242, 196, 143], [233, 164, 107], [138, 122, 85]], 0); ctx.viewTex.needsUpdate = true;
+  }
+  // 유리의 빛줄: 투명한 바탕에 비스듬한 흰 띠 둘 (굵은 것, 가는 것)
+  function glassTex() {
+    const c = makeCanvas(128, 128), gg = c.getContext('2d');
+    gg.fillStyle = 'rgba(255,255,255,0.22)';
+    for (const [x, w] of [[30, 26], [70, 9]]) { gg.beginPath(); gg.moveTo(x, 128); gg.lineTo(x + w, 128); gg.lineTo(x + w + 60, 0); gg.lineTo(x + 60, 0); gg.closePath(); gg.fill(); }
+    return canvasTexture(c);
+  }
   for (const WN of WINS) {
     const W = WALLS[WN.wall], ww = WN.w, wh = WN.h;
     const g = new THREE.Group();
-    box(ww + 0.16, 0.08, 0.3, frameMat, 0, -wh / 2 - 0.02, 0.08, { parent: g });
-    box(ww + 0.16, 0.08, 0.22, frameMat, 0, wh / 2 + 0.02, 0.02, { parent: g });
-    // 옆 기둥은 구멍 안쪽 가장자리에 붙는다 (전에는 ± (ww/2 + 0.04) 라 벽 속에 묻혀 보이지 않았다)
-    for (const sx of [-ww / 2 + 0.035, 0, ww / 2 - 0.035]) box(0.07, wh, 0.12, frameMat, sx, 0, -0.1, { parent: g });
-    box(ww - 0.14, 0.05, 0.1, frameMat, 0, 0, -0.1, { parent: g }); // 가로살은 두 옆 기둥 사이에만 (끝면이 기둥 바깥 면과 겹치지 않게)
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), new THREE.MeshStandardMaterial({ color: '#ffd9a8', transparent: true, opacity: 0.12, roughness: 0.1 }));
-    glass.position.z = -0.1; g.add(glass);
+    // 틀: 모서리를 깎은 조각들을 한 메시로 (그리기 한 번). 창턱은 방 쪽으로 나와 빛이 걸리고, 그 밑에 받침 판(앞치마)이 한 단 더 있다.
+    // 옆 기둥은 구멍 안쪽 가장자리에 붙는다 (전에는 ± (ww/2 + 0.04) 라 벽 속에 묻혀 보이지 않았다). 가운데 살은 옆 기둥보다 가늘다
+    const parts = [
+      { geo: chamferBox(ww + 0.22, 0.06, 0.3, 0.012), y: -wh / 2 - 0.03, z: 0.08 }, // 창턱
+      { geo: chamferBox(ww + 0.06, 0.07, 0.03, 0.008), y: -wh / 2 - 0.095, z: 0.015 }, // 창턱 밑 받침
+      { geo: chamferBox(ww + 0.16, 0.08, 0.22, 0.012), y: wh / 2 + 0.02, z: 0.02 }, // 윗틀
+      { geo: chamferBox(ww - 0.14, 0.045, 0.09, 0.008), y: 0, z: -0.1 }, // 가로살: 두 옆 기둥 사이에만
+    ];
+    for (const sx of [-ww / 2 + 0.035, ww / 2 - 0.035]) parts.push({ geo: chamferBox(0.07, wh, 0.12, 0.008), x: sx, z: -0.1 });
+    parts.push({ geo: chamferBox(0.05, wh, 0.1, 0.008), z: -0.1 });
+    const frame = new THREE.Mesh(mergeFlat(parts), frameMat); frame.castShadow = frame.receiveShadow = true; g.add(frame);
+    // 유리: 거의 투명한 판 대신 비스듬한 빛줄 두 개만 그린 판. 판이 있다는 것을 반사로만 보인다
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), new THREE.MeshBasicMaterial({ map: glassTex(), transparent: true, depthWrite: false, opacity: 0.5 }));
+    glass.position.z = -0.095; g.add(glass);
     onWall(WN.wall, WN.at, WN.y, 0, g);
     // 창밖: 창 구멍 바로 뒤에 붙은 닫힌 상자. 안쪽 다섯 면에 하늘을 칠한다 (time.js 가 skyTex 를 시간에 맞춰 다시 칠한다).
     // 상자는 벽 길이와 벽 높이 안에 잘라 두어서, 방 밖에서 비추는 카메라(온보딩)에도 벽 뒤로 삐져나오지 않는다.
@@ -88,7 +109,9 @@ export function setupShell(ctx) {
         if (v != null) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, v); } // 위아래 면은 하늘의 한 줄 색만
         const m = new THREE.Mesh(geo, skyMat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); vb.add(m);
       };
-      face(bw, bh, 0, 0, -D, 0, 0);
+      // 뒷면은 풍경 그림 (sky.js). 옆, 위, 아래는 하늘 색 한 줄만: 깊이 0.12 에 풍경을 그리면 늘어나 보인다
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: ctx.viewTex }));
+      back.position.z = -D; vb.add(back);
       face(D, bh, -bw / 2, 0, -D / 2, 0, Math.PI / 2);
       face(D, bh, bw / 2, 0, -D / 2, 0, -Math.PI / 2);
       face(bw, D, 0, bh / 2, -D / 2, Math.PI / 2, 0, 0.98);
