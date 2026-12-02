@@ -38,8 +38,23 @@ Google Apps Script 웹 앱이 윤의 Gmail로 보낸다. SMTP 계정이나 비�
 - 본문에는 건수, 종류, 방 주소(slug)만 싣는다. 글 원문, 이름, 이메일 주소는 싣지 않는다.
 - 개인 Gmail 기준 하루 약 100통(받는 사람마다 1통으로 센다).
 
-## 3. 남은 일
+## 3. 검토 대기 알림 `claude-cron-review-alert`
 
-- 검토 대기 알림(자해 보류 글, 검토 대기, 차단 재검토 요청): 메일과 윤 PC 토스트.
-- 상한 알림의 윤 PC 토스트.
-- main 머지 뒤 크론 Branch를 main으로 바꾸기.
+| 항목 | 값 |
+|---|---|
+| Render 서비스 | `claude-cron-review-alert` (`crn-dc84d7eq1p3s73f7l9jg`), Memoamo 워크스페이스, Singapore, starter |
+| 일정 | `*/10 * * * *` |
+| 실행 | `node scripts/admin-alerts.mjs` |
+| 환경 변수 | `DATABASE_URL`, `ADMIN_MAIL_URL`, `ADMIN_MAIL_SECRET` |
+
+- 지난 10분 칸에 새로 생긴 검토 거리가 있을 때만 메일 한 통을 보낸다. 기준은 관리자 화면과 같다: 검토 대기 기록(자해 보류, 신고, 그 밖), 검토 대기 자동 차단, 재검토 요청.
+- 건수만 읽는다. 원문을 읽지 않으므로 열람 기록도 남지 않는다.
+- Render 시작이 10분 넘게 늦으면 그 칸은 빠진다. 윤 PC 토스트가 마지막 확인 시각부터 세므로 그쪽에서 잡힌다.
+
+윤 PC 토스트 (저장소 밖, `.claude/session-artifacts/alerts/`)
+- `admin-toast-loop.ps1`이 5분마다 `admin-toast.mjs`를 돌려 새 검토 거리와 다 찬 방(영상 300개)을 토스트로 띄운다.
+- `readReviewQueue`(scripts/admin-alerts.mjs)를 같이 쓴다. 상태는 같은 폴더의 `admin-toast-state.json`.
+
+## 4. 남은 일
+
+- main 머지 뒤 두 크론의 Branch를 main으로 바꾸기.
