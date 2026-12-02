@@ -9,6 +9,7 @@ export const HEAP_MESSAGES = {
   "invalid-name": "이름은 1자 이상 12자 이하로 적어 주세요.",
   "rate-limited": "오늘은 이미 남겼어요. 내일 다시 남길 수 있어요.",
   "invalid-layout": "방 꾸미기 내용이 올바르지 않아요.",
+  "invalid-shot": "방 사진을 올리지 못했어요.",
   // 방 만들기
   "not-creator": "크리에이터 계정만 할 수 있어요.",
   "invalid-template": "고를 수 없는 템플릿이에요.",
@@ -29,6 +30,11 @@ export const HEAP_MESSAGES = {
   // 게시물 링크 붙여넣기
   "no-links": "받을 수 있는 링크가 없어요. 인스타그램이나 틱톡 게시물 주소를 한 줄에 하나씩 붙여 넣어 주세요.",
   "too-many-links": "한 번에 붙여 넣을 수 있는 링크 수를 넘었어요. 나눠서 넣어 주세요.",
+  // 유튜브 영상 고르기
+  "invalid-youtube-source": "유튜브 영상, 재생목록, 채널 주소나 @핸들을 적어 주세요.",
+  "source-not-found": "찾지 못했어요. 주소를 다시 확인해 주세요.",
+  "no-picks": "고른 영상이 없어요.",
+  "too-many-picks": "한 번에 넣을 수 있는 영상 수를 넘었어요. 나눠서 넣어 주세요.",
   "reel-not-found": "영상을 찾을 수 없어요.",
   "excluded-full": "뺄 수 있는 영상 수를 넘었어요.",
   // 쪽지

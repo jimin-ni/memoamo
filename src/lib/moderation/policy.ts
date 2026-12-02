@@ -1,3 +1,5 @@
+import type { Language } from "@/lib/i18n";
+
 // AI 스크리닝(모더레이션) 정책 값. 숫자를 바꿀 때는 이 파일만 고친다.
 // 기준 문서: docs/planning/12-ai-screening.md
 export const MODERATION_POLICY = {
@@ -59,19 +61,40 @@ export const MODERATION_POLICY = {
 // 로그인 화면 "관리자 문의" 받는 주소. 값은 환경 변수에 두고, 없으면 버튼을 숨긴다.
 export const ADMIN_CONTACT_EMAIL = process.env.NEXT_PUBLIC_ADMIN_CONTACT_EMAIL ?? "";
 
-// 작성자 안내 문구 (문서 6장, 10장)
-export const MODERATION_TEXT = {
-  removed: "커뮤니티 정책 위반으로 삭제되었습니다.",
-  blocked: (strikes: number) =>
-    `규칙 위반으로 게시되지 않았어요. (경고 ${Math.min(strikes, MODERATION_POLICY.autoBlockStrikes)}/${MODERATION_POLICY.autoBlockStrikes})`,
-  nowBlocked: "경고가 3회 쌓여 이제 글을 쓸 수 없어요.",
-  contactFirst: "연락처나 SNS 계정은 공유할 수 없어요. 이 메시지는 게시되지 않았어요.",
-  holdReview: "이 메시지는 검토 후에 보일 수 있어요.",
-  selfHarm:
-    "많이 힘드신가요? 이 메시지는 공개되지 않았어요. 혼자 견디지 않으셔도 돼요. 한국: 자살예방상담전화 109, 미국: 988, 그 밖의 나라: findahelpline.com",
-  writeBlocked: "커뮤니티 규칙 위반으로 글을 쓸 수 없어요.",
-  underAge: "만 14세 미만은 채팅, 쪽지, 방명록을 쓸 수 없어요.",
-  repeat: "같은 메시지를 반복해서 보낼 수 없어요.",
-  cooldown: (seconds: number) => `규칙 위반 직후라 ${seconds}초 뒤에 다시 보낼 수 있어요.`,
-  tooManyLinks: "링크는 한 메시지에 1개까지 넣을 수 있어요.",
-} as const;
+// 작성자 안내 문구 (문서 6장, 10장). 고른 언어로 쓴다: 서버는 moderationText(await getLanguage()), 화면은 moderationText(useLanguage())
+const MODERATION_TEXT_BY_LANG = {
+  ko: {
+    removed: "커뮤니티 정책 위반으로 삭제되었습니다.",
+    blocked: (strikes: number) =>
+      `규칙 위반으로 게시되지 않았어요. (경고 ${Math.min(strikes, MODERATION_POLICY.autoBlockStrikes)}/${MODERATION_POLICY.autoBlockStrikes})`,
+    nowBlocked: "경고가 3회 쌓여 이제 글을 쓸 수 없어요.",
+    contactFirst: "연락처나 SNS 계정은 공유할 수 없어요. 이 메시지는 게시되지 않았어요.",
+    holdReview: "이 메시지는 검토 후에 보일 수 있어요.",
+    selfHarm:
+      "많이 힘드신가요? 이 메시지는 공개되지 않았어요. 혼자 견디지 않으셔도 돼요. 한국: 자살예방상담전화 109, 미국: 988, 그 밖의 나라: findahelpline.com",
+    writeBlocked: "커뮤니티 규칙 위반으로 글을 쓸 수 없어요.",
+    underAge: "만 14세 미만은 채팅, 쪽지, 방명록을 쓸 수 없어요.",
+    repeat: "같은 메시지를 반복해서 보낼 수 없어요.",
+    cooldown: (seconds: number) => `규칙 위반 직후라 ${seconds}초 뒤에 다시 보낼 수 있어요.`,
+    tooManyLinks: "링크는 한 메시지에 1개까지 넣을 수 있어요.",
+  },
+  en: {
+    removed: "Removed for violating community policy.",
+    blocked: (strikes: number) =>
+      `Not posted for breaking the rules. (Warning ${Math.min(strikes, MODERATION_POLICY.autoBlockStrikes)}/${MODERATION_POLICY.autoBlockStrikes})`,
+    nowBlocked: "You have 3 warnings and can no longer post.",
+    contactFirst: "Contact details and social accounts can’t be shared. This message was not posted.",
+    holdReview: "This message may appear after review.",
+    selfHarm:
+      "Are you going through a hard time? This message was not made public. You don’t have to face it alone. Korea: 109 (suicide prevention line), US: 988, elsewhere: findahelpline.com",
+    writeBlocked: "You can’t post because of community rule violations.",
+    underAge: "Users under 14 can’t use chat, letters or the guestbook.",
+    repeat: "You can’t send the same message repeatedly.",
+    cooldown: (seconds: number) => `You just broke a rule, so you can send again in ${seconds} seconds.`,
+    tooManyLinks: "Only 1 link is allowed per message.",
+  },
+};
+export type ModerationText = (typeof MODERATION_TEXT_BY_LANG)["ko"];
+export const moderationText = (lang: Language): ModerationText => MODERATION_TEXT_BY_LANG[lang];
+// 기본 언어(한국어) 문구. DB 에 남기거나 언어를 모를 때만 쓴다
+export const MODERATION_TEXT = MODERATION_TEXT_BY_LANG.ko;

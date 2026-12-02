@@ -1,5 +1,6 @@
 // 카드 그림: 앞면, 뒷면, 팬 작품.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { mulberry32 } from './util.js';
 import { paper, drawFit, NO_PHOTO, wrap, crayon, ring, makeCanvas } from './draw.js';
 import { hasThumb, platformOf, PLATFORM_NAME } from './format.js';
@@ -54,10 +55,11 @@ export function setupCardArt(ctx) {
     g.restore();
   }
 
-  // 영상 카드의 글꼴과 색 (시안 「폴라로이드 - 쇼츠·롱폼」 앞뒷면). 온보딩 컨셉의 머니그라피(Pixel, Rounded)와 Pretendard 다.
+  // 영상 카드의 글꼴과 색 (시안 「폴라로이드 - 쇼츠·롱폼」 앞뒷면). 제목은 카페24 PRO Slim(Max, Fit), 본문은 Pretendard 다.
   // heap-room.tsx 가 루트에 붙인 next/font 의 CSS 변수에서 글꼴 이름을 읽는다. index.js 의 fontsReady 가 이 글꼴을 기다린다.
   const cssFont = (name, fallback) => getComputedStyle(ctx.root).getPropertyValue(name).trim() || fallback;
-  const F = { pixel: cssFont('--font-oc-pixel', 'sans-serif'), rounded: cssFont('--font-oc-rounded', 'sans-serif'), body: cssFont('--font-oc-body', 'system-ui, sans-serif') };
+  const F = { pixel: cssFont('--font-title-max', 'sans-serif'), rounded: cssFont('--font-title-fit', 'sans-serif'), body: cssFont('--font-oc-body', 'system-ui, sans-serif'),
+    spine: `${cssFont('--font-oswald', '')}, ${cssFont('--font-title-max', 'sans-serif')}`.replace(/^, /, '') }; // spine: 앨범 책장 이름표 (shelf.js)
   const INK = '#6B4E37';
   // 시안 SVG 를 그대로 쓰는 방. 뒷면은 방 폴더의 SVG(시안의 뒷면 파일 그대로)를 그리고, 앞면은 흰 바탕에 조회수를 쉼표를 넣은 전체 수로 적는다.
   // 다른 방은 위 시안을 본뜬 그림(종이 바탕, 채널 이름 로고, 방 소개, @핸들)이다.
@@ -102,7 +104,7 @@ export function setupCardArt(ctx) {
     return ch.join('') + '…';
   }
 
-  // 앞면의 자리: 사진, 그 아래 띠에 제목(머니그라피 Pixel), 달력과 날짜, 재생과 조회수. 텍스처(drawCard)와 집어 든 HTML 카드(card-view.js)가 함께 쓴다.
+  // 앞면의 자리: 사진, 그 아래 띠에 제목(카페24 PRO Slim Max), 달력과 날짜, 재생과 조회수. 텍스처(drawCard)와 집어 든 HTML 카드(card-view.js)가 함께 쓴다.
   // PX(340) 가 시안의 쇼츠 폭과 같아서 시안의 px 를 그대로 쓴다 (롱폼 510 = 1.5 × PX). 롱폼은 띠가 낮아 줄들이 4px 위에 있다.
   // title.size, title.text: 한 줄에 맞춘 글자 크기와 글 · rows: 아이콘(k)의 왼쪽 ix, 글의 왼쪽 tx, 가운데 높이 cy
   const measure = makeCanvas(1, 1).getContext('2d');
@@ -122,11 +124,12 @@ export function setupCardArt(ctx) {
   const backLink = (W, H) => ({ x: W - 87, cy: H - 72, size: ICON.link.w });
 
   // 앞면 텍스처. 카드 자신의 캔버스를 넘기면 그 자리에서 다시 그린다. 시드가 같아 틀과 글씨는 그대로이고 사진만 바뀐다.
-  function drawCard(reel, img, c = document.createElement('canvas')) {
+  // k: 시안 px 의 몇 배로 그릴지. 더미에서는 LOW, 집어 든 카드는 화면 크기만큼 (thumbs.js 의 sharpen)
+  function drawCard(reel, img, c = document.createElement('canvas'), k = LOW) {
     const r = mulberry32(reel.seed), sp = frontSpec(reel), { W, H } = sp, { x: x0, y: y0, w, h } = sp.photo;
-    c.width = Math.round(W * LOW); c.height = Math.round(H * LOW);
+    c.width = Math.round(W * k); c.height = Math.round(H * k);
     const g = c.getContext('2d');
-    g.setTransform(LOW, 0, 0, LOW, 0, 0);
+    g.setTransform(k, 0, 0, k, 0, 0);
     ground(g, W, H, r, reel.age);
     const link = !hasThumb(reel); // 붙여 넣은 게시물 카드: 썸네일이 없어 플랫폼 표시로 그린다
     g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
@@ -245,10 +248,10 @@ export function setupCardArt(ctx) {
     const g = c.getContext('2d');
     paper(g, W, H, r, 0);
     const pad = W * 0.09; g.textBaseline = 'top';
-    g.fillStyle = C.accent; g.font = `${Math.round(PXB * 0.1)}px "Nanum Pen Script", cursive`; g.fillText('팬 작품', pad, pad);
+    g.fillStyle = C.accent; g.font = `${Math.round(PXB * 0.1)}px "Nanum Pen Script", cursive`; g.fillText(tr('팬 작품', 'Fan work'), pad, pad);
     g.fillStyle = 'rgba(86, 83, 68, 0.95)'; g.font = `${Math.round(PXB * 0.095)}px "Nanum Pen Script", cursive`;
     let y = pad + PXB * 0.16;
-    for (const l of [`보낸 사람 · ${p.by}`, p.date, ...wrap(g, p.caption, W - pad * 2)]) { g.fillText(l, pad, y); y += PXB * 0.1; }
+    for (const l of [`${tr('보낸 사람', 'From')} · ${p.by}`, p.date, ...wrap(g, p.caption, W - pad * 2)]) { g.fillText(l, pad, y); y += PXB * 0.1; }
     return c;
   }
 

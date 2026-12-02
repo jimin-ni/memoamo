@@ -1,14 +1,21 @@
 "use client";
 
-// 방 안 둘러보기: 안내 팝업, 둘러보기 진행 점, 3곳을 둘러보면 내비게이션 바, 로그인 아이콘을 누르면 로그인 팝업.
+// 방 안 둘러보기: 안내 팝업, 둘러보기 진행 점, 오른쪽 위 메뉴 단추(홈, 로그인·마이페이지, 설정), 로그인 아이콘을 누르면 로그인 팝업.
 // 안내 팝업("Welcome in.")은 화면 가운데에 떴다가, 누르거나 3초가 지나면 아래로 내려간다.
+// [임시] 2026-11-29 안내 팝업은 SHOW_GUIDE 로 꺼 두었다. 되살리려면 true 로 바꾼다.
 // 온보딩 컨셉 B와 C가 함께 쓴다. 둘러보기는 엔진의 모드(heap:mode)와 열린 창(overlay 의 hidden)을 읽어서 센다. 엔진은 고치지 않는다.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { MODE_SPOT, NAV_AFTER, PANEL_IDS, PANEL_SPOT, SPOTS, spotsFor, type SpotId } from "./story";
 import { Paper } from "./paper";
-import { PixelIcon, type PixelIconName } from "./icons";
+import { MenuIcon } from "./menu-icons";
 import { LoginPopup } from "./login-popup";
+import { TogetherPopup } from "./together-popup";
+import { CHAT_DOCK_OPEN, ChatDock } from "@/components/bubble/chat-dock";
+import { SettingsBook } from "@/components/settings/settings-book";
+import { MyPageSheet } from "@/components/mypage/my-page-sheet";
+import { useLanguage } from "@/lib/settings/prefs";
+import { Logo } from "@/components/brand/logo";
 
 const LOGIN_REASON = "Sign in to leave your mark in this room.";
 // 로그인 전에 방 안에서 로그인이 필요한 것을 누를 때 (HeapRoom 이 보내는 heap:signin 의 detail)
@@ -17,25 +24,24 @@ const SIGNIN_REASONS: Record<string, string> = {
   guestbook: "Sign in to leave your name in the guestbook.",
   note: "Sign in to hang a note on the tree.",
 };
-// 회원가입 화면으로 갔다가 돌아올 때 지금 주소에 붙일 것. 쪽지는 ?write=1 로 쓰기 판을 바로 연다 (heap-room.tsx).
-const SIGNUP_RETURN_QUERY: Record<string, string> = { note: "write=1" };
-// 설정 버튼이 여는 곳 (settings-book.tsx)
-const SETTINGS_HREF = "/settings";
-// 로그인한 사람의 이름 버튼이 여는 곳 (mypage/my-book.tsx)
-const MYPAGE_HREF = "/mypage";
+// 로그인 팝업의 이유 글은 상태에 영어 글을 열쇠로 두고, 보여 줄 때 고른 언어로 바꾼다
+const REASON_KO: Record<string, string> = {
+  [LOGIN_REASON]: "로그인하면 이 방에 흔적을 남길 수 있어요.",
+  [SIGNIN_REASONS.chat]: "로그인하면 크리에이터와 대화할 수 있어요.",
+  [SIGNIN_REASONS.guestbook]: "로그인하면 방명록에 이름을 남길 수 있어요.",
+  [SIGNIN_REASONS.note]: "로그인하면 트리에 쪽지를 걸 수 있어요.",
+};
+// 설정 버튼과 이름 버튼은 지금 있는 방 위에 클립보드를 띄운다 (settings-book.tsx, mypage/my-page-sheet.tsx).
+// 방은 그대로 뒤에 남아 있으므로, 다른 방으로 옮겨 간 뒤에 열면 그 방이 배경이다.
+type Sheet = "settings" | "mypage" | "together";
 // 가운데 안내 팝업이 아래로 내려가기까지
 const GUIDE_CENTER_MS = 3000;
+// 안내 팝업을 띄울지. 꺼도 둘러본 곳은 그대로 세고(내비게이션 바가 열린다) 팝업만 보이지 않는다
+const SHOW_GUIDE = false;
 
-// 내비게이션 바의 버튼: 홈, 폴라로이드, 챗, 레터, (로그인), 설정.
-// go: 방 안에서 옮겨 갈 곳 (엔진의 heap:go, engine/nav.js). 레터는 쪽지 트리로 들어간다 (트리가 없는 방은 방명록).
-type Go = "room" | "polaroid" | "phone" | "tree";
-const NAV_ITEMS: { id: string; icon: PixelIconName; label: string; go: Go }[] = [
-  { id: "home", icon: "home", label: "Home", go: "room" },
-  { id: "polaroid", icon: "image", label: "Polaroid", go: "polaroid" },
-  { id: "chat", icon: "chat", label: "Chat", go: "phone" },
-  { id: "letter", icon: "mail", label: "Letter", go: "tree" },
-];
-const NAV_ICON = 28;
+// 오른쪽 위 메뉴 단추: 홈, 로그인(로그인하면 마이페이지), 설정. 글자 없이 아이콘만 둔다. 챗은 오른쪽 아래 채팅 창(ChatDock)이다.
+// 왼쪽 위 로고(.oc-corner)와 같은 위·옆 여백에 둔다.
+const MENU_ICON = 28;
 
 // 안내 팝업 자리: 가운데, 아래, 숨김(Esc 로 건너뛴 뒤 아직 아무 곳도 둘러보지 않음)
 type GuideSpot = "center" | "bottom" | "hidden";
@@ -43,7 +49,7 @@ type GuideSpot = "center" | "bottom" | "hidden";
 // hostRef: HeapRoom 을 감싼 요소 (.oc-room-host). 엔진 모드를 data-mode 로 달아 CSS 가 방의 단추를 감추거나 보인다.
 // live: 방 안을 둘러보는 단계인지. 그 전에는 아무것도 세지 않고 보이지 않는다.
 // skipped: Esc 로 온보딩을 건너뛰었는지. 모두 둘러본 것으로 세어 내비게이션 바를 연다.
-// homeHref: 있으면 홈 버튼이 방 안의 처음 자리 대신 이 주소로 간다 (문으로 옮겨 간 다른 방, visit-room.tsx).
+// chatRoom: 오른쪽 아래 채팅 창이 대화를 여는 방(미니룸 slug). 내비게이션 바가 열릴 때 함께 뜬다. 없으면 채팅 창도 없다.
 export function RoomTour({
   hostRef,
   live,
@@ -51,7 +57,9 @@ export function RoomTour({
   layoutItems,
   viewerName,
   signedIn,
-  homeHref,
+  chatRoom,
+  together = false,
+  isOwner = false,
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
   live: boolean;
@@ -59,9 +67,14 @@ export function RoomTour({
   layoutItems: unknown;
   viewerName: string | null;
   signedIn: boolean;
-  homeHref?: string;
+  chatRoom?: string;
+  // together: 메뉴 맨 오른쪽에 함께 있기 단추를 둘지 (방 함께 있기가 켜진 방에서 로그인했을 때). isOwner: 팝업의 안내 글에 쓴다
+  together?: boolean;
+  isOwner?: boolean;
 }) {
   const router = useRouter();
+  const lang = useLanguage();
+  const tx = (ko: string, en: string) => (lang === "en" ? en : ko);
   const liveRef = useRef(live);
   const [engineMode, setEngineMode] = useState("room");
   const [panelOpen, setPanelOpen] = useState(false);
@@ -72,6 +85,9 @@ export function RoomTour({
   // action: 방 안에서 로그인이 필요한 것을 눌러 뜬 경우 그 일(heap:signin 의 detail). 내비게이션 바의 로그인이면 null.
   // 로그인하거나 가입하고 나면 그 일을 하던 화면으로 돌아간다.
   const [login, setLogin] = useState<{ reason: string; action: string | null } | null>(null);
+  // 방 위에 띄운 설정·마이페이지. null 이면 닫힘
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const spots = useMemo(() => spotsFor(layoutItems), [layoutItems]);
 
   useEffect(() => {
@@ -151,7 +167,7 @@ export function RoomTour({
   }, [hostRef, live]);
 
   // 방 안에 들어오면 안내 팝업이 가운데에 뜬다. 어디든 누르거나 3초가 지나면 아래로 내려간다.
-  const centered = live && !skipped && guideSpot === "center";
+  const centered = SHOW_GUIDE && live && !skipped && guideSpot === "center";
   useEffect(() => {
     if (!centered) return;
     const down = () => setGuideSpot("bottom");
@@ -169,24 +185,17 @@ export function RoomTour({
   const loginAction = login?.action ?? null;
   const onSignedIn = useCallback(() => {
     setLogin(null);
-    if (loginAction) hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:signedin", { detail: loginAction }));
+    // 채팅 창에서 뜬 팝업이면 로그인 뒤 채팅 창을 다시 펼친다. 그 밖의 일은 방이 그 화면을 다시 연다.
+    if (loginAction === "chat" && chatRoom) window.dispatchEvent(new Event(CHAT_DOCK_OPEN));
+    else if (loginAction) hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:signedin", { detail: loginAction }));
     router.refresh();
-  }, [router, hostRef, loginAction]);
-  // 팝업에서 회원가입으로 가면 가입 뒤 이 방으로 돌아온다 (내비게이션 바의 로그인이면 돌아오지 않는다)
-  const signupNext = useMemo(() => {
-    if (!loginAction || typeof window === "undefined") return null;
-    const query = SIGNUP_RETURN_QUERY[loginAction];
-    return `${window.location.pathname}${query ? `?${query}` : window.location.search}`;
-  }, [loginAction]);
-  // 방 안의 자리로 옮긴다: 홈(처음 들어온 상태), 탁자의 사진, 탁자의 휴대폰
-  const go = (where: Go) => {
-    if (where === "room" && homeHref) {
-      router.push(homeHref);
-      return;
-    }
+  }, [router, hostRef, loginAction, chatRoom]);
+  // 홈: 지금 있는 방의 처음 들어온 자리로 옮긴다 (엔진의 heap:go, engine/nav.js). 문으로 옮겨 간 방에서도 그 방 안에서 움직인다
+  const goHome = () => {
+    setSheet(null);
     // 홈은 온보딩이 끝난 처음 상태라 안내 팝업도 내린다
-    if (where === "room") setGuideSpot("hidden");
-    hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:go", { detail: where }));
+    setGuideSpot("hidden");
+    hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:go", { detail: "room" }));
   };
 
   if (!live) return null;
@@ -200,18 +209,18 @@ export function RoomTour({
   const allFound = countFound >= spots.length;
   // 앉기, 상영, 책장, 열린 창에서는 엔진의 단추와 창을 쓰므로 안내 팝업을 잠시 내린다.
   // 모든 곳을 둘러보면 안내 팝업은 닫는다.
-  const guideShown = spot !== "hidden" && engineMode === "room" && !panelOpen && !allFound;
+  const guideShown = SHOW_GUIDE && spot !== "hidden" && engineMode === "room" && !panelOpen && !allFound && sheet === null;
   const progressNote =
     allFound
-      ? "You found every story here."
+      ? tx("이 방의 이야기를 모두 찾았어요.", "You found every story here.")
       : navOpen
-        ? "A menu just opened at the top."
-        : `${countFound} of ${spots.length} found`;
+        ? tx("오른쪽 아래에 채팅이 열렸어요.", "The chat just opened at the bottom right.")
+        : tx(`${spots.length}곳 중 ${countFound}곳 찾음`, `${countFound} of ${spots.length} found`);
 
   return (
     <>
       {/* 왼쪽 위 방 이름(엔진의 #cname) 대신 서비스 이름. 이름 칸은 CSS 가 자리만 남기고 감춘다. */}
-      <span className="oc-corner oc-display">MEMOAMO</span>
+      <Logo className="oc-corner" />
 
       <div
         className={`oc-guide${guideShown ? (spot === "center" ? " open center" : " open") : ""}`}
@@ -220,15 +229,18 @@ export function RoomTour({
       >
         <Paper tape={["top"]}>
           <div key={active ?? "welcome"} className="oc-swap">
-            <h3 className="oc-rounded">{activeSpot ? activeSpot.name : "Welcome in."}</h3>
+            <h3 className="oc-rounded">{activeSpot ? tx(activeSpot.nameKo, activeSpot.name) : tx("어서 오세요.", "Welcome in.")}</h3>
             <p>
               {activeSpot
-                ? activeSpot.story
-                : "Click the floor to walk around. Sit at the table to dig through the polaroids, and look for the phone, the door and the guestbook."}
+                ? tx(activeSpot.storyKo, activeSpot.story)
+                : tx(
+                    "바닥을 눌러 걸어 보세요. 탁자에 앉아 폴라로이드를 뒤적이고, 휴대폰과 문, 방명록도 찾아보세요.",
+                    "Click the floor to walk around. Sit at the table to dig through the polaroids, and look for the phone, the door and the guestbook.",
+                  )}
             </p>
           </div>
           <div className="oc-progress">
-            <span className="oc-dots" role="img" aria-label={`${countFound} of ${spots.length} explored`}>
+            <span className="oc-dots" role="img" aria-label={tx(`${spots.length}곳 중 ${countFound}곳 둘러봄`, `${countFound} of ${spots.length} explored`)}>
               {spots.map((id) => (
                 <span key={id} className={seen.includes(id) ? "on" : ""}>
                   {seen.includes(id) ? "●" : "○"}
@@ -240,50 +252,65 @@ export function RoomTour({
         </Paper>
       </div>
 
-      <nav className={`oc-nav${navOpen ? " open" : ""}`} aria-label="Menu" aria-hidden={!navOpen}>
-        <Paper tape={["tl"]}>
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="oc-nav-btn"
-              onClick={() => go(item.go)}
-              tabIndex={navOpen ? 0 : -1}
-            >
-              <PixelIcon name={item.icon} size={NAV_ICON} />
-              <span className="oc-label">{item.label}</span>
-            </button>
-          ))}
-          {signedIn ? (
-            <button
-              type="button"
-              className="oc-nav-btn oc-nav-name"
-              onClick={() => router.push(MYPAGE_HREF)}
-              tabIndex={navOpen ? 0 : -1}
-              title="My page"
-            >
-              <PixelIcon name="user" size={NAV_ICON} />
-              <span>{viewerName}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="oc-nav-btn"
-              onClick={() => setLogin({ reason: LOGIN_REASON, action: null })}
-              tabIndex={navOpen ? 0 : -1}
-            >
-              <PixelIcon name="login" size={NAV_ICON} />
-              <span className="oc-label">Login</span>
-            </button>
-          )}
-          <button type="button" className="oc-nav-btn" onClick={() => router.push(SETTINGS_HREF)} tabIndex={navOpen ? 0 : -1}>
-            <PixelIcon name="settings" size={NAV_ICON} />
-            <span className="oc-label">Setting</span>
+      {/* 메뉴 단추보다 먼저 그려서 단추가 위에 남는다 */}
+      {sheet === "settings" && <SettingsBook onClose={closeSheet} />}
+      {sheet === "mypage" && signedIn && <MyPageSheet onClose={closeSheet} />}
+
+      <nav className="oc-menu" aria-label={tx("메뉴", "Menu")}>
+        <button type="button" className="oc-menu-btn" onClick={goHome} aria-label={tx("홈", "Home")} title={tx("홈", "Home")}>
+          <MenuIcon name="home" size={MENU_ICON} />
+        </button>
+        {signedIn ? (
+          <button
+            type="button"
+            className="oc-menu-btn"
+            onClick={() => setSheet("mypage")}
+            aria-label={viewerName ? `${tx("마이페이지", "My page")} (${viewerName})` : tx("마이페이지", "My page")}
+            title={tx("마이페이지", "My page")}
+          >
+            <MenuIcon name="mypage" size={MENU_ICON} />
           </button>
-        </Paper>
+        ) : (
+          <button
+            type="button"
+            className="oc-menu-btn"
+            onClick={() => {
+              setSheet(null);
+              setLogin({ reason: LOGIN_REASON, action: null });
+            }}
+            aria-label={tx("로그인", "Login")}
+            title={tx("로그인", "Login")}
+          >
+            <MenuIcon name="login" size={MENU_ICON} />
+          </button>
+        )}
+        <button type="button" className="oc-menu-btn" onClick={() => setSheet("settings")} aria-label={tx("설정", "Settings")} title={tx("설정", "Settings")}>
+          <MenuIcon name="setting" size={MENU_ICON} />
+        </button>
+        {together && signedIn && (
+          <button
+            type="button"
+            className="oc-menu-btn"
+            onClick={() => setSheet("together")}
+            aria-label={tx("함께 있기", "Together")}
+            title={tx("함께 있기", "Together")}
+          >
+            <MenuIcon name="together" size={MENU_ICON} />
+          </button>
+        )}
       </nav>
 
-      {login && <LoginPopup reason={login.reason} onClose={closeLogin} onSignedIn={onSignedIn} signupNext={signupNext} />}
+      {sheet === "together" && together && signedIn && <TogetherPopup isOwner={isOwner} onClose={closeSheet} />}
+
+      {chatRoom && navOpen && (
+        <ChatDock
+          room={chatRoom}
+          signedIn={signedIn}
+          onAskSignIn={() => setLogin({ reason: SIGNIN_REASONS.chat, action: "chat" })}
+        />
+      )}
+
+      {login && <LoginPopup reason={lang === "en" ? login.reason : (REASON_KO[login.reason] ?? login.reason)} onClose={closeLogin} onSignedIn={onSignedIn} />}
     </>
   );
 }

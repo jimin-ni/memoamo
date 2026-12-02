@@ -15,13 +15,15 @@ async function assertNickname(name: unknown, headers: Headers | undefined): Prom
   const value = typeof name === "string" ? name.trim() : "";
   const status = await checkNickname(value, clientKey(headers));
   if (status !== "ok") {
-    throw APIError.from("BAD_REQUEST", { message: NICKNAME_TEXT[status], code: `NICKNAME_${status.toUpperCase()}` });
+    throw APIError.from("BAD_REQUEST", { message: NICKNAME_TEXT.ko[status], code: `NICKNAME_${status.toUpperCase()}` });
   }
   return value;
 }
 
 export const auth = betterAuth({
   database: pool,
+  // 배포 주소 두 곳에서 로그인을 받는다. BETTER_AUTH_URL(로컬은 localhost)은 따로 적지 않아도 허용된다.
+  trustedOrigins: ["https://memoamo.xyz", "https://creators-mini-rooms.onrender.com"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

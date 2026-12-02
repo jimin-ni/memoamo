@@ -1,6 +1,6 @@
 // layout.items 로 짓는 가구와 램프, 앉는 자리.
 import * as THREE from 'three';
-import { disposeScene, mulberry32 } from './util.js';
+import { disposeScene, mulberry32, flattenFaceted } from './util.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark, palColour, partSpec, PART_OF, PART_MATS } from './palette.js';
 
@@ -19,19 +19,75 @@ export function setupFurniture(ctx) {
   // 갓 안의 PointLight(없으면 null)와 갓의 재질들. time.js 가 갓의 빛남을, frame() 이 불빛의 세기를 정하므로 방의 램프는
   // 모두 같은 시각을 따라간다.
   // 불빛은 MAX_LAMP_LIGHTS 개의 램프만 갖는다: 손으로 만든 것이 먼저, 그다음 램프 모델, 각각 목록 순서대로. 그 뒤의 램프는 빛나기만 하고 비추지 않는다.
-  const MAX_LAMP_LIGHTS = 3, LAMP_GLOW = '#ffb767';
+  // 15 + 글로브 1 = 점광원 16. 4 → 16 은 한 장에 0~1 ms 더 든다 (2026-11-30 측정, RTX PRO 4000, 4800x3000 에서도). 휴대폰은 재지 않았다.
+  // 꾸미기(edit.js)는 켜진 빛이 이 수에 이르면 빛을 더 넣거나 켜지 못하게 막는다 (ctx.lightsFull).
+  const MAX_LAMP_LIGHTS = 15, LAMP_GLOW = '#ffb767';
   ctx.catalogue = null; // 읽은 뒤의 catalogue.json (models.js 의 getCatalogue)
   // item.lit: 주인의 스위치. 없거나 true 면 켜짐이고, 램프는 전처럼 시계를 따른다 (저녁부터 아침까지 빛나고 비춘다).
   // false 면 계속 꺼짐: 불빛도, 빛남도 없고 MAX_LAMP_LIGHTS 몫도 차지하지 않는다.
   const isLampModel = it => it.type === 'model' && ctx.catalogue?.models?.find(m => m.id === it.model)?.category === 'lamp';
   const isLit = o => o.lit !== false;
+  // 몫을 차지하는 빛: 작은 빛(늘 켜짐)과 켜진 램프 (손으로 만든 것, 램프 모델)
+  const takesLight = o => o.type === 'glow' || ((o.type === 'lamp' || isLampModel(o)) && isLit(o));
+  ctx.MAX_LAMP_LIGHTS = MAX_LAMP_LIGHTS;
+  ctx.lightsFull = items => items.filter(takesLight).length >= MAX_LAMP_LIGHTS;
+  ctx.takesLight = takesLight;
+  // 점광원 몫(pool): 방에는 늘 POOL 개의 점광원이 있다. 램프와 작은 빛(MAX_LAMP_LIGHTS 개까지)과 스노우 글로브(하나)가 빌려 쓰고,
+  // 빌리지 않은 것은 세기 0 으로 바닥 아래에 둔다. three 는 점광원의 수가 바뀌면 모든 셰이더를 다시 짓는다
+  // (2026-11-30 측정: 이 컴퓨터에서 처음 0.9~4.4초, 효과 없이. 그동안 화면이 멈춘다).
+  // 그래서 수는 늘 같게 둔다: 램프를 켜고 끄고 넣고 빼거나, 더미를 좌식 탁자에 올리고 내려도(글로브가 생기고 없어진다) 셰이더는 다시 지어지지 않는다.
+  // 독의 그림(dock-thumbs.js)처럼 방의 build 가 아닌 것에는 빌려주지 않고 새로 만든다 (자기 장면이다).
+  const POOL = MAX_LAMP_LIGHTS + 1;
+  const park = l => { l.intensity = 0; l.color.set(0xffb86b); l.distance = 9; l.decay = 1.2; l.position.set(0, -50, 0); scene.add(l); };
+  // 몫의 크기는 방이 쓰는 만큼 단계(4, 8, 16)로 잡는다. 점광원 하나하나가 모든 PBR 셰이더에 들어가 짓는 시간이 그만큼 는다
+  // (2026-12-01 측정, 캐시 없이 셰이더 하나: 4 개 135 ms, 8 개 210 ms, 16 개 386 ms). 쓰지 않는 몫은 세기 0 이라 화면은 같다.
+  // 꾸미기에서 빛을 더 넣어 단계를 넘을 때만 다음 단계로 늘린다 (그때 한 번 셰이더를 다시 짓는다).
+  const TIERS = [4, 8, POOL];
+  const pool = [];
+  const grow = need => { const size = TIERS.find(t => t >= need) ?? POOL; while (pool.length < size) { const l = new THREE.PointLight(); park(l); pool.push(l); } };
+  // 이 목록이 쓸 몫을 미리 잡는다: 몫을 차지하는 빛(MAX_LAMP_LIGHTS 까지)과 글로브 하나. 램프 모델을 알아보려면 카탈로그가 있어야 한다 (index.js 가 먼저 읽는다)
+  ctx.sizeLights = items => grow(Math.min(MAX_LAMP_LIGHTS, items.filter(takesLight).length) + 1);
+  const lent = new Map(); // 빌려준 점광원 → 빌린 build
+  ctx.lendLight = build => {
+    if (build !== ctx.build) return null;
+    if (pool.every(x => lent.has(x))) grow(pool.length + 1);
+    const l = pool.find(x => !lent.has(x));
+    if (l) lent.set(l, build);
+    return l ?? null;
+  };
+  // 빌린 쪽은 점광원을 자기 묶음에 붙이지만(g.add), 숨긴 묶음 아래의 빛은 three 가 세지 않는다: 온보딩이 아직 떨어지지 않은 가구를 숨기면(intro.js)
+  // 점광원 수가 바뀌어 모든 셰이더를 다시 짓는다 (2026-12-01 측정: 온보딩 한 번에 PBR 셰이더 약 50 번, 필요한 것은 11 개).
+  // 그래서 그리기 전마다 빛을 장면 바로 아래로 옮기고, 빛이 있던 자리에 빈 표식(anchor)을 남겨 그 위치를 따라간다.
+  // 표식이 숨은 묶음 안에 있으면 세기를 0 으로 둔다: 숨은 램프는 전처럼 비추지 않고, 점광원 수는 늘 POOL 이다.
+  const anchors = new Map(); // 점광원 → 표식
+  const shown = o => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; };
+  ctx.syncLights = () => {
+    for (const l of lent.keys()) {
+      if (l.parent !== scene) {
+        if (!l.parent) continue; // 아직 붙이지 않았다
+        const a = anchors.get(l) ?? new THREE.Object3D();
+        a.name = 'lamp-light-anchor'; a.position.copy(l.position);
+        l.parent.add(a); scene.add(l); anchors.set(l, a);
+      }
+      const a = anchors.get(l);
+      if (!a) continue;
+      a.updateWorldMatrix(true, false); l.position.setFromMatrixPosition(a.matrixWorld);
+      if (!shown(a)) l.intensity = 0;
+    }
+  };
+  // 이 build 가 빌린 점광원을 장면으로 돌려받는다 (다시 짓기 전에: 묶음과 함께 지워지지 않게)
+  function takeBack(build) { for (const [l, b] of lent) if (b === build) { lent.delete(l); anchors.get(l)?.removeFromParent(); anchors.delete(l); park(l); } }
   // 작은 빛(glow)은 빛만 내는 것이라 몫을 먼저 받는다: 작은 빛, 손으로 만든 램프, 램프 모델 순서다.
   function lampLight(build, it) {
     if (!isLit(it)) return null;
     const glows = build.items.filter(o => o.type === 'glow'), hand = build.items.filter(o => o.type === 'lamp' && isLit(o));
     const rank = it.type === 'glow' ? glows.indexOf(it)
       : glows.length + (it.type === 'lamp' ? hand.indexOf(it) : hand.length + build.items.filter(o => isLampModel(o) && isLit(o)).indexOf(it));
-    return rank < MAX_LAMP_LIGHTS ? new THREE.PointLight(0xffb86b, 3.2, 9, 1.2) : null;
+    if (rank >= MAX_LAMP_LIGHTS) return null;
+    if (build !== ctx.build) return new THREE.PointLight(0xffb86b, 3.2, 9, 1.2);
+    const l = ctx.lendLight(build);
+    if (l) l.intensity = 3.2;
+    return l;
   }
   // 작은 빛 (type "glow"): 보이지 않고 빛만 내는 가구. 시계를 따르지 않고 늘 켜져 있다. item.level(1..5, 없으면 3)이 세기다 (layout.ts 가 검사한다).
   // 꾸미기에서만 반투명한 구슬(mark)이 보여 집고 옮길 수 있다 (edit.js 가 ctx.glowMarksOn 을 정하고 syncGlowMarks 를 부른다). 독의 그림(dock-thumbs.js)에서도 보인다.
@@ -88,7 +144,7 @@ export function setupFurniture(ctx) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, LOW.albumH, LOW.albumD), flat(a.color));
       m.position.set(lx, y2 + LOW.albumH / 2, 0); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
       const lc = makeCanvas(96, 360), lt = canvasTexture(lc);
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, ctx.shelf.labelH), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9 }));
+      const label = new THREE.Mesh(new THREE.PlaneGeometry(ctx.shelf.labelH * 96 / 360, ctx.shelf.labelH), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9, transparent: true }));
       label.material.userData.repaint = () => ctx.updateAlbums();
       label.position.set(lx, y2 + LOW.albumH / 2, LOW.albumD / 2 + 0.002); label.userData.album = a.key;
       g.add(m, label); add(m); add(label);
@@ -137,8 +193,8 @@ export function setupFurniture(ctx) {
         m.position.set(lx, 0.995 + 0.26, 0); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
         const lc = makeCanvas(96, 360);
         const lt = canvasTexture(lc);
-        const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.41), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9 }));
-        label.material.userData.repaint = () => ctx.updateAlbums(); // 이름표는 종이, 잉크, 포인트 색으로 그린다 (shelf.js)
+        const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.41), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9, transparent: true }));
+        label.material.userData.repaint = () => ctx.updateAlbums(); // 이름표는 바탕 없이 글자만 그린다 (shelf.js)
         label.position.set(lx, 0.995 + 0.26, 0.181); label.userData.album = a.key;
         g.add(m, label); add(m); add(label);
         ctx.shelf.albums.push({ ...a, mesh: m, label, lc, lt });
@@ -342,7 +398,8 @@ export function setupFurniture(ctx) {
   //   loads: 이 build 가 아직 기다리는 기념품 썸네일 (다음 build 가 바꿀 때 취소한다)
   ctx.build = { group: null, groups: [], obst: [], items: [], lamps: [], slots: [], slotMeshes: [], seats: [], seatMeshes: [], rugMeshes: [], loads: new Set() };
   function buildItems(items, first = false) {
-    if (ctx.build.group) { for (const l of ctx.build.lamps) l.light?.dispose(); scene.remove(ctx.build.group); disposeScene(ctx.build.group, ctx.KEPT); }
+    if (ctx.build.group) { takeBack(ctx.build); scene.remove(ctx.build.group); disposeScene(ctx.build.group, ctx.KEPT); }
+    ctx.sizeLights(items);
     shelfParts.length = 0; ctx.shelf = null;
     if (ctx.build.loads.size) ctx.cancelThumbs(ctx.build.loads); // 바뀐 가구가 아직 받던 썸네일은 여기서 멈춘다
     // groups[i]: items[i] 로 지은 그룹 (userData.itemIndex = i). 꾸미기(edit.js)가 메시에서 가구를 찾고, 끄는 동안 이 그룹만 옮긴다.
@@ -362,6 +419,7 @@ export function setupFurniture(ctx) {
       const ohw = swap ? fp.hd : fp.hw, ohd = swap ? fp.hw : fp.hd;
       build.obst.push({ x: it.x, z: it.z, hw: ohw, hd: ohd, rhw: Math.max(0.1, ohw - 0.2), rhd: Math.max(0.1, ohd - 0.2), owner: it });
     });
+    flattenFaceted(build.group); // 각진 가구의 재질을 각진 셰이더 하나로 (util.js)
   }
 
   Object.assign(ctx, { BUILD, buildItems, OBST, shelfParts, paintItem, partColours });

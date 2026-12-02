@@ -43,7 +43,7 @@ Esc(컨셉 C): 온보딩 중 언제든 누르면 온보딩을 끝냅니다. 방 
 | 엔진 훅 | `src/components/heap/engine/intro.js` | `heap:intro`, `heap:introquery` |
 | 엔진 훅 | `src/components/heap/engine/nav.js` | `heap:go`. 보내지 않으면 보통 방은 그대로 |
 | 엔진 옵션 | `HeapRoom`의 `signInHere`, 엔진 `opts.askSignIn` | 로그인 전 휴대폰 대화를 누르면 `/login` 대신 방에 `heap:signin`. `/room/[roomId]`는 전과 같음 |
-| 글꼴 | `src/app/fonts/` | 머니그라피 Pixel·Rounded, Pretendard Variable. 온보딩 화면에만 적용. "MEMOAMO"와 "Ready to Start?", 방 화면의 단추와 창은 치폴레 디자인 가이드에 따라 Oswald 500(제목, 대문자)과 Nunito(단추, 본문) |
+| 글꼴 | `src/app/fonts/` | 카페24 PRO Slim(제목·강조: Max·Fit·Air, 자간 -1%, `brand.ts`)과 Pretendard Variable(본문, `onboarding.ts`). "MEMOAMO"와 "Ready to Start?", 방 화면의 단추와 창은 치폴레 디자인 가이드에 따라 Oswald 500(제목, 대문자)과 Nunito(단추, 본문) |
 
 ## 변경 사항 (다른 작업자와 AI용 요약)
 

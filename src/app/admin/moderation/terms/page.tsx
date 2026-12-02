@@ -1,4 +1,5 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+import { T, TInput } from "@/components/t";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/session";
@@ -13,7 +14,7 @@ type Search = { tab?: string; q?: string; status?: string };
 export default function AdminDictionaryPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-10">
-      <Suspense fallback={<p className="text-sm text-ash">불러오는 중...</p>}>
+      <Suspense fallback={<p className="text-sm text-ash"><T ko="불러오는 중..." en="Loading…" /></p>}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>
@@ -33,21 +34,25 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
   const status = sp.status === "on" || sp.status === "off" ? sp.status : "all";
   const s = summarize(dict);
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: "terms", label: `사전 ${s.terms} (켬 ${s.termsOn})` },
-    { key: "allow", label: `허용 목록 ${s.allow}` },
-    { key: "patterns", label: `DB regex ${s.patterns} (켬 ${s.patternsOn})` },
+  const tabs: { key: Tab; label: ReactNode }[] = [
+    { key: "terms", label: <T ko={`사전 ${s.terms} (켬 ${s.termsOn})`} en={`Dictionary ${s.terms} (on ${s.termsOn})`} /> },
+    { key: "allow", label: <T ko={`허용 목록 ${s.allow}`} en={`Allow list ${s.allow}`} /> },
+    { key: "patterns", label: <T ko={`DB regex ${s.patterns} (켬 ${s.patternsOn})`} en={`DB regex ${s.patterns} (on ${s.patternsOn})`} /> },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-xl font-medium text-ink">판정 사전 (관리자)</h1>
+        <h1 className="text-xl font-medium text-ink">
+          <T ko="판정 사전 (관리자)" en="Screening dictionary (admin)" />
+        </h1>
         <Link href="/admin/moderation" className="text-xs text-ash underline">
-          메시지 검토로
+          <T ko="메시지 검토로" en="Back to review" />
         </Link>
       </div>
-      <p className="text-xs text-ash">판정 서버는 켜진 단어와 regex, 허용 목록 전체를 5분마다 다시 읽어요.</p>
+      <p className="text-xs text-ash">
+        <T ko="판정 서버는 켜진 단어와 regex, 허용 목록 전체를 5분마다 다시 읽어요." en="The screening server reloads enabled words, regexes and the whole allow list every 5 minutes." />
+      </p>
 
       <nav className="flex gap-1 border-b border-hairline text-sm">
         {tabs.map((t) => (
@@ -63,22 +68,23 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
 
       <form className="flex flex-wrap items-center gap-2 text-sm" action="/admin/moderation/terms">
         <input type="hidden" name="tab" value={tab} />
-        <input
+        <TInput
           name="q"
           defaultValue={sp.q ?? ""}
-          placeholder="찾기"
-          aria-label="찾기"
+          ko="찾기"
+          en="Search"
           className="w-48 rounded-sm border border-hairline bg-white px-2 py-1"
         />
         {tab !== "allow" && (
-          <select name="status" defaultValue={status} aria-label="상태" className="rounded-sm border border-hairline bg-white px-2 py-1">
-            <option value="all">전체</option>
-            <option value="on">켬</option>
-            <option value="off">끔</option>
+          <select name="status" defaultValue={status} aria-label="상태 · Status" className="rounded-sm border border-hairline bg-white px-2 py-1">
+            {/* <option> 안에는 글만 둘 수 있어 두 언어를 함께 적는다 */}
+            <option value="all">전체 · All</option>
+            <option value="on">켬 · On</option>
+            <option value="off">끔 · Off</option>
           </select>
         )}
         <button type="submit" className="rounded-sm border border-ink px-2 py-0.5 text-xs font-bold hover:bg-cream">
-          적용
+          <T ko="적용" en="Apply" />
         </button>
       </form>
 
@@ -97,7 +103,11 @@ function matchStatus(enabled: boolean, status: string) {
 }
 
 function Count({ shown, total }: { shown: number; total: number }) {
-  return <p className="text-xs text-ash">{shown === total ? `${total}개` : `${total}개 중 ${shown}개`}</p>;
+  return (
+    <p className="text-xs text-ash">
+      {shown === total ? <T ko={`${total}개`} en={`${total}`} /> : <T ko={`${total}개 중 ${shown}개`} en={`${shown} of ${total}`} />}
+    </p>
+  );
 }
 
 function TermsTable({ dict, q, status }: { dict: Dictionary; q: string; status: string }) {
@@ -110,12 +120,24 @@ function TermsTable({ dict, q, status }: { dict: Dictionary; q: string; status: 
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
-            <th className={TH}>단어</th>
-            <th className={TH}>언어</th>
-            <th className={TH}>근거</th>
-            <th className={TH}>출처</th>
-            <th className={TH}>버전</th>
-            <th className={TH}>상태</th>
+            <th className={TH}>
+              <T ko="단어" en="Word" />
+            </th>
+            <th className={TH}>
+              <T ko="언어" en="Language" />
+            </th>
+            <th className={TH}>
+              <T ko="근거" en="Reason" />
+            </th>
+            <th className={TH}>
+              <T ko="출처" en="Source" />
+            </th>
+            <th className={TH}>
+              <T ko="버전" en="Version" />
+            </th>
+            <th className={TH}>
+              <T ko="상태" en="Status" />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -126,7 +148,7 @@ function TermsTable({ dict, q, status }: { dict: Dictionary; q: string; status: 
               <td className={TD}>{t.tag}</td>
               <td className={TD}>{t.source}</td>
               <td className={TD}>{t.version}</td>
-              <td className={TD}>{t.enabled ? "켬" : "끔"}</td>
+              <td className={TD}>{t.enabled ? <T ko="켬" en="On" /> : <T ko="끔" en="Off" />}</td>
             </tr>
           ))}
         </tbody>
@@ -141,15 +163,23 @@ function AllowTable({ dict, q }: { dict: Dictionary; q: string }) {
   const rows = dict.allowlist.filter((a) => !q || a.term.toLowerCase().includes(q) || (a.note ?? "").toLowerCase().includes(q));
   return (
     <section className="flex flex-col gap-3">
-      <p className="text-xs text-ash">허용 목록에 든 단어 안에서 걸린 일치는 판정에서 빠져요. 정상 단어가 잘못 걸릴 때 넣어요.</p>
+      <p className="text-xs text-ash">
+        <T ko="허용 목록에 든 단어 안에서 걸린 일치는 판정에서 빠져요. 정상 단어가 잘못 걸릴 때 넣어요." en="Matches inside allow-listed words are ignored. Add words that get flagged by mistake." />
+      </p>
       <AddAllowForm />
       <Count shown={rows.length} total={dict.allowlist.length} />
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
-            <th className={TH}>단어</th>
-            <th className={TH}>메모</th>
-            <th className={TH}>추가일</th>
+            <th className={TH}>
+              <T ko="단어" en="Word" />
+            </th>
+            <th className={TH}>
+              <T ko="메모" en="Note" />
+            </th>
+            <th className={TH}>
+              <T ko="추가일" en="Added" />
+            </th>
             <th className={TH} />
           </tr>
         </thead>
@@ -174,17 +204,27 @@ function PatternsTable({ dict, q, status }: { dict: Dictionary; q: string; statu
   const rows = dict.patterns.filter(
     (p) => matchStatus(p.enabled, status) && (!q || p.name.toLowerCase().includes(q) || p.pattern.toLowerCase().includes(q)),
   );
-  if (dict.patterns.length === 0) return <p className="text-sm text-ash">DB에 둔 regex가 아직 없어요.</p>;
+  if (dict.patterns.length === 0) return (
+      <p className="text-sm text-ash">
+        <T ko="DB에 둔 regex가 아직 없어요." en="No regexes in the DB yet." />
+      </p>
+    );
   return (
     <section className="flex flex-col gap-2">
       <Count shown={rows.length} total={dict.patterns.length} />
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
-            <th className={TH}>이름</th>
+            <th className={TH}>
+              <T ko="이름" en="Name" />
+            </th>
             <th className={TH}>regex</th>
-            <th className={TH}>버전</th>
-            <th className={TH}>상태</th>
+            <th className={TH}>
+              <T ko="버전" en="Version" />
+            </th>
+            <th className={TH}>
+              <T ko="상태" en="Status" />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -193,7 +233,7 @@ function PatternsTable({ dict, q, status }: { dict: Dictionary; q: string; statu
               <td className={TD}>{p.name}</td>
               <td className={`${TD} break-all font-mono text-xs`}>{p.pattern}</td>
               <td className={TD}>{p.version}</td>
-              <td className={TD}>{p.enabled ? "켬" : "끔"}</td>
+              <td className={TD}>{p.enabled ? <T ko="켬" en="On" /> : <T ko="끔" en="Off" />}</td>
             </tr>
           ))}
         </tbody>

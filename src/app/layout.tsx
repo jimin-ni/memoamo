@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
-import { Header } from "@/components/header";
-import { nunito, oswald, yangjin } from "@/app/fonts/brand";
+import { nunito, oswald, titleAir, titleFit, titleMax } from "@/app/fonts/brand";
 import { pretendard } from "@/app/fonts/onboarding";
+import { LanguageSync } from "@/components/language-sync";
 
 export const metadata: Metadata = {
   title: "Memoamo",
@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="ko"
-      className={`${oswald.variable} ${nunito.variable} ${yangjin.variable} ${pretendard.variable} h-full antialiased`}
+      className={`${oswald.variable} ${nunito.variable} ${titleMax.variable} ${titleFit.variable} ${titleAir.variable} ${pretendard.variable} h-full antialiased`}
     >
       <head>
         <Script
@@ -32,7 +32,7 @@ gtag('js', new Date());`}
         </Script>
       </head>
       <body className="flex min-h-full flex-col">
-        <Header />
+        <LanguageSync />
         {children}
       </body>
     </html>

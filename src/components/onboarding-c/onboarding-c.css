@@ -25,7 +25,8 @@
   overflow-y: hidden;
 }
 .oc-pixel {
-  font-family: var(--font-oc-pixel), var(--font-oc-body), sans-serif;
+  font-family: var(--font-title-max), var(--font-oc-body), sans-serif;
+  letter-spacing: -0.01em;
 }
 /* "MEMOAMO" 표기. 사이트 제목 글꼴 --font-display(Oswald)를 쓴다 (src/app/fonts/brand.ts) */
 .oc-display {
@@ -34,7 +35,8 @@
   text-transform: uppercase; /* 가이드: 제목 글꼴은 늘 대문자 */
 }
 .oc-rounded {
-  font-family: var(--font-oc-rounded), var(--font-oc-body), sans-serif;
+  font-family: var(--font-title-fit), var(--font-oc-body), sans-serif;
+  letter-spacing: -0.01em;
 }
 
 .oc-stage {
@@ -61,23 +63,25 @@
 .oc-room-host:not(.live) .heap-room .hud,
 .oc-room-host:not(.live) .heap-room #toast { visibility: hidden; }
 .oc-room-host[data-mode="room"] .heap-room .hud .bottom { visibility: hidden; }
+/* 가운데 안내 글(#hint)도 스크롤하는 동안과 방을 걷는 동안에는 띄우지 않는다 (예전 바닥 안내 줄과 같다) */
+.oc-room-host:not(.live) .heap-room #hint,
+.oc-room-host[data-mode="room"] .heap-room #hint { display: none; }
 /* 방 주인의 꾸미기 단추(#edit-open)만은 방 안에서 보인다. 스크롤하는 동안(.live 전)과 체크리스트도 감춘다. */
 .oc-room-host.live[data-mode="room"] .heap-room .hud .bottom #edit-open { visibility: visible; }
 .oc-room-host:not(.live) .heap-room .setup-check,
 .oc-room-host:not(.live) .heap-room .setup-pill { visibility: hidden; }
-/* 꾸미는 동안에는 둘러보기(안내 팝업, 내비게이션 바, 왼쪽 위 서비스 이름)를 걷는다. 꾸미기의 위 막대와 겹치기 때문이다. */
-.oc-stage:has(.heap-room.editing) :is(.oc-guide, .oc-nav, .oc-corner) { display: none; }
-/* 왼쪽 위 방 이름 자리에는 .oc-corner 의 "MEMOAMO"를 쓴다. 이름 칸은 자리만 남겨 아래 줄이 그대로 있게 한다. */
+/* 꾸미는 동안에는 둘러보기(안내 팝업, 메뉴 단추, 왼쪽 위 서비스 이름)를 걷는다. 꾸미기의 위 막대와 겹치기 때문이다. */
+.oc-stage:has(.heap-room.editing) :is(.oc-guide, .oc-menu, .oc-corner, .oc-chat) { display: none; }
+/* 왼쪽 위 방 이름 자리에는 .oc-corner 의 로고를 쓴다. 이름 칸은 자리만 남겨 아래 줄이 그대로 있게 한다. */
 .oc-room-host .heap-room .who .name { visibility: hidden; }
+/* 로고 (84 x 40). 예전 "MEMOAMO" 글자의 줄 높이 48px 에 높이를 맞춘다 (오른쪽 위 메뉴 단추와 같은 줄) */
 .oc-corner {
   position: absolute;
   top: 20px;
   left: max(20px, env(safe-area-inset-left, 0px));
-  font-family: var(--font-display);
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 48px;
-  text-transform: uppercase;
+  display: block;
+  height: 48px;
+  width: auto;
   color: #ffffff;
   pointer-events: none;
 }
@@ -106,13 +110,15 @@
   gap: 20px;
 }
 .oc-intro h1 {
-  font-family: var(--font-display);
-  font-size: clamp(48px, 8vw, 104px);
-  font-weight: 500;
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: 0;
   color: #ffffff;
   margin: 0;
+}
+/* 로고 (84 x 40). 예전 "MEMOAMO" 글자(Oswald, clamp(48px, 8vw, 104px))와 비슷한 너비로 맞춘다 */
+.oc-intro-logo {
+  display: block;
+  width: clamp(170px, 28vw, 360px);
+  height: auto;
 }
 .oc-intro p {
   font-family: var(--font-text);
@@ -336,53 +342,42 @@
   to { transform: scale(1); }
 }
 
-/* 6. 내비게이션 바 */
-.oc-nav {
+/* 6. 오른쪽 위 메뉴 단추 (홈, 로그인·마이페이지, 설정). 왼쪽 위 로고(.oc-corner)와 같은 위·옆 여백, 같은 줄 높이(48px)에 맞춘다.
+   바탕 없이 아이콘만, 글자 없음 */
+.oc-menu {
   position: absolute;
-  top: 18px;
-  left: 50%;
-  transform: translate(-50%, -140%);
-  transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2);
-}
-.oc-nav.open {
-  transform: translate(-50%, 0) rotate(0.4deg);
-}
-.oc-nav .oc-paper-body {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-}
-/* nav-link: 바탕 없음, 13~14px 600. 올리거나 고르면 2px ink 밑줄 */
-.oc-nav-btn {
+  top: 20px;
+  right: max(20px, env(safe-area-inset-right, 0px));
+  height: 48px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px 10px 8px;
+}
+.oc-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: 4px;
   background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  font-family: var(--font-text);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
+  color: #eee7e4; /* 받은 SVG 의 색. 바탕이 없어 어두운 방 위에 바로 놓인다 */
   cursor: pointer;
-  transition: box-shadow 0.15s;
+  opacity: 1; /* 늘 완전히 불투명하게. 마우스를 올리면 흐려지는 대신 흰색이 된다 */
+  transition: color 0.15s;
 }
-.oc-nav-btn:hover,
-.oc-nav-btn:focus-visible {
-  box-shadow: inset 0 -2px 0 var(--color-ink);
+.oc-menu-btn:hover {
+  color: #ffffff;
 }
-.oc-nav-btn:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 1px;
+.oc-menu-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
-/* 로그인한 사람의 이름: 누르면 마이페이지 */
-.oc-nav-name {
-  font-weight: 800;
+/* 방의 음악 플레이어(오른쪽 위)는 메뉴 단추 아래로 내린다 */
+.oc-room-host .heap-room #music {
+  top: 76px;
 }
 
 /* 7. 로그인 팝업 */
@@ -496,6 +491,127 @@
   font-weight: 800;
   text-underline-offset: 3px;
 }
+/* 로그인 팝업의 가입 쪽 (login-popup.tsx): 같은 종이가 세로로 길어진다. 화면보다 길면 팝업 바깥이 스크롤된다 */
+.oc-modal:has(.oc-signup) {
+  overflow-y: auto;
+  align-items: safe center;
+}
+.oc-signup {
+  margin-block: auto;
+}
+.oc-signup .oc-paper-body {
+  padding: 30px 28px 26px;
+}
+.oc-signup h3 {
+  margin-bottom: 18px;
+}
+.oc-field small {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+}
+.oc-field .oc-bad { color: #a23a2a; }
+.oc-field .oc-good { color: #3f6b3a; }
+.oc-field .oc-good:empty { display: none; }
+/* 만 14세 확인: 예/아니오 두 칸. 고른 칸은 ink 바탕 */
+.oc-age {
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+.oc-age legend {
+  padding: 0;
+  margin-bottom: 5px;
+}
+.oc-toggle {
+  display: flex;
+  gap: 8px;
+}
+.oc-toggle button {
+  flex: 1;
+  height: 40px;
+  border: 1px solid var(--color-ash);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.oc-toggle button[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #ffffff;
+}
+.oc-field-head {
+  display: flex;
+  justify-content: space-between;
+}
+/* 닉네임 칸과 확인 단추 한 줄 */
+.oc-inline {
+  display: flex;
+  gap: 8px;
+}
+.oc-inline input {
+  flex: 1;
+  min-width: 0;
+}
+.oc-secondary {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-ink);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.oc-secondary:disabled { opacity: 0.6; }
+/* 비밀번호 칸과 보기 단추 */
+.oc-password {
+  position: relative;
+  display: flex;
+}
+.oc-password input {
+  width: 100%;
+  padding-right: 44px;
+}
+.oc-password input[aria-invalid="true"] { border-color: #a23a2a; }
+.oc-password button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40px;
+  border: 0;
+  background: none;
+  color: var(--color-ash);
+  cursor: pointer;
+}
+.oc-password button:hover { color: var(--color-ink); }
+.oc-agree {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ash);
+}
+.oc-agree a {
+  color: var(--color-ink);
+  text-underline-offset: 3px;
+}
+/* 로그인 쪽과 가입 쪽을 오가는 글자 단추 (링크 모양) */
+.oc-modal .oc-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .oc-close {
   position: absolute;
   top: 10px;
@@ -505,6 +621,68 @@
   background: none;
   color: var(--color-ink);
   cursor: pointer;
+}
+
+/* 8. 함께 있기 팝업 (together-popup.tsx): 로그인 팝업과 같은 종이에, 이름·설명과 켬/끔 단추 한 줄씩 */
+.oc-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px dashed var(--color-ash);
+}
+.oc-switch-row:last-child { padding-bottom: 2px; }
+/* 방문자의 이름 공개 규칙: 가입 쪽 예/아니오와 같은 세 칸 */
+.oc-name-rule {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--color-ash);
+}
+.oc-name-rule .oc-toggle button { font-size: 13px; }
+.oc-name-rule:disabled { opacity: 0.5; }
+.oc-name-rule:disabled button { cursor: default; }
+.oc-switch-row[aria-disabled="true"] .oc-switch-text { opacity: 0.5; }
+.oc-switch-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.oc-switch-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.oc-switch-text small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ash);
+}
+/* 켬은 ink 바탕, 끔은 흰 바탕 (가입 쪽 예/아니오 단추와 같은 말투) */
+.oc-switch {
+  flex: none;
+  min-width: 56px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-ash);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.oc-switch[aria-checked="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #ffffff;
+}
+.oc-switch:disabled { opacity: 0.5; cursor: default; }
+.oc-switch:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 /* 좁은 화면: 글은 방 위쪽에 */
@@ -519,17 +697,13 @@
     text-align: center;
     transform: translateY(var(--oc-shift));
   }
-  /* 한 줄에 다 들어가지 않으면 두 줄로 */
-  .oc-nav { width: max-content; max-width: calc(100vw - 32px); }
-  .oc-nav .oc-paper-body { flex-wrap: wrap; justify-content: center; gap: 2px; padding: 8px 10px; }
-  .oc-nav-btn { padding: 6px 8px 6px 6px; font-size: 13px; }
-  /* 왼쪽 위 "MEMOAMO"와 방 정보 줄 아래로 내린다 */
-  .oc-nav { top: 100px; }
-  .oc-corner { font-size: 32px; }
+  .oc-menu { gap: 6px; }
+  .oc-menu-btn { width: 36px; height: 36px; }
+  .oc-corner { height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .oc-scroll-hint .oc-bob,
   .oc-ready span { animation: none; }
-  .oc-guide, .oc-nav { transition-duration: 0.01s; }
+  .oc-guide { transition-duration: 0.01s; }
 }

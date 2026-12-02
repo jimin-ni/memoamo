@@ -1,4 +1,4 @@
-// Pixelarticons (Gerrit Halfmann, MIT, https://pixelarticons.com) 의 base 아이콘 path. 쓰는 것만 옮겨 둔다.
+// Pixelarticons (Gerrit Halfmann, MIT, https://pixelarticons.com) 의 base 아이콘 path. 쓰는 것만 옮겨 둔다. share 는 2.4.2 판이다.
 const PATHS = {
   mouse: "M6 3h12v18H6V3zm2 2v4h3V5H8zm5 0v4h3V5h-3zm3 6H8v8h8v-8z",
   login: "M5 3H3v4h2V5h14v14H5v-2H3v4h18V3H5zm12 8h-2V9h-2V7h-2v2h2v2H3v2h10v2h-2v2h2v-2h2v-2h2v-2z",
@@ -7,6 +7,7 @@ const PATHS = {
   mail: "M22 4H2v16h20V4zM4 18V6h16v12H4zM8 8H6v2h2v2h2v2h4v-2h2v-2h2V8h-2v2h-2v2h-4v-2H8V8z",
   image: "M4 3H2v18h20V3H4zm16 2v14H4V5h16zm-6 4h-2v2h-2v2H8v2H6v2h2v-2h2v-2h2v-2h2v2h2v2h2v-2h-2v-2h-2V9zM8 7H6v2h2V7z",
   chat: "M20 2H2v20h2V4h16v12H6v2H4v2h2v-2h16V2h-2z",
+  share: "M20 22H4V20H20V22ZM4 20H2V14H4V20ZM22 20H20V14H22V20ZM13 4H15V6H17V8H13V18H11V8H7V6H9V4H11V2H13V4ZM9 14H4V12H9V14ZM20 14H15V12H20V14Z",
   // pixelarticons 의 sliders
   settings: "M17 4h2v10h-2V4zm0 12h-2v2h2v2h2v-2h2v-2h-4zm-4-6h-2v10h2V10zm-8 2H3v2h2v6h2v-6h2v-2H5zm8-8h-2v2H9v2h6V6h-2V4zM5 4h2v6H5V4z",
   close:

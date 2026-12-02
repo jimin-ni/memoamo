@@ -7,6 +7,7 @@ import { BUBBLE_POLICY } from "@/lib/bubble/policy";
 import { trackEvent } from "@/lib/analytics";
 import type { PreviewResult } from "@/lib/bubble/ai-preview";
 import { ReactionView } from "./reaction-view";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 
 export type SendAction = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
 
@@ -16,6 +17,9 @@ export function Composer({
   maxChars,
   previewRoomId,
   onSent,
+  variant = "page",
+  reply = null,
+  onCancelReply,
 }: {
   // 버블과 크리에이터 톡이 같은 입력창을 쓰고, 보내기 동작과 대상 id만 다르다.
   sendAction: SendAction;
@@ -24,8 +28,15 @@ export function Composer({
   // 크리에이터 예상 반응을 미리 볼 버블 방. 구독자에게만 넘기고, 없으면 미리보기를 끈다.
   previewRoomId: string | null;
   onSent: () => void;
+  // page: 버블 대화 화면. dock: 미니룸 채팅 창 (Figma "Creators' mini rooms" 5차)
+  variant?: "page" | "dock";
+  // 인용 답장할 메시지. 보낼 때 replyTo 로 함께 보낸다.
+  reply?: { id: string; senderName: string; body: string } | null;
+  onCancelReply?: () => void;
 }) {
   const router = useRouter();
+  const tx = useTx();
+  const localize = useLocalize();
   const formRef = useRef<HTMLFormElement>(null);
   // AI 스크리닝 안내. 확인을 누를 때까지 입력창 위에 둔다.
   const [notice, setNotice] = useState<ModerationNotice | null>(null);
@@ -47,6 +58,7 @@ export function Composer({
       });
       setDraft("");
       setPreview(null);
+      onCancelReply?.();
       onSent();
     }
     return result;
@@ -82,8 +94,23 @@ export function Composer({
     };
   }, [draft, length, maxChars, previewRoomId]);
 
+  const dock = variant === "dock";
+  const sendOnEnter = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Enter는 보내기, Shift+Enter는 줄바꿈. 한글 조합 중인 Enter는 무시한다.
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (!pending) formRef.current?.requestSubmit();
+    }
+  };
+  const onDraftChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setDraft(e.target.value);
+    // 미리보기는 지금 입력한 문장에 대한 것만 보여준다.
+    setPreview(null);
+    setPreviewLoading(false);
+  };
+
   return (
-    <div className="flex flex-col gap-2 bg-white p-3">
+    <div className={dock ? "flex flex-col gap-1.5 px-2.5 pt-1.5 pb-1" : "flex flex-col gap-2 bg-white p-3"}>
       {notice && (
         <div
           role="alert"
@@ -91,45 +118,87 @@ export function Composer({
             notice.tone === "warn" ? "border-red-700 text-red-700" : "border-hairline text-ink"
           }`}
         >
-          <p className="flex-1">{notice.text}</p>
+          <p className="flex-1">{localize(notice.text)}</p>
           <button
             type="button"
             onClick={() => setNotice(null)}
             className="shrink-0 text-xs font-bold uppercase underline"
           >
-            확인
+            {tx("확인", "OK")}
           </button>
         </div>
       )}
       {preview?.status === "ok" && (
         <div className="flex items-center gap-2 rounded-sm bg-cream px-3 py-2 text-sm">
           <ReactionView reaction={preview.reaction} size={28} />
-          <span className="text-xs text-ash">예상 반응 (AI 참고용)</span>
+          <span className="text-xs text-ash">{tx("예상 반응 (AI 참고용)", "Expected reaction (AI guess)")}</span>
         </div>
       )}
-      {previewLoading && <p className="text-xs text-ash">예상 반응을 확인하는 중...</p>}
+      {previewLoading && <p className="text-xs text-ash">{tx("예상 반응을 확인하는 중...", "Checking the expected reaction…")}</p>}
 
+      {reply && (
+        <div className="flex items-start gap-2 border-l-2 border-ink bg-white px-2 py-1 text-[10px] text-ash">
+          <p className="min-w-0 flex-1 truncate">
+            {tx("", "Reply to ")}
+            <span className="font-semibold text-[#462500]">{reply.senderName}</span>
+            {tx("에게 답장", "")} · {reply.body}
+          </p>
+          <button type="button" onClick={onCancelReply} className="shrink-0 underline">
+            {tx("취소", "Cancel")}
+          </button>
+        </div>
+      )}
+
+      {dock ? (
+        <form ref={formRef} action={formAction} className="flex flex-col gap-[3px]">
+          <input type="hidden" name={target.name} value={target.value} />
+          {reply && <input type="hidden" name="replyTo" value={reply.id} />}
+          <div className="flex items-center gap-[7px]">
+            {/* 넘치는 글은 잘린 채로 두고 스크롤바 없이 굴려 본다 */}
+            <textarea
+              name="body"
+              value={draft}
+              onChange={onDraftChange}
+              onKeyDown={sendOnEnter}
+              rows={1}
+              placeholder={tx("메시지를 입력하세요", "Text Here")}
+              aria-label={tx("메시지 입력", "Message")}
+              className="h-[38px] w-[248px] resize-none overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-[0.5px] border-[#9b8c85] bg-white px-2.5 py-[10px] font-[family-name:var(--font-oc-body)] text-[13.5px] leading-[17px] text-key-brown outline-none placeholder:text-[12px] placeholder:text-[#9b8c85]"
+            />
+            <button
+              type="submit"
+              disabled={pending || length === 0}
+              aria-label={tx("보내기", "Send")}
+              className="flex size-[22px] shrink-0 items-center justify-center"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={length === 0 || pending ? "/chat/send-disabled.svg" : "/chat/send.svg"}
+                alt=""
+                width={22}
+                height={22}
+              />
+            </button>
+          </div>
+          <div className="flex items-center justify-between font-[family-name:var(--font-oc-body)] text-[7px] leading-[9px]">
+            <span className={length > maxChars ? "text-red-700" : "text-[#9b8c85]"}>
+              {length} / {maxChars}
+            </span>
+            {state && !state.ok && <span className="text-[10px] text-red-700">{localize(state.error)}</span>}
+          </div>
+        </form>
+      ) : (
       <form ref={formRef} action={formAction} className="flex flex-col gap-1">
         <input type="hidden" name={target.name} value={target.value} />
+        {reply && <input type="hidden" name="replyTo" value={reply.id} />}
         <div className="flex items-end gap-2">
           <textarea
             name="body"
             value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              // 미리보기는 지금 입력한 문장에 대한 것만 보여준다.
-              setPreview(null);
-              setPreviewLoading(false);
-            }}
-            onKeyDown={(e) => {
-              // Enter는 보내기, Shift+Enter는 줄바꿈. 한글 조합 중인 Enter는 무시한다.
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                if (!pending) formRef.current?.requestSubmit();
-              }
-            }}
+            onChange={onDraftChange}
+            onKeyDown={sendOnEnter}
             rows={2}
-            placeholder="메시지 입력"
+            placeholder={tx("메시지 입력", "Type a message")}
             className="flex-1 resize-none bg-transparent px-1 py-1 text-sm outline-none"
           />
           <button
@@ -137,16 +206,18 @@ export function Composer({
             disabled={pending || length === 0}
             className="inline-flex h-10 items-center rounded-sm border border-black bg-ink px-3 text-sm font-bold uppercase text-white hover:bg-ink-soft disabled:border-hairline disabled:bg-cream disabled:text-ash"
           >
-            {pending ? "..." : "전송"}
+            {pending ? "..." : tx("전송", "Send")}
           </button>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className={length > maxChars ? "text-red-700" : "text-ash"}>
-            {length} / {maxChars}자
+            {length} / {maxChars}
+            {tx("자", "")}
           </span>
-          {state && !state.ok && <span className="text-red-700">{state.error}</span>}
+          {state && !state.ok && <span className="text-red-700">{localize(state.error)}</span>}
         </div>
       </form>
+      )}
     </div>
   );
 }

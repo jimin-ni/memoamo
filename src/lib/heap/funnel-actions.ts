@@ -8,8 +8,16 @@ import { validateLayout } from "./layout";
 import { getTemplate } from "./templates";
 import { checkRoomName, checkSlug, SLUG_MESSAGES, type SlugFailure } from "./slug";
 import { takeAttempt } from "./rate-limit";
-import { parseChannelInput } from "./youtube-api.mjs";
-import { fetchYoutubeUploads, getYoutubeClient, resolveYoutubeChannel } from "./import";
+import { parseChannelInput, parseYoutubeSource } from "./youtube-api.mjs";
+import {
+  fetchPlaylistTitle,
+  fetchPlaylistVideoIds,
+  fetchYoutubeUploads,
+  fetchYoutubeVideos,
+  getYoutubeClient,
+  resolveYoutubeChannel,
+  type ImportCandidate,
+} from "./import";
 import {
   isStorableLinkPlatform,
   parsePostUrl,
@@ -20,11 +28,15 @@ import {
 import type { ReelCounts } from "./caps";
 import {
   addPastedReels,
+  addPickedReels,
+  getOwnerReelKeys,
+  listCreatorChannels,
   claimRoom,
   claimCreatorChannel,
   type PastedReelInput,
   type PastedReelStatus,
   getLastImportAt,
+  removeCreatorChannel,
   getRoomByCreator,
   importReels,
   setReelExcluded,
@@ -34,7 +46,7 @@ import {
 } from "./repo";
 
 // 크리에이터 깔때기의 쓰기: 방 만들기, 유튜브 채널 연결(영상 가져오기), 영상 빼기·되돌리기.
-// 모든 액션이 세션과 역할(creator)을 서버에서 다시 확인한다. 방 주인은 세션의 사용자 ID로 찾고, 클라이언트가 보낸 방 ID나 사용자 ID는 쓰지 않는다.
+// 모든 액션이 세션을 서버에서 다시 확인한다. 방은 역할과 상관없이 로그인한 누구나 하나 만들 수 있다 (크리에이터 전환은 따로, 마이페이지). 방 주인은 세션의 사용자 ID로 찾고, 클라이언트가 보낸 방 ID나 사용자 ID는 쓰지 않는다.
 // 입력은 형식과 길이를 검사한 뒤에 쓴다.
 
 type Fail<R extends HeapReason> = { ok: false; reason: R; message: string };
@@ -43,11 +55,10 @@ function fail<R extends HeapReason>(reason: R): Fail<R> {
   return { ok: false, reason, message: HEAP_MESSAGES[reason] };
 }
 
-// 로그인했고 크리에이터 역할인 사용자. 아니면 실패 결과를 돌려준다.
-async function requireCreator(): Promise<{ viewer: Viewer } | Fail<"not-signed-in" | "not-creator">> {
+// 로그인한 사용자. 방 만들기와 방 주인의 일은 역할(public, creator)을 따지지 않는다. 아니면 실패 결과를 돌려준다.
+async function requireSignedIn(): Promise<{ viewer: Viewer } | Fail<"not-signed-in">> {
   const viewer = await getViewer();
   if (!viewer) return fail("not-signed-in");
-  if (viewer.role !== "creator") return fail("not-creator");
   return { viewer };
 }
 
@@ -69,9 +80,9 @@ export type ClaimRoomFail =
   | (Fail<"slug-taken"> & { suggestion: string | null });
 
 // 방 만들기: 템플릿, 주소, 방 이름을 받아 heap_rooms 한 줄을 만들고 /room/<주소>로 이동한다. 성공하면 돌아오지 않는다(redirect).
-// 크리에이터 한 명에 방 하나다 (두 번째는 already-has-room). 주소는 만든 뒤 바꾸지 않는다.
+// 사용자 한 명에 방 하나다 (두 번째는 already-has-room). 주소는 만든 뒤 바꾸지 않는다.
 export async function claimRoomAction(input: ClaimRoomInput): Promise<ClaimRoomFail> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -141,7 +152,7 @@ export type ConnectChannelResult =
 // 한계: 이 채널이 정말 이 크리에이터의 것인지는 확인하지 못한다 (소유 증명은 OAuth가 필요하다). 대신 이미 다른 크리에이터가
 // 연결한 채널은 거절한다 (channel-taken). 채널 설명에 확인 코드를 적게 하는 식의 증명은 다음 단계다.
 export async function connectYoutubeChannelAction(channel: string): Promise<ConnectChannelResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -165,13 +176,13 @@ export async function connectYoutubeChannelAction(channel: string): Promise<Conn
 
   try {
     const run = await withImportLock(viewer.id, async (): Promise<Outcome> => {
-      const interval = HEAP_FUNNEL_POLICY.importMinIntervalMs;
-      const last = await getLastImportAt(viewer.id);
-      const elapsed = last ? Date.now() - last.getTime() : interval;
-      if (elapsed < interval) return { kind: "tooSoon", retryAfterSec: Math.ceil((interval - elapsed) / 1000) };
-
+      // 간격은 채널마다다. 채널을 알아야 세므로 찾기(API 1유닛)가 먼저고, 찾기는 위의 메모리 제한기가 막는다.
       const found = await resolveYoutubeChannel(client, ref);
       if (!found) return { kind: "notFound" };
+      const interval = HEAP_FUNNEL_POLICY.importMinIntervalMs;
+      const last = await getLastImportAt(viewer.id, "youtube", found.externalId);
+      const elapsed = last ? Date.now() - last.getTime() : interval;
+      if (elapsed < interval) return { kind: "tooSoon", retryAfterSec: Math.ceil((interval - elapsed) / 1000) };
       // 채널 확인과 넣기는 한 트랜잭션이라 같은 채널을 두 사람이 동시에 연결할 수 없다 (늦은 쪽은 channel-taken).
       // 채널 행의 updated_at이 가져오기 간격의 기준이다. 업로드를 읽기 전에 먼저 갱신해, 중간에 실패해도 간격이 지켜진다.
       const saved = await claimCreatorChannel(
@@ -235,7 +246,7 @@ export type AddPostLinksResult =
 // 네트워크를 쓰지 않는다: 제목도 썸네일도 주소와 창작자가 적은 글에서만 온다 (판정 F2/F3, 공식 임베드로만 재생).
 // 방은 세션의 사용자로 찾고, 상한과 중복은 repo가 한 트랜잭션에서 지킨다.
 export async function addPostLinksAction(text: unknown): Promise<AddPostLinksResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
 
@@ -307,6 +318,184 @@ export async function addPostLinksAction(text: unknown): Promise<AddPostLinksRes
   return { ok: true, rows, added: result.added, visible: result.visible };
 }
 
+// ---------- 유튜브 영상 고르기 ----------
+// 방 주인이 영상 주소, 재생목록 주소, 아무 채널(주소나 @핸들)을 적으면 후보를 보여 주고(browse), 고른 영상만 힙에 넣는다(add).
+// 채널을 연결하지 않으므로 남의 채널도 된다. 넣은 영상의 channel_id는 방 주인이 연결한 채널의 영상일 때만 채운다.
+// 재생은 공식 플레이어로만 한다. 영상 파일은 받지도 다시 올리지도 않는다. 쿼터 규칙은 import.ts (search.list 없음).
+
+export type YoutubePickStatus = "new" | "have" | "excluded";
+
+export type YoutubePickCandidate = {
+  id: string;
+  title: string;
+  url: string;
+  short: boolean;
+  channelTitle: string;
+  // "YYYY.MM.DD" (UTC 날짜). 모르면 null.
+  published: string | null;
+  status: YoutubePickStatus;
+};
+
+export type BrowseYoutubeResult =
+  | {
+      ok: true;
+      source: { kind: "video" | "playlist" | "channel"; title: string; url: string };
+      videos: YoutubePickCandidate[];
+      // 읽은 쪽 수 상한에 닿아 더 오래된 영상을 읽지 않았으면 true
+      more: boolean;
+    }
+  | Fail<
+      | "not-signed-in"
+      | "not-creator"
+      | "no-room"
+      | "invalid-youtube-source"
+      | "too-many-attempts"
+      | "source-not-found"
+      | "import-unavailable"
+      | "import-failed"
+    >;
+
+function toPickCandidate(video: ImportCandidate, keys: { existing: Set<string>; excluded: Set<string> }): YoutubePickCandidate {
+  const key = `youtube:${video.externalId}`;
+  return {
+    id: video.externalId,
+    title: video.title,
+    url: video.sourceUrl,
+    short: !video.wide,
+    channelTitle: video.channelTitle,
+    published: video.publishedAt ? video.publishedAt.toISOString().slice(0, 10).replaceAll("-", ".") : null,
+    status: keys.excluded.has(key) ? "excluded" : keys.existing.has(key) ? "have" : "new",
+  };
+}
+
+// 후보 보기. DB에는 쓰지 않는다 (방의 영상 목록만 읽어 이미 있는지 표시한다).
+export async function browseYoutubeAction(input: unknown): Promise<BrowseYoutubeResult> {
+  const auth = await requireSignedIn();
+  if ("ok" in auth) return auth;
+  const { viewer } = auth;
+
+  const source = parseYoutubeSource(input);
+  if (!source) return fail("invalid-youtube-source");
+  if (!takeAttempt(`yt-browse:${viewer.id}`, HEAP_FUNNEL_POLICY.browseAttemptsPer10Min, 10 * 60 * 1000)) {
+    return fail("too-many-attempts");
+  }
+  const keys = await getOwnerReelKeys(viewer.id);
+  if (!keys) return fail("no-room");
+  const client = getYoutubeClient();
+  if (!client) return fail("import-unavailable");
+
+  try {
+    const pages = HEAP_FUNNEL_POLICY.browseMaxPages;
+    if (source.kind === "video") {
+      const [video] = await fetchYoutubeVideos(client, [source.id]);
+      if (!video) return fail("source-not-found");
+      return {
+        ok: true,
+        source: { kind: "video", title: video.title, url: video.sourceUrl },
+        videos: [toPickCandidate(video, keys)],
+        more: false,
+      };
+    }
+    if (source.kind === "playlist") {
+      const title = await fetchPlaylistTitle(client, source.id);
+      if (title === null) return fail("source-not-found");
+      const { ids, more } = await fetchPlaylistVideoIds(client, source.id, pages);
+      const videos = await fetchYoutubeVideos(client, ids);
+      return {
+        ok: true,
+        source: { kind: "playlist", title, url: `https://www.youtube.com/playlist?list=${source.id}` },
+        // 재생목록은 목록의 순서를 그대로 둔다.
+        videos: videos.map((video) => toPickCandidate(video, keys)),
+        more,
+      };
+    }
+    const channel = await resolveYoutubeChannel(client, source.ref);
+    if (!channel) return fail("source-not-found");
+    const { ids, more } = await fetchPlaylistVideoIds(client, channel.uploadsPlaylistId, pages);
+    const videos = await fetchYoutubeVideos(client, ids, channel.externalId);
+    videos.sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0));
+    return {
+      ok: true,
+      source: { kind: "channel", title: channel.title, url: channel.url },
+      videos: videos.map((video) => toPickCandidate(video, keys)),
+      more,
+    };
+  } catch (error) {
+    console.error("[heap browse]", error instanceof Error ? error.message : "알 수 없는 오류");
+    return fail("import-failed");
+  }
+}
+
+// 영상 하나의 넣기 결과. unavailable = 지금은 공개·퍼가기 허용 영상이 아니어서 넣지 않음.
+export type YoutubePickOutcome = PastedReelStatus | "unavailable";
+
+export type AddYoutubePicksResult =
+  | { ok: true; outcome: Record<string, YoutubePickOutcome>; added: number; visible: ReelCounts }
+  | Fail<
+      | "not-signed-in"
+      | "not-creator"
+      | "no-room"
+      | "no-picks"
+      | "too-many-picks"
+      | "too-many-attempts"
+      | "import-unavailable"
+      | "import-failed"
+    >;
+
+// 고른 영상(유튜브 영상 ID 목록)을 힙에 넣는다. 제목과 길이 같은 정보는 클라이언트 값을 믿지 않고 API로 다시 읽는다.
+// 상한과 중복, 뺀 영상은 repo가 한 트랜잭션에서 지킨다.
+export async function addYoutubePicksAction(ids: unknown): Promise<AddYoutubePicksResult> {
+  const auth = await requireSignedIn();
+  if ("ok" in auth) return auth;
+  const { viewer } = auth;
+
+  if (!Array.isArray(ids)) return fail("no-picks");
+  const picked = [...new Set(ids.filter((id): id is string => typeof id === "string" && /^[A-Za-z0-9_-]{11}$/.test(id)))];
+  if (picked.length === 0) return fail("no-picks");
+  if (picked.length > HEAP_FUNNEL_POLICY.picksMax) return fail("too-many-picks");
+  if (!takeAttempt(`yt-pick:${viewer.id}`, HEAP_FUNNEL_POLICY.pickAttemptsPer10Min, 10 * 60 * 1000)) {
+    return fail("too-many-attempts");
+  }
+  const room = await getRoomByCreator(viewer.id);
+  if (!room) return fail("no-room");
+  const client = getYoutubeClient();
+  if (!client) return fail("import-unavailable");
+
+  let videos: ImportCandidate[];
+  try {
+    videos = await fetchYoutubeVideos(client, picked);
+  } catch (error) {
+    console.error("[heap pick]", error instanceof Error ? error.message : "알 수 없는 오류");
+    return fail("import-failed");
+  }
+
+  // 방 주인이 연결한 유튜브 채널의 영상이면 그 채널에 묶는다 (카드 뒷면의 채널 이름과 앨범 규칙이 쓴다).
+  const owned = new Map(
+    (await listCreatorChannels(viewer.id))
+      .filter((channel) => channel.platform === "youtube")
+      .map((channel) => [channel.externalId, channel.id]),
+  );
+  const result = await addPickedReels({
+    roomId: room.id,
+    creatorId: viewer.id,
+    picks: videos.map((video) => ({
+      externalId: video.externalId,
+      sourceUrl: video.sourceUrl,
+      title: video.title,
+      wide: video.wide,
+      viewCount: video.viewCount,
+      publishedAt: video.publishedAt,
+      channelId: owned.get(video.channelExternalId) ?? null,
+      uploaderName: video.channelTitle || null,
+    })),
+  });
+  if ("ok" in result) return fail("no-room");
+
+  const outcome: Record<string, YoutubePickOutcome> = {};
+  for (const id of picked) outcome[id] = result.outcome[`youtube:${id}`] ?? "unavailable";
+  return { ok: true, outcome, added: result.added, visible: result.visible };
+}
+
 // ---------- 영상 빼기·되돌리기 ----------
 
 export type SetExcludedResult =
@@ -314,7 +503,7 @@ export type SetExcludedResult =
   | Fail<"not-signed-in" | "not-creator" | "no-room" | "reel-not-found" | "excluded-full">;
 
 async function setExcluded(reelId: unknown, excluded: boolean): Promise<SetExcludedResult> {
-  const auth = await requireCreator();
+  const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   if (typeof reelId !== "string") return fail("reel-not-found");
   const result = await setReelExcluded(auth.viewer.id, reelId, excluded);
@@ -329,4 +518,19 @@ export async function excludeReelAction(reelId: string): Promise<SetExcludedResu
 // 뺀 영상을 힙으로 되돌린다.
 export async function restoreReelAction(reelId: string): Promise<SetExcludedResult> {
   return setExcluded(reelId, false);
+}
+
+// ---------- 채널 연결 끊기 ----------
+
+export type RemoveChannelResult =
+  | { ok: true; keptReels: number }
+  | Fail<"not-signed-in" | "not-creator" | "no-room" | "channel-not-found">;
+
+// 내가 연결한 채널을 끊는다. 가져온 영상은 힙에 남는다. 방은 세션으로 찾는다.
+export async function removeChannelAction(channelId: unknown): Promise<RemoveChannelResult> {
+  const auth = await requireSignedIn();
+  if ("ok" in auth) return auth;
+  if (typeof channelId !== "string") return fail("channel-not-found");
+  const result = await removeCreatorChannel(auth.viewer.id, channelId);
+  return result.ok ? result : fail(result.reason);
 }

@@ -13,6 +13,9 @@ export type HeapTemplate = {
   id: HeapTemplateId;
   label: string;
   blurb: string;
+  // 영어 화면의 이름과 설명
+  labelEn: string;
+  blurbEn: string;
   image: string;
   layout: Record<string, unknown>;
 };
@@ -22,6 +25,8 @@ export const HEAP_TEMPLATES: readonly HeapTemplate[] = [
     id: "studio",
     label: "스튜디오",
     blurb: "책상과 노트북, 침대, 선반이 있는 아담한 작업방 (8 x 8)",
+    labelEn: "Studio",
+    blurbEn: "A cosy workroom with a desk, laptop, bed and shelves (8 x 8)",
     image: "/heap/templates/studio.png",
     layout: studio,
   },
@@ -29,6 +34,8 @@ export const HEAP_TEMPLATES: readonly HeapTemplate[] = [
     id: "kitchen-living",
     label: "주방 거실",
     blurb: "주방과 식탁, 침대가 이어진 넓은 집 (11 x 8)",
+    labelEn: "Kitchen & living",
+    blurbEn: "A roomy home with a kitchen, dining table and bed (11 x 8)",
     image: "/heap/templates/kitchen-living.png",
     layout: kitchenLiving,
   },
@@ -36,6 +43,8 @@ export const HEAP_TEMPLATES: readonly HeapTemplate[] = [
     id: "cabin",
     label: "통나무집",
     blurb: "나무 바닥과 화덕 스토브, 화분이 있는 오두막 (9 x 8)",
+    labelEn: "Log cabin",
+    blurbEn: "A cabin with wooden floors, a wood stove and plants (9 x 8)",
     image: "/heap/templates/cabin.png",
     layout: cabin,
   },

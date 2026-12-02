@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { closeRoomAction, type ActionResult } from "@/lib/bubble/actions";
+import { useLocalize, useTx } from "@/lib/i18n/use-localize";
 
 export type DeleteAction = (messageId: string) => Promise<ActionResult>;
 
@@ -17,6 +18,8 @@ export function DeleteMessageButton({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const tx = useTx();
+  const localize = useLocalize();
 
   return (
     <span className="flex items-center gap-2 text-xs">
@@ -32,9 +35,9 @@ export function DeleteMessageButton({
         }
         className="text-ash underline"
       >
-        삭제
+        {tx("삭제", "Delete")}
       </button>
-      {error && <span className="text-red-700">{error}</span>}
+      {error && <span className="text-red-700">{localize(error)}</span>}
     </span>
   );
 }
@@ -43,6 +46,8 @@ export function CloseRoomButton({ roomId }: { roomId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const tx = useTx();
+  const localize = useLocalize();
 
   return (
     <span className="flex items-center gap-2">
@@ -58,9 +63,9 @@ export function CloseRoomButton({ roomId }: { roomId: string }) {
         }
         className="rounded-sm border border-ink bg-white px-3 py-1 text-xs font-bold uppercase text-ink hover:bg-cream"
       >
-        대화방 닫기
+        {tx("대화방 닫기", "Close chat room")}
       </button>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{localize(error)}</span>}
     </span>
   );
 }
