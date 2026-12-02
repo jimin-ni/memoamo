@@ -237,7 +237,6 @@ export function ConceptC({
             <h1>
               <Logo className="oc-intro-logo" />
             </h1>
-            <p className="oc-rounded">a room full of the moments you loved</p>
           </div>
 
           {/* 스크롤 안내: 스크롤이 2초 멈추면 화면 아래 가운데에 뜬다 */}

@@ -10,12 +10,13 @@ import { FLOW, LEG_CUTS } from "./logo-flow";
 // 대기 화면용이라 JS 없이 CSS 만으로 움직인다. 서버가 보낸 HTML 이 뜨는 순간부터 돌고,
 // 하이드레이션을 기다리지 않는다. 마디마다 시작 시각이 달라 @keyframes 를 마디별로 만든다.
 // 상태가 없어 서버 컴포넌트와 클라이언트 컴포넌트 어디서나 쓸 수 있다.
-const ICON = ICON_PATHS[0];
+// 대기 화면에서는 logo-stream-live.tsx 가 이 SVG 를 먼저 띄우고, 하이드레이션 뒤에 같은 그림을 워커 캔버스로 넘겨 받는다.
+export const ICON = ICON_PATHS[0];
 
 // 한 바퀴 5.4초: 차오르기 2.5초, 가득 찬 채 0.4초, 빠지기 2.5초
-const FILL = 2500;
-const HOLD = 400;
-const CYCLE = FILL + HOLD + FILL;
+export const FILL = 2500;
+export const HOLD = 400;
+export const CYCLE = FILL + HOLD + FILL;
 
 // 마디 종류별 속도 배율. 내려갈 때 빨리, 오를 때 천천히 흘러 물처럼 보이게 한다.
 const PACE = { down: 0.65, up: 1.35, turn: 1 } as const;
@@ -31,12 +32,12 @@ const PACE = { down: 0.65, up: 1.35, turn: 1 } as const;
 //   pathLength 는 쓰지 않는다. Chromium 은 pathLength 가 붙은 반원 대시를 그릴 때 아직 안 닿은 반원 끝쪽에
 //   얇은 쐐기를 잘못 그린다. 그래서 대시는 실제 길이(L)로 잰다.
 //   pace: 속도 계산용 길이. 반원은 원래 반지름 기준(πr)으로 잰다.
-type Piece = { d: string; L: number; pace: number; width?: number; x0: number; x1: number; y0: number; y1: number };
+export type Piece = { d: string; L: number; pace: number; width?: number; x0: number; x1: number; y0: number; y1: number };
 const EXT = 0.6;
 const SECTOR = 10;
 const legOf = (x: number) => LEG_CUTS.findIndex((c, i) => x >= c && x < LEG_CUTS[i + 1]);
 
-const PIECES: Piece[] = (() => {
+export const PIECES: Piece[] = (() => {
   const t = FLOW.split(" ");
   const out: Piece[] = [];
   let x = 0;
@@ -89,24 +90,32 @@ const PIECES: Piece[] = (() => {
   return out;
 })();
 
-// 마디마다 한 바퀴(CYCLE) 안에서 차오르는 구간과 빠지는 구간. 앞 마디가 끝나는 순간 다음 마디가 이어 받는다.
+// 마디마다 한 바퀴(CYCLE) 안에서 차오르기 시작하는 시각(at)과 걸리는 시간(dur). 앞 마디가 끝나는 순간 다음 마디가 이어 받는다.
+// 빠지기는 at + FILL + HOLD 에 시작해 같은 dur 동안 빠진다. 워커 캔버스(logo-stream.worker.ts)도 같은 값으로 그린다.
+export const TIMING: { at: number; dur: number }[] = (() => {
+  const total = PIECES.reduce((a, p) => a + p.pace, 0);
+  let at = 0;
+  return PIECES.map((p) => {
+    const t = { at, dur: (p.pace / total) * FILL };
+    at += t.dur;
+    return t;
+  });
+})();
+
 // 차오르기 전과 다 빠진 뒤에는 visibility: hidden 으로 숨긴다. 길이 0 대시도 시작점에 가는 선이 남을 수 있어서다.
 // visibility 는 hidden 과 visible 사이 구간 내내 visible 로 보간되어, 칠하는 동안에만 보인다.
 const KEYFRAMES = (() => {
-  const total = PIECES.reduce((a, p) => a + p.pace, 0);
   const pct = (ms: number) => `${((ms / CYCLE) * 100).toFixed(4)}%`;
-  let at = 0;
   return PIECES.map((p, i) => {
-    const dur = (p.pace / total) * FILL;
+    const { at, dur } = TIMING[i];
     const drain = at + FILL + HOLD;
     const L = p.L.toFixed(3);
-    const rule =
+    return (
       `@keyframes logo-stream-${i}{` +
       `0%,${pct(at)}{stroke-dashoffset:${L};visibility:hidden}` +
       `${pct(at + dur)},${pct(drain)}{stroke-dashoffset:0;visibility:visible}` +
-      `${pct(drain + dur)},100%{stroke-dashoffset:-${L};visibility:hidden}}`;
-    at += dur;
-    return rule;
+      `${pct(drain + dur)},100%{stroke-dashoffset:-${L};visibility:hidden}}`
+    );
   }).join("");
 })();
 
