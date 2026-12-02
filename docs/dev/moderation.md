@@ -3,7 +3,7 @@
 - 규칙의 기준: `docs/planning/12-ai-screening.md` (무엇을 어떻게 판정하고 처리하는지). 이 문서는 **그 규칙이 어느 코드에 어떻게 들어 있는지**만 적습니다. 둘이 어긋나면 12 문서가 이깁니다.
 - 한국어 보강 작업 지시서: `docs/dev/moderation-korean.md` (구현 전)
 - 사후 재판정(Render Workflows): 설계 `docs/planning/16-render-workflows.md`, 작업 목록 `docs/dev/render-workflows.md`
-- 마지막 확인: 2026-11-26, 브랜치 `jimins-claude/feature-render-workflows` (main + `persist.ts` 분리, 재판정 코드)
+- 마지막 확인: 2026-12-02, 브랜치 `jimins-claude/feature-render-workflows` (main 머지, 재판정 1~8단계)
 
 ## 1. 표면과 담당
 
@@ -13,7 +13,7 @@
 | 쪽지 (`note`) | `src/lib/heap/actions.ts` `screenForHeap` → `addNoteAction` | `heap/notes-repo.ts` | 힙 방 엔진 패널 | `0013` | 힙 담당 |
 | 방명록 (`guestbook`) | 같은 `screenForHeap` → `addGuestbookAction` | `heap/repo.ts` | 힙 방 엔진 패널 | `0013` | 힙 담당 |
 | 닉네임 (`nickname`) | `api/signup/nickname` → `moderation/nickname.ts` | 저장 안 함 (판정만) | `app/signup/page.tsx` | 없음 | 본인 |
-| 사후 재판정 (버블) | Render Workflow `moderation.recheck` | `moderation/persist.ts` `recheckChatMessage` | 폴링으로 반영 | `0014` (미적용) | 본인 |
+| 사후 재판정 (버블) | Render Workflow `moderation.recheck` | `moderation/persist.ts` `recheckChatMessage` | 폴링으로 반영 | `0014` | 본인 |
 
 ## 2. 파일 지도
 
@@ -65,7 +65,7 @@
 | `moderation_access_log`, `user_age_checks` | `0011` | 원문 열람 기록, 14세 확인 |
 | `heap_notes.screen_status` 등, `heap_guestbook.screen_status` 등 | `0013` | 쪽지·방명록 판정 상태 |
 | `heap_blocks` | `0013` | 개인 숨기기 (보는 사람 기준으로 특정 작성자 글을 안 보이게) |
-| `bubble_messages.openai_status`, `recheck_status`, `recheck_attempts`, `rechecked_at` | `0014` (파일만, 공유 DB 미적용) | 사후 재판정 표시 |
+| `bubble_messages.openai_status`, `recheck_status`, `recheck_attempts`, `rechecked_at` | `0014` (2026-12-02 공유 DB 적용) | 사후 재판정 표시 |
 
 ## 3. 흐름
 
@@ -129,7 +129,7 @@ flowchart LR
   TX --> POLL[폴링이 status_changed_at으로 화면에서 내림]
 ```
 
-- 2026-11-26 기준 구현: `recheck`, `sweep` task와 `recheckChatMessage`. 아직 안 한 것: 저장 때 `pending` 표시(0014 적용 후), 웹 서비스의 `startTask`, Cron.
+- 2026-12-02 기준 구현: `saveChatMessage`가 `needsRecheck`로 `pending` 표시와 재판정 id 반환, `src/lib/workflows.ts` `startRecheck`(키가 없으면 아무것도 안 함), 버블 전송 뒤 `after()`로 시작, `recheck`·`sweep` task, Cron(`workflows/src/cron/sweep.ts`). 확인 결과는 16 문서 10-1장
 
 ## 4. 바꿀 때 지킬 것
 

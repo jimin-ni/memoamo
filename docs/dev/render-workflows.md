@@ -154,7 +154,7 @@ Render 대시보드 설정
 
 - [ ] 시연 녹화 (16 문서 9장 시나리오)
 - [ ] 측정값 기록: 전송→숨김 시간, task 실행 시간, 재시도 수
-- [ ] 문서 갱신: 16 문서 상태, 12 문서 21장, 03 문서 버전 표, 04 결정 로그
+- [x] 문서 갱신: 16 문서 상태(10-1장 확인 결과), 12 문서 21-3, 03 문서 버전 표와 5절, 04 결정 로그, `docs/dev/moderation.md` (2026-12-02). 시연 뒤 한 번 더
 - [ ] 테스트 계정, 테스트 메시지 정리 여부 확인
 - [ ] 제출(12-05) 때 Cron Job `memoamo-sweep` 다시 켜기 (Resume)
 - [ ] main 머지 후 Workflow 서비스와 Cron Job의 Branch를 main으로 변경
@@ -178,3 +178,4 @@ Render 대시보드 설정
 | 2026-12-02 | 6 | 로컬(`OPENAI_API_KEY` 일부러 틀림, 401)에서 test11 → creatorTest03 방에 두 문장 저장 → 둘 다 `pending` → `startRecheck`로 Render 실행. 위반 문장(영어 위협)은 `blocked`, `moderation_events`에 `source = auto`, `openai:harassment/threatening`, 경고 +1. 보통 문장은 `published` 그대로 `done`. 저장→재판정 끝 6.5초, 9.6초 |
 | 2026-12-02 | 8 | `cron/sweep.ts` 추가, Render Cron Job 생성(사용자). 재판정 시작 없이 `pending` 위반 글 저장(11:11:41 UTC) → 11:20 주기 `sweep`이 찾아 `blocked` (11:20:16). 이전 주기(11:10)는 `found: 0`(글 저장 전). 테스트 데이터 삭제 |
 | 2026-12-02 | 8 | Cron Job 정지 (배포 웹 서비스에 아직 재판정 코드가 없어 처리할 글이 없음). 12-05 제출 때 다시 켬. #174에 진행 상황 공유 |
+| 2026-12-02 | 9 | 16(상태, 6-5 Cron, 7 환경 변수, 10-1 확인 결과), 12(21-3), 03(버전 표, 5절), 04(결정 로그 3건), `docs/dev/moderation.md` 갱신 |
