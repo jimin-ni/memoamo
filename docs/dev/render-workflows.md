@@ -15,7 +15,7 @@
 | 대기 | 없음. main은 이 브랜치로 계속 받아 오며 개발하고, 에이전트까지 끝나면 main에 머지 (2026-12-02 main 머지 1회) |
 | 다음 할 일 | 7단계 화면 확인 (로컬 앱에서 실제 전송 → 숨김) → 9단계 시연 녹화. 배포 웹 서비스는 main 머지 전까지 이 코드가 없음 (그동안은 Cron이 10분 안에 처리) |
 | 남은 확인 | 4단계 화면 확인, 7단계 화면 경로(`after()`), 중복 실행·삭제 글 재판정 |
-| 주의 | 로컬 확인 때 `.env.local`의 `OPENAI_API_KEY`를 일부러 틀린 값으로 둠. 끝나면 되돌림 |
+| 주의 | Cron Job `memoamo-sweep`은 정지(Suspend) 상태 (2026-12-02). **12-05 제출 때 다시 켬** (대시보드 Resume) |
 | 사용자가 할 일 | 키 등록 끝 (Workflow: `OPENAI_API_KEY`, `RENDER_API_KEY`, `DATABASE_URL`=`moderation_worker`. 웹 서비스: `RENDER_API_KEY`, `RENDER_WORKFLOW_SLUG`). 테스트 데이터 정리 여부 결정 |
 | 관련 이슈 | #124 `jimins-claude/feature-agents` 삭제 제안 (답 대기), #125 공유 DB·공용 코드 변경 동의 (동의 받음) |
 | Render 설정 | Branch `jimins-claude/feature-render-workflows`, Root `workflows`, Build `npm ci`, Start `npm start`, Singapore |
@@ -156,6 +156,7 @@ Render 대시보드 설정
 - [ ] 측정값 기록: 전송→숨김 시간, task 실행 시간, 재시도 수
 - [ ] 문서 갱신: 16 문서 상태, 12 문서 21장, 03 문서 버전 표, 04 결정 로그
 - [ ] 테스트 계정, 테스트 메시지 정리 여부 확인
+- [ ] 제출(12-05) 때 Cron Job `memoamo-sweep` 다시 켜기 (Resume)
 - [ ] main 머지 후 Workflow 서비스와 Cron Job의 Branch를 main으로 변경
 
 ## 진행 기록
@@ -176,3 +177,4 @@ Render 대시보드 설정
 | 2026-12-02 | 5, 7 코드 | `saveChatMessage`가 `openai_status`, `recheck_status` 저장하고 재판정 대상 id 반환. `src/lib/workflows.ts` `startRecheck`, 버블 전송 뒤 `after()`로 시작. 루트에 `@renderinc/sdk` 1.11.0. `tsc`, `eslint`, 테스트 90개, `build` 통과 |
 | 2026-12-02 | 6 | 로컬(`OPENAI_API_KEY` 일부러 틀림, 401)에서 test11 → creatorTest03 방에 두 문장 저장 → 둘 다 `pending` → `startRecheck`로 Render 실행. 위반 문장(영어 위협)은 `blocked`, `moderation_events`에 `source = auto`, `openai:harassment/threatening`, 경고 +1. 보통 문장은 `published` 그대로 `done`. 저장→재판정 끝 6.5초, 9.6초 |
 | 2026-12-02 | 8 | `cron/sweep.ts` 추가, Render Cron Job 생성(사용자). 재판정 시작 없이 `pending` 위반 글 저장(11:11:41 UTC) → 11:20 주기 `sweep`이 찾아 `blocked` (11:20:16). 이전 주기(11:10)는 `found: 0`(글 저장 전). 테스트 데이터 삭제 |
+| 2026-12-02 | 8 | Cron Job 정지 (배포 웹 서비스에 아직 재판정 코드가 없어 처리할 글이 없음). 12-05 제출 때 다시 켬. #174에 진행 상황 공유 |
