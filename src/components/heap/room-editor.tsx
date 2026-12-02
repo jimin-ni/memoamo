@@ -240,7 +240,7 @@ const HAND_EN: Record<string, string> = {
 // 독에 보이는 가구 이름을 고른 언어로
 const localModel = (m: Model, lang: Language): Model => {
   if (LABEL_OVERRIDE[m.id]) return { ...m, label: LABEL_OVERRIDE[m.id][lang === "en" ? 1 : 0] };
-  if (lang === "ko") return m;
+  if (lang === "ko") return { ...m, label: catalogueLabel(m, lang) };
   return { ...m, label: HAND_EN[m.id] ?? catalogueLabel(m, lang) };
 };
 
@@ -904,7 +904,7 @@ export function RoomEditor({
       ? selWall
         ? tx("벽을 따라 끌기 · 다른 벽으로 끌면 그 벽에 걸려요 · PageUp/PageDown 높이 · Del 넣기 · Esc 고르기 취소", "Drag along the wall · drag to another wall to hang it there · PageUp/PageDown height · Del store · Esc deselect")
         : tx("끌어서 옮기기 · R 돌리기 · Del 넣기 · Ctrl+D 복제 · Esc 고르기 취소", "Drag to move · R rotate · Del store · Ctrl+D duplicate · Esc deselect")
-      : tx("가구를 눌러 고르고 끌어서 옮겨요 · 휠 확대 · 오른쪽 끌기 이동 · T 위에서 보기 · 0 맞추기", "Click furniture to select, drag to move · wheel zoom · right-drag pan · T top view · 0 fit");
+      : tx("가구를 눌러 고르고 끌어서 옮겨요 · 휠 확대 · 오른쪽 끌기 이동 · T 탑 뷰 · 0 맞추기", "Click furniture to select, drag to move · wheel zoom · right-drag pan · T top view · 0 fit");
 
   // 말풍선에 보이는 기능: 들고 있는 값(올바르지 않은 것)이 있으면 그것, 아니면 가구에 달린 것
   const liveDraft = draft && bubbleOpen && draft.index === sel && selItem && draft.base === fnKey(selItem.fn) ? draft : null;
@@ -1261,25 +1261,25 @@ export function RoomEditor({
       {busy && <p className="ed-busy" role="status">{tx("방을 다시 짓는 중…", "Rebuilding the room…")}</p>}
 
       {/* 왼쪽 판: DECORATE. 보기(3D, 위에서), 찾기, 큰 분류 → 작은 분류 → 가구. 스크롤은 되지만 막대는 보이지 않는다 */}
-      <aside className="ed-side ed-panel" aria-label={tx("꾸미기", "Decorate")}>
+      <aside className={`ed-side ed-panel${lang === "ko" ? " ed-ko" : ""}`} aria-label={tx("꾸미기", "Decorate")}>
         <h2 className="ed-ptitle">{tx("꾸미기", "Decorate")}</h2>
         <section className="ed-sec">
-          <h3 className="ed-h">{tx("보기", "View")}</h3>
+          <h3 className="ed-h">{tx("시점", "View")}</h3>
           <div className="ed-row2">
-            <button type="button" className="ed-btn" aria-pressed={!plan} disabled={busy} onClick={() => plan && cmd({ op: "plan" })} title={tx("3D 보기 (T)", "3D view (T)")}>
-              {tx("3D 보기", "3D view")}
+            <button type="button" className="ed-btn" aria-pressed={!plan} disabled={busy} onClick={() => plan && cmd({ op: "plan" })} title={tx("3D 뷰 (T)", "3D view (T)")}>
+              {tx("3D 뷰", "3D view")}
             </button>
-            <button type="button" className="ed-btn" aria-pressed={plan} disabled={busy} onClick={() => !plan && cmd({ op: "plan" })} title={tx("위에서 보기 (T)", "Top view (T)")}>
-              {tx("위에서 보기", "Top view")}
+            <button type="button" className="ed-btn" aria-pressed={plan} disabled={busy} onClick={() => !plan && cmd({ op: "plan" })} title={tx("탑 뷰 (T)", "Top view (T)")}>
+              {tx("탑 뷰", "Top view")}
             </button>
             {/* 팔로워로 보기: 3D 보기 밑. 누르면 꾸미기 화면을 숨기고 팔로워에게 보이는 방을 보인다 */}
             <button type="button" className="ed-btn" disabled={busy} onClick={() => setPreview(true)} title={tx("팔로워에게 보이는 모습 (V)", "What followers see (V)")}>
-              {tx("팔로워로 보기", "View as follower")}
+              {tx("팔로워 뷰", "View as follower")}
             </button>
           </div>
         </section>
         <section className="ed-sec">
-          <h3 className="ed-h">{tx("찾기", "Search")}</h3>
+          <h3 className="ed-h">{tx("검색", "Search")}</h3>
           <input
             className="ed-input ed-search"
             type="search"
@@ -1300,7 +1300,7 @@ export function RoomEditor({
           <>
             {!q && (
               <section className="ed-sec">
-                <h3 className="ed-h">{tx("큰 분류", "Main category")}</h3>
+                <h3 className="ed-h">{tx("분류", "Main category")}</h3>
                 <div className="ed-grid ed-cats">
                   {(!cat || cat === "recent") && (
                     <button type="button" className="ed-cat" aria-pressed={cat === "recent"} onClick={() => pickCat("recent")}>
@@ -1321,7 +1321,7 @@ export function RoomEditor({
             )}
             {!q && catObj && catObj.subs.length > 1 && (
               <section className="ed-sec">
-                <h3 className="ed-h">{tx("작은 분류", "Subcategory")}</h3>
+                <h3 className="ed-h">{tx("항목", "Subcategory")}</h3>
                 <div className="ed-grid ed-cats">
                   {catObj.subs
                     .filter((s) => !sub || s.key === sub)
@@ -1336,7 +1336,7 @@ export function RoomEditor({
             )}
             {showDetails && (
               <section className="ed-sec">
-                <h3 className="ed-h">{tx("가구", "Details")}</h3>
+                <h3 className="ed-h">{tx("상세", "Details")}</h3>
                 {shownModels.length === 0 ? (
                   <p className="note">{q ? tx("맞는 가구가 없어요.", "No matching furniture.") : tx("최근에 꺼낸 가구가 아직 없어요.", "No recently used furniture yet.")}</p>
                 ) : (

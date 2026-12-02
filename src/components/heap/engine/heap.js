@@ -271,7 +271,7 @@ export function setupHeap(ctx) {
     const front = new THREE.Mesh(d.geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }));
     const back = new THREE.Mesh(d.geo, new THREE.MeshStandardMaterial({ map: btex, roughness: 0.9 }));
     back.rotation.y = Math.PI; back.position.z = -0.001;
-    for (const m of [front, back]) { m.castShadow = m.receiveShadow = true; m.userData.card = card; if (ctx.HOST) pickables.push(m); }
+    for (const m of [front, back]) { m.castShadow = m.receiveShadow = true; Object.defineProperty(m.userData, 'card', { value: card, enumerable: false, configurable: true, writable: true }); if (ctx.HOST) pickables.push(m); }
     card.add(front, back);
     // img: the best picture the card has so far (a fan piece is its own drawing) · tier: that picture's tier, -1 before any lands · asked: tiers already requested
     Object.assign(card.userData, { reel, d, img: fan ? frontC : null, tier: -1, asked: [], front: tex, place: clampPlace(BOX

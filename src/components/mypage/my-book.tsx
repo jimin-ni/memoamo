@@ -1,7 +1,8 @@
 "use client";
 
 // 마이페이지 (/mypage): 설정과 같은 클립보드 종이 (틀은 settings/clipboard.tsx, Figma "6차" MYPAGE).
-// 모든 계정: ACCOUNT, PAYMENT HISTORY, BLOCKED. 방이 있는 계정(역할 무관)과 크리에이터·관리자: MY ROOM, CHANNELS, LETTERS 도.
+// 모든 계정: ACCOUNT, PAYMENT HISTORY, BLOCKED. 방이 있는 계정(역할 무관)과 크리에이터·관리자: MY ROOM, LETTERS 도.
+// 채널 링크는 마이페이지에 두지 않는다: 방의 PC(링크 모음)가 맡는다.
 // 크리에이터와 관리자만 CHAT. 방이 없는 계정: ACCOUNT 다음에 MY ROOM (내 방 만들기 단추 하나, 역할은 바뀌지 않는다).
 // 방이 있는 구독자(public): MY ROOM 아래에 CREATOR (크리에이터로 전환할지 묻는 단추).
 // 글은 설정의 언어를 따른다 (TEXT). 세션 값과 DB 값은 서버(page.tsx)가 읽어 넘긴다.
@@ -12,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { Clipboard, Fold, Section } from "@/components/settings/clipboard";
 import { SignOutButton } from "@/components/sign-out-button";
 import { closeRoomAction } from "@/lib/bubble/actions";
-import type { HeapChannelPlatform } from "@/lib/heap/platform";
 import { useLanguage, type Language } from "@/lib/settings/prefs";
 import { BlockList, type MyBlock } from "./block-list";
 
@@ -32,23 +32,10 @@ export type MyCreatorData = {
   visits: { today: number; total: number };
   notes: { received: number; unread: number; replied: number };
   chat: { openRoomId: string | null; members: number } | null;
-  channels: { platform: HeapChannelPlatform; title: string; url: string }[];
 };
 
 // 서버(src/lib/mypage/data.ts)가 읽어 넘기는 값 전부
 export type MyPageData = { account: MyAccount; creator: MyCreatorData | null; blocks: MyBlock[] };
-
-const PLATFORM_LABELS: Record<HeapChannelPlatform, string> = {
-  youtube: "YouTube",
-  instagram: "Instagram",
-  chzzk: "CHZZK",
-  twitch: "Twitch",
-  soop: "SOOP",
-  tiktok: "TikTok",
-};
-
-// 플랫폼 단추 순서 (Figma: 세 칸씩 두 줄)
-const BUTTON_ORDER: HeapChannelPlatform[] = ["youtube", "instagram", "chzzk", "twitch", "soop", "tiktok"];
 
 const MY_ROOM_HREF = "/room/me";
 const CREATOR_HREF = "/creator";
@@ -70,8 +57,6 @@ const TEXT = {
     role: "역할",
     logout: "로그아웃",
     admin: "관리자 페이지",
-    channels: "채널",
-    noChannel: "연결한 채널이 없어요",
     room: "내 방",
     today: "오늘 방문",
     total: "전체 방문",
@@ -109,8 +94,6 @@ const TEXT = {
     role: "Role",
     logout: "Logout",
     admin: "Admin page",
-    channels: "Channels",
-    noChannel: "No channels linked",
     room: "My room",
     today: "Today’s visitors",
     total: "Total visitors",
@@ -191,8 +174,6 @@ export function MyBook({
         </Section>
       )}
 
-      {creator && <ChannelsSection creator={creator} roomHref={roomHref} t={t} />}
-
       {!creator && <CreateRoomSection t={t} />}
 
       {creator?.room && role === "public" && <BecomeCreatorSection t={t} onRefresh={onRefresh} />}
@@ -234,43 +215,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       <dt className="cb-label">{label}</dt>
       <dd className="cb-value">{children}</dd>
     </div>
-  );
-}
-
-// 연결한 채널(이름과 주소) 세 칸까지, 그 아래 플랫폼 단추 여섯 개.
-// 연결한 플랫폼은 갈색(켜짐)이고 누르면 그 채널을 연다. 연결하지 않은 플랫폼은 흰색이고 누르면 내 방(채널 가져오기)으로 간다.
-function ChannelsSection({ creator, roomHref, t }: { creator: MyCreatorData; roomHref: string; t: MyText }) {
-  const { channels } = creator;
-  return (
-    <Section head={t.channels}>
-      {channels.length > 0 ? (
-        <dl className="cb-fields">
-          {channels.map((c) => (
-            <Field key={`${c.platform}:${c.url}`} label={PLATFORM_LABELS[c.platform]}>
-              <a href={c.url} target="_blank" rel="noopener noreferrer" className="cb-value-link">
-                {c.title || c.url}
-              </a>
-            </Field>
-          ))}
-        </dl>
-      ) : (
-        <p className="cb-empty">{t.noChannel}</p>
-      )}
-      <div className="cb-buttons">
-        {BUTTON_ORDER.map((platform) => {
-          const linked = channels.find((c) => c.platform === platform);
-          return linked ? (
-            <a key={platform} href={linked.url} target="_blank" rel="noopener noreferrer" className="cb-btn on">
-              {PLATFORM_LABELS[platform]}
-            </a>
-          ) : (
-            <Link key={platform} href={roomHref} className="cb-btn">
-              {PLATFORM_LABELS[platform]}
-            </Link>
-          );
-        })}
-      </div>
-    </Section>
   );
 }
 

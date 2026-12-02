@@ -105,6 +105,11 @@ export function setupDev(ctx) {
       cb({ x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height });
     } else if (cmd === 'walk') { ctx.walkRoute(new THREE.Vector3(e.detail.at[0], 0, e.detail.at[1]), null); cb({ walking: !!ctx.walkTo, camGoal: !!ctx.camGoal }); } // 바닥 클릭과 같은 길로 걷기 (detail.at = [x, z])
     else if (cmd === 'sit') { ctx.sit(); cb({ mode: ctx.mode, goal: ctx.camGoal ? ctx.camGoal.target.toArray().map(v => +v.toFixed(2)) : null }); } // 더미 앞에 앉기 (방 모드에서). 카메라가 갈 곳을 돌려준다
+    else if (cmd === 'geoStats') { // 기하 수: 장면의 메시 수, 그 메시들의 서로 다른 기하 수, GPU 에 올라간 기하 수
+      const geos = new Set(); let meshes = 0;
+      ctx.scene.traverse(o => { if (!o.isMesh) return; meshes++; geos.add(o.geometry); });
+      cb({ meshes, geometries: geos.size, gpuGeometries: ctx.renderer.info.memory.geometries });
+    }
     else if (cmd === 'programs') cb((ctx.renderer.info.programs ?? []).map(p => `${p.name} ${p.cacheKey}`)); // 지어진 셰이더 프로그램 (옮긴 뒤 새로 지어지는 것 찾기)
     else if (cmd === 'pointLights') { // 장면의 점광원: 부모 사슬과 자리. 셰이더는 그 수가 바뀔 때마다 모두 다시 지어진다
       const out = [];
