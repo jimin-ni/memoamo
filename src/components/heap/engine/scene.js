@@ -42,7 +42,7 @@ export function setupScene(ctx) {
   // r: 깎는 폭. 가장 얇은 변의 0.4 를 넘지 않는다
   function bevel(w, h, d, mat, x, y, z, { r = 0.015, cast = true, receive = true, parent = scene } = {}) {
     const k = Math.min(r, Math.min(w, h, d) * 0.4);
-    const geo = new RoundedBoxGeometry(w, h, d, 1, k).toNonIndexed(); geo.computeVertexNormals();
+    const rb = new RoundedBoxGeometry(w, h, d, 1, k), geo = rb.index ? rb.toNonIndexed() : rb; geo.computeVertexNormals(); // 이 three 판의 RoundedBox 는 이미 index 가 없다 (toNonIndexed 는 경고만 낸다)
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = receive; parent.add(m); return m;
   }

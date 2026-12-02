@@ -403,7 +403,8 @@ export function buildPacket(data, opts = {}) {
   s0 -= REST;
   p.segs = segs; p.total = s0;
   applyPose(p, 0);
-  root.traverse(o => { o.userData.packet = p; });
+  // 열거되지 않게 둔다: p.root 가 이 메시들을 다시 가리켜, Object3D.clone 의 userData JSON 복사가 순환으로 멈춘다 (tree.js 의 userData.note 와 같다)
+  root.traverse(o => { Object.defineProperty(o.userData, 'packet', { value: p, enumerable: false, configurable: true, writable: true }); });
 
   // 글씨체가 실제로 불러와지면 열려 있는 쪽지를 다시 그린다
   const loads = [{ font: fontFor(data), text: data.msg + (data.name ?? '익명') + '- ' }];

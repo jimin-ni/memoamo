@@ -118,7 +118,7 @@ export function setupCardArt(ctx) {
     const rows = [['calendar', 2, reel.published], ['play', 6.6, viewsText(reel)]]
       .map(([k, ix, t], i) => ({ k, ix: x0 + ix + nudge, tx: x0 + 24.6 + nudge, cy: pb + 58 - lift + i * 21.5, text: t || '' }))
       .filter(row => row.text);
-    return { W, H, photo: { x: x0, y: y0, w, h }, title: { x: tx, cy: pb + 23 - lift, size, text }, rows, paper: paperColour(reel.age), tint: svgRoom ? 0 : 0.04 + reel.age * 0.12 };
+    return { W, H, photo: { x: x0, y: y0, w, h }, title: { x: tx, cy: pb + 23 - lift, size, text }, rows, paper: paperColour(reel.age) }; // 사진 위에는 빛바램 색을 덮지 않는다: 썸네일은 바꾸지 않고 보인다 (유튜브 Developer Policies guide). 오래됨은 종이 색으로만
   }
   // 뒷면 오른쪽 아래의 링크 아이콘 자리 (아이콘의 왼쪽 x, 가운데 높이 cy). 시안의 두 뒷면 모두 오른쪽에서 87, 아래에서 72 다.
   const backLink = (W, H) => ({ x: W - 87, cy: H - 72, size: ICON.link.w });
@@ -136,7 +136,6 @@ export function setupCardArt(ctx) {
     if (link) drawLinkFace(g, reel, x0, y0, w, h);
     else if (img) drawFit(g, img, x0, y0, w, h, true);
     else { g.fillStyle = NO_PHOTO; g.fillRect(x0, y0, w, h); }
-    if (sp.tint) { g.fillStyle = `rgba(214, 170, 120, ${sp.tint})`; g.fillRect(x0, y0, w, h); }
     g.restore();
     g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = `${sp.title.size}px ${F.pixel}`;
