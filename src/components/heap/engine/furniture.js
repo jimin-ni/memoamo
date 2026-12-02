@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { disposeScene, mulberry32, flattenFaceted } from './util.js';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
-import { tone, mark, palColour, partSpec, PART_OF, PART_MATS } from './palette.js';
+import { tone, mark, palColour, partSpec, PART_OF, PART_MATS, BOOK_COUNT } from './palette.js';
+import { boxFaces } from './chamfer.js';
 
 export function setupFurniture(ctx) {
   const { rand, C, box, ALBUMS, scene } = ctx;
@@ -112,6 +113,22 @@ export function setupFurniture(ctx) {
   const LOW = { w: 1.6, d: 0.5, side: 0.05, legH: 0.06, t: 0.04, floors: [0.06, 0.46, 0.88], top: 0.92, albumH: 0.32, albumD: 0.24, slot: 0.105 };
   // 모양은 Kenney 가구를 따른다 (2026-11-25): 모서리를 깎은 판(ctx.bevel), 옆판 위를 덮고 앞뒤로 조금 나온 윗판, 굵고 수가 적은 책.
   // 칸의 높이(LOW.floors, LOW.top)는 그대로라 받침 높이(surfaces.ts)와 온보딩 자리는 바뀌지 않는다
+  // 책장의 책: 책마다 상자 하나지만 보이는 면만 짓는다. 뒤(뒤판에 가린다)와 밑(카메라가 18도 아래로 내려가지 않는다)은 없다.
+  // 같은 색(book:i)끼리 메시 하나로 모으고 (팔레트를 바꾸면 recolour 가 재질 색을 다시 칠한다), 윗면은 모두 종이색 메시 하나다:
+  // 위에서 내려다보는 방 카메라에는 책 윗면이 종이 단면으로 보여야 책으로 읽힌다. 책 하나 = 삼각형 8 (예전 깎은 상자는 108)
+  function bookBin() {
+    const bins = new Map(), all = [];
+    return {
+      put(i, bx) { const k = i % BOOK_COUNT; if (!bins.has(k)) bins.set(k, []); bins.get(k).push(bx); all.push(bx); },
+      mount(g) {
+        const out = [];
+        const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); out.push(m); };
+        for (const [k, list] of bins) mk(boxFaces(list, ['+z', '-x', '+x']), tone(C, `book:${k}`));
+        if (all.length) mk(boxFaces(all, ['+y']), tone(C, 'paper'));
+        return out;
+      },
+    };
+  }
   function lowShelf(g, it, build) {
     const { bevel } = ctx, wood = tone(C, 'woodDark'), add = m => { shelfParts.push(m); return m; };
     const inW = LOW.w - 2 * LOW.side, sx = LOW.w / 2 - LOW.side / 2, topY = LOW.floors[2], bodyH = topY - LOW.legH;
@@ -123,9 +140,10 @@ export function setupFurniture(ctx) {
     for (const y of LOW.floors.slice(0, 2)) add(box(inW, LOW.t, LOW.d - 0.03, wood, 0, y + LOW.t / 2, 0.015, { parent: g }));
     add(bevel(LOW.w + 0.04, LOW.t, LOW.d + 0.03, wood, 0, topY + LOW.t / 2, 0.015, { r: 0.012, parent: g })); // 윗판: 옆판 위를 덮는다
     let n = 0;
+    const shelved = bookBin();
     const book = (x, y0, th) => {
       const h = 0.22 + ctx.irand() * 0.06;
-      add(bevel(th, h, 0.19, tone(C, `book:${n++}`), x, y0 + h / 2, -0.02, { r: 0.008, parent: g }));
+      shelved.put(n++, { x, y: y0 + h / 2, z: -0.02, w: th, h, d: 0.19 });
     };
     // 아래 칸: 책으로 채우고 끝에 빈자리를 조금 남긴다
     const y1 = LOW.floors[0] + LOW.t;
@@ -151,6 +169,7 @@ export function setupFurniture(ctx) {
       ctx.shelf.albums.push({ ...a, mesh: m, label, lc, lt });
       if (i === ALBUMS.length - 1) while (x < inW / 2 - 0.08) { const th = 0.045 + ctx.irand() * 0.02; book(x + th / 2, y2, th); x += th + 0.006; }
     });
+    shelved.mount(g).forEach(add);
     if (it.fn?.kind === 'keepsake') ctx.keepsakeObject(g, it, build, 'standee', 0.52, LOW.top, 0.06);
     return { hw: 0.85, hd: 0.55 };
   }
@@ -178,11 +197,13 @@ export function setupFurniture(ctx) {
       const { bevel } = ctx, wood = tone(C, 'woodDark'), add = m => { shelfParts.push(m); return m; };
       add(box(1.48, 2.175, 0.12, wood, 0, 1.0875, -0.22, { parent: g }));
       for (const sx of [-0.77, 0.77]) add(bevel(0.06, 2.175, 0.5, wood, sx, 1.0875, 0, { parent: g }));
+      const shelved = bookBin();
       for (let s = 0; s < 3; s++) {
         add(box(1.48, 0.05, 0.5, wood, 0, 0.27 + s * 0.7, 0, { parent: g }));
         if (s === 1) continue;
-        for (let b = 0; b < 6; b++) { const h = 0.35 + ctx.irand() * 0.15; add(bevel(0.16, h, 0.3, tone(C, `book:${s * 6 + b}`), 0.6 - b * 0.22, 0.3 + s * 0.7 + h / 2, 0.02, { r: 0.01, parent: g })); }
+        for (let b = 0; b < 6; b++) { const h = 0.35 + ctx.irand() * 0.15; shelved.put(s * 6 + b, { x: 0.6 - b * 0.22, y: 0.3 + s * 0.7 + h / 2, z: 0.02, w: 0.16, h, d: 0.3 }); }
       }
+      shelved.mount(g).forEach(add);
       add(bevel(1.64, 0.05, 0.53, wood, 0, 2.2, 0.015, { r: 0.012, parent: g }));
       if (it.plant !== false) pottedPlant(g, 0, 0, 2.22, 0.7); // plant: false 면 선반 위 화분을 두지 않는다 (벽이 낮은 방)
       if (it.fn?.kind === 'keepsake') ctx.keepsakeObject(g, it, build, 'standee', 0.52, 2.225, 0.06); // 선반 위의 기념품
