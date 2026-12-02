@@ -95,8 +95,7 @@ export function setupLoop(ctx) {
   function frame() {
     if (ctx.disposed) return;
     try { stepFrame(); } catch (e) { report('step', e); }
-    try { draw(); ctx.cardViewAfterDraw?.(); } // 그린 바로 뒤라 버퍼를 읽을 수 있다 (card-view.js 의 방의 빛)
-    catch (e) { report('draw', e); }
+    try { draw(); } catch (e) { report('draw', e); }
     ctx.raf = requestAnimationFrame(frame);
   }
   function stepFrame() {
