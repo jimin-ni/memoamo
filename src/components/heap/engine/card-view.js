@@ -1,6 +1,6 @@
 // 집어 든 카드를 HTML 로 보여 준다. 더미의 카드는 작은 텍스처(card-art.js 의 LOW)로 두고,
 // 집어 든 카드가 눈앞에 다 오면 그 자리에 같은 모양의 HTML 카드를 겹치고 3D 카드는 숨긴다.
-// 앞면은 사진과 글자(제목, 날짜, 조회수), 뒷면은 뒷면 그림 위에 원본으로 가는 링크다. 앞면 양옆 20% 나 뒷면을 누르면 뒤집히고, 앞면 가운데 60% 를 두 번 누르면 재생한다 (modes.js 의 flipAt).
+// 앞면은 사진과 플랫폼 표시, 글자(제목, 날짜, 조회수), 뒷면은 뒷면 그림 위에 원본으로 가는 링크다. 앞면 양옆 20% 나 뒷면을 누르면 뒤집히고, 앞면 가운데 60% 를 두 번 누르면 재생한다 (modes.js 의 flipAt).
 // 팬 작품은 3D 카드 그대로 둔다. 카드를 내려놓거나 영사기에 넣으면(ctx.held 가 바뀌면) HTML 카드를 내리고 3D 카드를 다시 보인다.
 import * as THREE from 'three';
 import { tr } from './lang.js';
@@ -12,7 +12,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const HI = 2; // HTML 카드 안의 캔버스(뒷면, 붙여 넣은 게시물의 사진 자리)를 시안 px 의 몇 배로 그릴지
 
 export function setupCardView(ctx) {
-  const { $, on, camera, canvas, CARD_FONT: F, cardIcon: ICON, INK, BACK_SVG, frontSpec, backLink, drawLinkFace, drawBack } = ctx;
+  const { $, on, camera, canvas, CARD_FONT: F, cardIcon: ICON, INK, BACK_SVG, YT_MARK, frontSpec, backLink, drawMark, drawLinkFace, drawBack } = ctx;
   const host = $('cardview');
   let shown = null, inner = null, size = null; // 지금 띄운 카드 · 뒤집히는 상자 · 시안 px 크기 { W, H, photo }
   let at = null; // 마지막 프레임에 놓은 자리 { x, y, k } (방 px, 배율)
@@ -27,6 +27,14 @@ export function setupCardView(ctx) {
     const p = document.createElementNS(SVG_NS, 'path'); p.setAttribute('d', I.d); p.setAttribute('fill', INK);
     s.appendChild(p);
     return s;
+  }
+  // 플랫폼 표시: 유튜브는 시안의 그림, 다른 플랫폼은 텍스처와 같은 선 그림이다
+  function markEl(reel, m) {
+    const box = { left: px(m.x), top: px(m.y), width: px(m.w), height: px(m.h) };
+    if (platformOf(reel) === 'youtube') { const img = el('img', null, box); img.alt = ''; img.src = YT_MARK; return img; }
+    const c = makeCanvas(Math.round(m.w * HI), Math.round(m.h * HI)), g = c.getContext('2d');
+    g.scale(HI, HI); g.translate(-m.x, -m.y); drawMark(g, reel, m);
+    Object.assign(c.style, box); return c;
   }
   // 줄 글자: 캔버스의 textBaseline 'middle' 처럼 cy 가 글줄의 가운데다
   const textEl = (text, x, cy, font) => { const e = el('div', 'cv-text', { left: px(x), top: px(cy), font }); e.textContent = text; return e; };
@@ -69,7 +77,8 @@ export function setupCardView(ctx) {
     const front = el('div', 'cv-face', { background: sp.paper });
     front.appendChild(photoEl(reel, sp.photo, card.userData.img));
     front.appendChild(textEl(sp.title.text, sp.title.x, sp.title.cy, `${sp.title.size}px ${F.pixel}`));
-    for (const row of sp.rows) { front.appendChild(iconEl(row.k, row.ix, row.cy)); front.appendChild(textEl(row.text, row.tx, row.cy + 0.5, `500 13px ${F.body}`)); }
+    for (const row of sp.rows) { front.appendChild(iconEl(row.k, row.ix, row.icy)); front.appendChild(textEl(row.text, row.tx, row.cy, sp.rowFont)); }
+    front.appendChild(markEl(reel, sp.mark));
 
     const back = el('div', 'cv-face cv-back', { background: sp.paper });
     const svg = BACK_SVG[reel.wide ? 'wide' : 'tall'];
@@ -77,7 +86,7 @@ export function setupCardView(ctx) {
     if (svg) { art = el('img', null, { left: 0, top: 0, width: px(W), height: px(H) }); art.alt = ''; art.src = svg; }
     else { art = drawBack(reel, HI); Object.assign(art.style, { left: 0, top: 0, width: px(W), height: px(H) }); }
     back.appendChild(art);
-    const ln = backLink(W, H), pad = 6, a = el('a', 'cv-link', { left: px(ln.x - pad), top: px(ln.cy - ln.size / 2 - pad), width: px(ln.size + pad * 2), height: px(ln.size + pad * 2) });
+    const ln = backLink(reel.wide), pad = 6, a = el('a', 'cv-link', { left: px(ln.x - pad), top: px(ln.cy - ln.size / 2 - pad), width: px(ln.size + pad * 2), height: px(ln.size + pad * 2) });
     a.href = srcUrl(reel); a.target = '_blank'; a.rel = 'noopener';
     a.setAttribute('aria-label', tr(`${PLATFORM_NAME[platformOf(reel)]}에서 보기`, `View on ${PLATFORM_NAME[platformOf(reel)]}`));
     back.appendChild(a);

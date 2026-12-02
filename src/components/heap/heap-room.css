@@ -41,7 +41,7 @@
 .heap-room #cardview .cv-face > * { position: absolute; display: block; }
 .heap-room #cardview .cv-back { transform: rotateY(180deg); }
 .heap-room #cardview .cv-photo { object-fit: cover; background: #2b2530; }
-.heap-room #cardview .cv-text { color: #6B4E37; line-height: 1; white-space: nowrap; transform: translateY(-50%); }
+.heap-room #cardview .cv-text { color: #000; line-height: 1; white-space: nowrap; transform: translateY(-50%); }
 .heap-room #cardview .cv-link { cursor: pointer; }
 .heap-room #cardview .cv-link:focus-visible { outline: 3px solid var(--clay); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .heap-room #cardview .cv-card { transition: none; } }
