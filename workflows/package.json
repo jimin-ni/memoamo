@@ -9,7 +9,8 @@
     "dev": "tsx src/index.ts",
     "check": "tsc --noEmit -p .",
     "eval": "tsx src/code-review/evals/run.ts",
-    "comments": "tsx --env-file-if-exists=.env src/code-review/cli.ts"
+    "comments": "tsx --env-file-if-exists=.env src/code-review/cli.ts",
+    "cron:sweep": "tsx src/cron/sweep.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
