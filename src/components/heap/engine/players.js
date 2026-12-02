@@ -1,4 +1,4 @@
-// 공식 플레이어: 영사기 옆 플레이어(유튜브·인스타그램·틱톡·X)와 오른쪽 위 음악 플레이어(유튜브).
+// 공식 플레이어: 영사기 옆 플레이어(유튜브·X)와 오른쪽 위 음악 플레이어(유튜브).
 // 플랫폼이 주는 임베드 주소만 쓴다. 내려받기, 재호스팅, 스트림 추출은 하지 않는다.
 
 import { platformOf } from './format.js';
@@ -26,21 +26,9 @@ export function setupPlayers(ctx) {
 
   // 카드 하나를 여는 공식 임베드. src 는 플랫폼이 쓰라고 한 주소 그대로이고, ratio 는 틀의 가로/세로다.
   //   youtube    youtube-nocookie 임베드 (지금까지와 같다)
-  //   instagram  게시물의 공식 임베드 쪽. 릴스도 /p/<코드> 로 열린다. 자동 재생은 없다 (방문자가 누른다)
-  //   tiktok     틱톡 임베드 플레이어. oEmbed(https://www.tiktok.com/oembed?url=…)가 돌려주는 주소·변수 그대로다 (325 x 578, 소리 없이 시작)
   //   x          게시물 임베드. 추적을 끈다 (dnt)
   const EMBED = {
     youtube: r => ({ src: embedSrc({ video: r.id, list: null }), ratio: r.wide ? 16 / 9 : 9 / 16, max: r.wide ? 720 : 420 }),
-    instagram: r => ({
-      src: `https://www.instagram.com/p/${encodeURIComponent(r.id)}/embed/captioned/`,
-      ratio: 400 / 680, max: 400, allow: 'encrypted-media; picture-in-picture; fullscreen',
-    }),
-    tiktok: r => ({
-      src: `https://www.tiktok.com/player/v1/${encodeURIComponent(r.id)}?embed_from=oembed&music_info=1&description=1&autoplay=1&muted=1`,
-      ratio: 325 / 578, max: 360,
-      // 재생에 필요한 것만 준다: 복사, 공유, 기울기 센서는 뺐다 (codex)
-      allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture',
-    }),
     x: r => ({
       src: `https://platform.twitter.com/embed/Tweet.html?id=${encodeURIComponent(r.id)}&dnt=true`,
       ratio: 550 / 620, max: 550, allow: 'encrypted-media; fullscreen',
@@ -93,7 +81,7 @@ export function setupPlayers(ctx) {
     shade.hidden = ctx.embedBlocked;
     player.hidden = false;
   }
-  const PLAYER_TITLE = { youtube: ['YouTube 영상', 'YouTube video'], instagram: ['Instagram 게시물', 'Instagram post'], tiktok: ['TikTok 영상', 'TikTok video'], x: ['X 게시물', 'X post'] };
+  const PLAYER_TITLE = { youtube: ['YouTube 영상', 'YouTube video'], x: ['X 게시물', 'X post'] };
   function closePlayer() { frameBox.innerHTML = ''; player.hidden = true; shade.hidden = true; unfit(); }
   on($('player-close'), 'click', closePlayer);
   on(shade, 'click', closePlayer);
@@ -141,7 +129,7 @@ export function setupPlayers(ctx) {
   }
   on($('music-close'), 'click', closeMusic);
   // 이 호스트가 임베드를 막으면(CSP) 틀을 거두고 원본 링크로 물러선다. 임베드를 쓰는 모든 플랫폼을 함께 본다.
-  const EMBED_HOST = /youtube|instagram|tiktok|twitter|x\.com/;
+  const EMBED_HOST = /youtube|twitter|x\.com/;
   on(document, 'securitypolicyviolation', e => {
     if (!EMBED_HOST.test(e.blockedURI || '')) return;
     ctx.embedBlocked = true;

@@ -3,14 +3,14 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  addPostLinksAction,
+  addVideoLinksAction,
   addYoutubePicksAction,
   browseYoutubeAction,
   connectYoutubeChannelAction,
   excludeReelAction,
   removeChannelAction,
   restoreReelAction,
-  type AddPostLinksResult,
+  type AddVideoLinksResult,
   type AddYoutubePicksResult,
   type BrowseYoutubeResult,
   type ConnectChannelResult,
@@ -29,22 +29,22 @@ import { localize } from "@/lib/i18n/server-text";
 // 쓰기는 서버 액션(funnel-actions.ts)이 하고, 방은 서버가 세션으로 찾는다. 성공하면 router.refresh() 로 새 스냅샷을 받는다:
 // 이 탭의 목록은 page.tsx 가 다시 읽은 값이고, 방의 더미는 heap-room.tsx 가 heap:reels 로 엔진에 넘긴다 (엔진은 다시 뜨지 않는다).
 // 채널이 정말 이 크리에이터의 것인지는 확인하지 않는다 (판정 I1). 다른 크리에이터가 이미 연결한 채널만 거절한다.
-// 게시물 링크 붙여넣기(판정 J12): 인스타그램·틱톡 게시물 주소를 한 줄에 하나씩 받아 제목 카드로 만든다. 가져오기(API)는 없다.
+// 링크 넣기: 유튜브 영상 주소를 한 줄에 하나씩 받아 넣는다. 정보는 영상 고르기처럼 서버가 API로 읽는다. 다른 사이트의 링크는 받지 않는다 (#173).
 // 유튜브 영상 고르기: 영상·재생목록·아무 채널의 주소로 후보를 찾고(오른쪽 목록 자리에 보인다), 고른 영상만 넣는다. 채널을 연결하지 않는다.
 
 const KIND_NAMES: Record<Language, Record<ReelClass, string>> = {
-  ko: { shorts: "쇼츠", long: "롱폼", instagram: "인스타그램" },
-  en: { shorts: "Shorts", long: "Long-form", instagram: "Instagram" },
+  ko: { shorts: "쇼츠", long: "롱폼" },
+  en: { shorts: "Shorts", long: "Long-form" },
 };
 const PLATFORM_NAMES: Record<Language, Record<string, string>> = { ko: HEAP_PLATFORM_NAME, en: { ...HEAP_PLATFORM_NAME, chzzk: "CHZZK" } };
 // 붙여 넣은 줄 하나의 결과를 보여 줄 글자. bad면 들어가지 않은 줄이다.
 const PASTE_STATUS: Record<PasteLinkStatus, { ko: string; en: string; bad: boolean }> = {
   added: { ko: "넣었어요", en: "Added", bad: false },
   duplicate: { ko: "이미 있어요", en: "Already there", bad: true },
-  excluded: { ko: "뺀 링크예요", en: "Hidden link", bad: true },
+  excluded: { ko: "뺀 영상이에요", en: "Hidden video", bad: true },
   cap: { ko: "상한이 찼어요", en: "Limit reached", bad: true },
-  unsupported: { ko: "아직 안 돼요", en: "Not supported yet", bad: true },
-  unknown: { ko: "모르는 주소", en: "Unknown address", bad: true },
+  unavailable: { ko: "넣을 수 없는 영상", en: "Video not available", bad: true },
+  unknown: { ko: "유튜브 영상 링크가 아니에요", en: "Not a YouTube video link", bad: true },
 };
 // 목록에 한 번에 그리는 줄 수. 넘치면 검색으로 좁힌다.
 const LIST_MAX = 150;
@@ -123,7 +123,7 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
 
   const visible = reels.filter((r) => !r.excluded);
   const count = (list: typeof reels) => {
-    const c: Record<ReelClass, number> = { shorts: 0, long: 0, instagram: 0 };
+    const c: Record<ReelClass, number> = { shorts: 0, long: 0 };
     for (const r of list) c[r.kind] += 1;
     return c;
   };
@@ -153,19 +153,19 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
     });
   };
 
-  // 게시물 링크 붙여넣기. 줄마다의 결과를 받아 그대로 보여 준다 (무엇이 들어갔고 무엇이 왜 안 들어갔는지).
+  // 유튜브 영상 링크 붙여넣기. 줄마다의 결과를 받아 그대로 보여 준다 (무엇이 들어갔고 무엇이 왜 안 들어갔는지).
   const submitPaste = () => {
     const v = paste.trim();
     if (!v) {
-      setNote({ text: tx("인스타그램이나 틱톡 게시물 주소를 한 줄에 하나씩 붙여 넣어 주세요.", "Paste Instagram or TikTok post addresses, one per line."), bad: true });
+      setNote({ text: tx("유튜브 영상 링크를 한 줄에 하나씩 붙여 넣어 주세요.", "Paste YouTube video links, one per line."), bad: true });
       return;
     }
     setNote({ text: tx("링크를 넣는 중이에요…", "Adding links…"), bad: false });
     setRows(null);
     startTransition(async () => {
-      let r: AddPostLinksResult;
+      let r: AddVideoLinksResult;
       try {
-        r = await addPostLinksAction(v);
+        r = await addVideoLinksAction(v);
       } catch {
         setNote({ text: tx("넣지 못했어요. 잠시 뒤에 다시 해 주세요.", "Couldn’t add them. Please try again in a moment."), bad: true });
         return;
@@ -179,7 +179,7 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
       setNote({
         text:
           r.added > 0
-            ? tx(`링크 ${r.added}개를 힙에 넣었어요`, `Added ${r.added} links to the pile`) + (missed > 0 ? tx(` · 넣지 못한 줄 ${missed}개`, ` · ${missed} lines not added`) : "")
+            ? tx(`영상 ${r.added}개를 힙에 넣었어요`, `Added ${r.added} videos to the pile`) + (missed > 0 ? tx(` · 넣지 못한 줄 ${missed}개`, ` · ${missed} lines not added`) : "")
             : tx("넣은 링크가 없어요. 줄마다의 이유를 확인해 주세요.", "No links were added. Check the reason on each line."),
         bad: r.added === 0,
       });
@@ -372,12 +372,12 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
               rows={1}
               value={paste}
               maxLength={HEAP_FUNNEL_POLICY.pasteTextMaxChars}
-              placeholder={tx("인스타그램·틱톡 게시물 주소", "Instagram/TikTok post address")}
+              placeholder={tx("유튜브 영상 링크만", "YouTube video links only")}
               title={tx(
-                `한 줄에 하나, ${HEAP_FUNNEL_POLICY.pasteLinksMax}줄까지. 제목을 붙이려면 "주소 | 제목". 링크 하나가 카드 하나가 돼요.`,
-                `One per line, up to ${HEAP_FUNNEL_POLICY.pasteLinksMax}. To add a title: "address | title". Each link becomes one card.`,
+                `유튜브 영상 링크만 넣을 수 있어요. 한 줄에 하나, ${HEAP_FUNNEL_POLICY.pasteLinksMax}줄까지. 링크 하나가 카드 하나가 돼요.`,
+                `Only YouTube video links. One per line, up to ${HEAP_FUNNEL_POLICY.pasteLinksMax}. Each link becomes one card.`,
               )}
-              aria-label={tx("힙에 넣을 게시물 주소", "Post addresses to add to the pile")}
+              aria-label={tx("힙에 넣을 유튜브 영상 링크", "YouTube video links to add to the pile")}
               onChange={(e) => setPaste(e.target.value)}
               onKeyDown={(e) => {
                 // Ctrl+Enter 로 넣는다 (Enter 는 줄바꿈)
@@ -405,10 +405,7 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
             return (
               <li key={`${i}-${row.line}`} className={st.bad ? "bad" : undefined}>
                 <b>{st[lang]}</b>
-                <span title={row.line}>
-                  {row.platform ? `${PLATFORM_NAME[row.platform] ?? row.platform} · ` : ""}
-                  {row.line}
-                </span>
+                <span title={row.line}>{row.line}</span>
               </li>
             );
           })}
@@ -432,7 +429,7 @@ export function ChannelTab({ owner }: { owner: HeapOwnerData | null }) {
                   )}
                 </h4>
                 <small>
-                  {PLATFORM_NAME[c.platform] ?? c.platform} · {REEL_CLASSES.filter((k) => k !== "instagram" || mine[k]).map((k) => `${KIND_NAME[k]} ${mine[k]}`).join(" · ")}
+                  {PLATFORM_NAME[c.platform] ?? c.platform} · {REEL_CLASSES.map((k) => `${KIND_NAME[k]} ${mine[k]}`).join(" · ")}
                 </small>
                 {confirmId === c.id ? (
                   <span className="ch-confirm" role="group" aria-label={tx("연결 끊기 확인", "Confirm disconnect")}>

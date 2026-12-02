@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getViewer, type Viewer } from "@/lib/session";
 import { HEAP_FUNNEL_POLICY } from "./policy";
-import { HEAP_MESSAGES, HEAP_PLATFORM_NAME, type HeapReason } from "./messages";
+import { HEAP_MESSAGES, type HeapReason } from "./messages";
 import { validateLayout } from "./layout";
 import { getTemplate } from "./templates";
 import { checkRoomName, checkSlug, SLUG_MESSAGES, type SlugFailure } from "./slug";
@@ -18,22 +18,13 @@ import {
   resolveYoutubeChannel,
   type ImportCandidate,
 } from "./import";
-import {
-  isStorableLinkPlatform,
-  parsePostUrl,
-  splitPostLine,
-  cleanPostTitle,
-  type HeapLinkPlatform,
-} from "./platform";
 import type { ReelCounts } from "./caps";
 import {
-  addPastedReels,
   addPickedReels,
   getOwnerReelKeys,
   listCreatorChannels,
   claimRoom,
   claimCreatorChannel,
-  type PastedReelInput,
   type PastedReelStatus,
   getLastImportAt,
   removeCreatorChannel,
@@ -226,26 +217,34 @@ export async function connectYoutubeChannelAction(channel: string): Promise<Conn
   }
 }
 
-// ---------- 게시물 링크 붙여넣기 (판정 J12) ----------
+// ---------- 유튜브 영상 링크 붙여넣기 ----------
 
-// 링크 한 줄의 결과. unsupported = 알아봤지만 아직 저장할 수 없는 플랫폼(X), unknown = 받는 주소가 아님.
-export type PasteLinkStatus = PastedReelStatus | "unsupported" | "unknown";
+// 링크 한 줄의 결과. unknown = 유튜브 영상 주소가 아님 (재생목록, 채널, 다른 사이트 포함).
+export type PasteLinkStatus = YoutubePickOutcome | "unknown";
 
 export type PasteLinkRow = {
   // 화면에 보여 줄 원문 (앞 120자)
   line: string;
-  platform: HeapLinkPlatform | null;
   status: PasteLinkStatus;
 };
 
-export type AddPostLinksResult =
+export type AddVideoLinksResult =
   | { ok: true; rows: PasteLinkRow[]; added: number; visible: ReelCounts }
-  | Fail<"not-signed-in" | "not-creator" | "no-room" | "too-many-attempts" | "no-links" | "too-many-links">;
+  | Fail<
+      | "not-signed-in"
+      | "not-creator"
+      | "no-room"
+      | "too-many-attempts"
+      | "no-links"
+      | "too-many-links"
+      | "import-unavailable"
+      | "import-failed"
+    >;
 
-// 크리에이터가 채널 탭에 붙여 넣은 게시물 주소(한 줄에 하나, "<주소> | <제목>"도 받는다)를 방의 카드로 만든다.
-// 네트워크를 쓰지 않는다: 제목도 썸네일도 주소와 창작자가 적은 글에서만 온다 (판정 F2/F3, 공식 임베드로만 재생).
-// 방은 세션의 사용자로 찾고, 상한과 중복은 repo가 한 트랜잭션에서 지킨다.
-export async function addPostLinksAction(text: unknown): Promise<AddPostLinksResult> {
+// 방 주인이 채널 탭에 붙여 넣은 유튜브 영상 주소(한 줄에 하나)를 힙에 넣는다.
+// 유튜브 영상만 받는다: 다른 출처는 썸네일과 출처 표시를 약관대로 다룰 수 없다 (#173).
+// 제목, 조회수, 가로 여부는 영상 고르기처럼 서버가 API로 다시 읽는다 (최신 값을 보여야 한다). 상한과 중복은 repo가 지킨다.
+export async function addVideoLinksAction(text: unknown): Promise<AddVideoLinksResult> {
   const auth = await requireSignedIn();
   if ("ok" in auth) return auth;
   const { viewer } = auth;
@@ -262,59 +261,37 @@ export async function addPostLinksAction(text: unknown): Promise<AddPostLinksRes
   if (lines.length === 0) return fail("no-links");
   if (lines.length > HEAP_FUNNEL_POLICY.pasteLinksMax) return fail("too-many-links");
 
-  const room = await getRoomByCreator(viewer.id);
-  if (!room) return fail("no-room");
-
-  // 줄 하나씩 해석한다. 받을 수 있는 것만 links로 모으고, 나머지는 그 줄의 결과로 바로 남긴다.
+  // 줄 하나씩 해석한다. 영상 주소만 ids로 모으고, 나머지는 그 줄의 결과로 바로 남긴다.
+  // 같은 영상을 두 줄에 적으면 둘째 줄은 이번 붙여넣기 안의 중복이다.
   const rows: PasteLinkRow[] = [];
-  const links: PastedReelInput[] = [];
-  // 같은 게시물을 두 줄에 적으면 둘째 줄은 이번 붙여넣기 안의 중복이다.
-  const seen = new Set<string>();
+  const rowIds: (string | null)[] = [];
+  const ids = new Set<string>();
   for (const line of lines) {
     const shown = line.slice(0, 120);
-    const { url, title } = splitPostLine(line);
-    const post = parsePostUrl(url);
-    if (!post) {
-      rows.push({ line: shown, platform: null, status: "unknown" });
-      continue;
+    const source = parseYoutubeSource(line);
+    if (!source || source.kind !== "video") {
+      rows.push({ line: shown, status: "unknown" });
+      rowIds.push(null);
+    } else if (ids.has(source.id)) {
+      rows.push({ line: shown, status: "duplicate" });
+      rowIds.push(null);
+    } else {
+      ids.add(source.id);
+      rows.push({ line: shown, status: "unavailable" });
+      rowIds.push(source.id);
     }
-    if (!isStorableLinkPlatform(post.platform)) {
-      rows.push({ line: shown, platform: post.platform, status: "unsupported" });
-      continue;
-    }
-    const key = `${post.platform}:${post.externalId}`;
-    if (seen.has(key)) {
-      rows.push({ line: shown, platform: post.platform, status: "duplicate" });
-      continue;
-    }
-    seen.add(key);
-    rows.push({ line: shown, platform: post.platform, status: "unknown" });
-    links.push({
-      platform: post.platform,
-      externalId: post.externalId,
-      sourceUrl: post.sourceUrl,
-      // 제목을 적지 않으면 계정 이름, 그것도 없으면 플랫폼 이름으로 둔다.
-      title: cleanPostTitle(
-        title ?? (post.handle ? `@${post.handle}` : HEAP_PLATFORM_NAME[post.platform]),
-        HEAP_FUNNEL_POLICY.pasteTitleMaxChars,
-      ),
-    });
   }
-  if (links.length === 0) {
-    return { ok: true, rows, added: 0, visible: { shorts: 0, long: 0, instagram: 0 } };
-  }
+  // 영상 주소가 한 줄도 없으면 "유튜브 영상 링크만" 안내를 돌려준다.
+  if (ids.size === 0) return fail("no-links");
 
-  const result = await addPastedReels({ roomId: room.id, creatorId: viewer.id, links });
-  if ("ok" in result) return fail("no-room");
-  // DB가 정한 결과를 줄에 되돌려 붙인다. 줄과 링크는 같은 순서라 앞에서부터 짝이 맞는다.
-  let next = 0;
-  for (const row of rows) {
-    if (row.status !== "unknown" || row.platform === null) continue;
-    const link = links[next];
-    if (!link) break;
-    next += 1;
-    row.status = result.outcome[`${link.platform}:${link.externalId}`] ?? "added";
-  }
+  const room = await getRoomByCreator(viewer.id);
+  if (!room) return fail("no-room");
+  const result = await addVideosById(viewer.id, room.id, [...ids]);
+  if (!result.ok) return result;
+  rows.forEach((row, i) => {
+    const id = rowIds[i];
+    if (id) row.status = result.outcome[id] ?? "unavailable";
+  });
   return { ok: true, rows, added: result.added, visible: result.visible };
 }
 
@@ -458,12 +435,25 @@ export async function addYoutubePicksAction(ids: unknown): Promise<AddYoutubePic
   }
   const room = await getRoomByCreator(viewer.id);
   if (!room) return fail("no-room");
+  return addVideosById(viewer.id, room.id, picked);
+}
+
+// 유튜브 영상 ID들을 API로 다시 읽어 방에 넣는다 (영상 고르기와 링크 붙여넣기가 같이 쓴다).
+// 결과는 ID마다 하나다. 지금 공개·퍼가기 허용이 아니어서 API가 돌려주지 않은 영상은 unavailable이다.
+async function addVideosById(
+  creatorId: string,
+  roomId: string,
+  ids: string[],
+): Promise<
+  | { ok: true; outcome: Record<string, YoutubePickOutcome>; added: number; visible: ReelCounts }
+  | Fail<"no-room" | "import-unavailable" | "import-failed">
+> {
   const client = getYoutubeClient();
   if (!client) return fail("import-unavailable");
 
   let videos: ImportCandidate[];
   try {
-    videos = await fetchYoutubeVideos(client, picked);
+    videos = await fetchYoutubeVideos(client, ids);
   } catch (error) {
     console.error("[heap pick]", error instanceof Error ? error.message : "알 수 없는 오류");
     return fail("import-failed");
@@ -471,13 +461,13 @@ export async function addYoutubePicksAction(ids: unknown): Promise<AddYoutubePic
 
   // 방 주인이 연결한 유튜브 채널의 영상이면 그 채널에 묶는다 (카드 뒷면의 채널 이름과 앨범 규칙이 쓴다).
   const owned = new Map(
-    (await listCreatorChannels(viewer.id))
+    (await listCreatorChannels(creatorId))
       .filter((channel) => channel.platform === "youtube")
       .map((channel) => [channel.externalId, channel.id]),
   );
   const result = await addPickedReels({
-    roomId: room.id,
-    creatorId: viewer.id,
+    roomId,
+    creatorId,
     picks: videos.map((video) => ({
       externalId: video.externalId,
       sourceUrl: video.sourceUrl,
@@ -492,7 +482,7 @@ export async function addYoutubePicksAction(ids: unknown): Promise<AddYoutubePic
   if ("ok" in result) return fail("no-room");
 
   const outcome: Record<string, YoutubePickOutcome> = {};
-  for (const id of picked) outcome[id] = result.outcome[`youtube:${id}`] ?? "unavailable";
+  for (const id of ids) outcome[id] = result.outcome[`youtube:${id}`] ?? "unavailable";
   return { ok: true, outcome, added: result.added, visible: result.visible };
 }
 

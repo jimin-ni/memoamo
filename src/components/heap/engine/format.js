@@ -12,15 +12,14 @@ export const ksDay = d => (typeof d === 'string' ? d.replace(/-/g, '.') : '');
 export const ytUrl = r => r.wide ? `https://www.youtube.com/watch?v=${r.id}` : `https://www.youtube.com/shorts/${r.id}`;
 
 // 화면에 쓰는 플랫폼 이름. src/lib/heap/messages.ts 의 HEAP_PLATFORM_NAME 과 같아야 한다.
-export const PLATFORM_NAME = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', x: 'X', get chzzk() { return tr('치지직', 'CHZZK'); }, twitch: 'Twitch', soop: 'SOOP' };
+export const PLATFORM_NAME = { youtube: 'YouTube', x: 'X', get chzzk() { return tr('치지직', 'CHZZK'); }, twitch: 'Twitch', soop: 'SOOP' };
 // 카드의 플랫폼. 플랫폼을 적지 않은 줄(팬 작품, 옛 데이터)은 유튜브로 본다.
 export const platformOf = r => (r && PLATFORM_NAME[r.platform] ? r.platform : 'youtube');
 // 카드가 가리키는 공식 원본 주소. 서버가 준 정규 주소를 쓰고, 없으면 유튜브 주소로 만든다.
 export const srcUrl = r => r.url || ytUrl(r);
 // 카드 뒷면에 적는 짧은 주소 ("youtube.com/shorts/…")
 export const srcShort = r => srcUrl(r).replace(/^https?:\/\/(?:www\.)?/, '');
-// 썸네일 그림을 가진 카드인지. 지금 썸네일이 있는 곳은 유튜브뿐이다
-// (틱톡 oEmbed 는 thumbnail_url 을 주지 않고, 인스타그램은 2025-11-03 에 뺐다. 다른 길은 스크래핑이라 쓰지 않는다).
+// 썸네일 그림을 가진 카드인지. 썸네일을 쓰는 곳은 유튜브뿐이다 (공식 썸네일 주소가 있고, 출처 표시 규칙을 지킬 수 있다).
 export const hasThumb = r => r && r.kind !== 'fan' && platformOf(r) === 'youtube';
 // 방 안에서 영상 한 줄을 가리키는 열쇠. 플랫폼마다 ID 공간이 달라서 플랫폼 이름을 앞에 붙인다.
 export const reelKey = r => (r && r.platform ? `${r.platform}:${r.id}` : r.id);

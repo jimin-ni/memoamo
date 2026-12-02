@@ -36,7 +36,7 @@ function formatViews(count: number | null): string {
 }
 
 // DB 스냅샷을 엔진이 읽는 모양으로 바꾼다. 서버에서 클라이언트로 넘기므로 Date는 문자열로 만든다.
-// 엔진은 플랫폼마다 다르게 그린다: 유튜브는 썸네일 카드, 붙여 넣은 게시물(인스타그램·틱톡)은 제목 카드다.
+// 엔진은 플랫폼마다 다르게 그린다: 유튜브는 썸네일 카드, 썸네일이 없는 플랫폼은 제목 카드다.
 function toRoomData(
   snapshot: HeapRoomSnapshot,
   rooms: { slug: string; name: string; blurb: string }[],
@@ -100,7 +100,7 @@ function toRoomData(
   };
 }
 
-// 채널 주소의 "@핸들" (youtube.com/@name, tiktok.com/@name). 없으면 null.
+// 채널 주소의 "@핸들" (youtube.com/@name). 없으면 null.
 function channelHandle(url: string | null): string | null {
   const match = url?.match(/\/@([A-Za-z0-9._-]{1,60})(?:[/?#]|$)/);
   return match ? `@${match[1]}` : null;
@@ -109,7 +109,7 @@ function channelHandle(url: string | null): string | null {
 // https 주소만 링크로 쓴다. 아니면 null (화면은 글자만 보여 준다).
 const httpsOnly = (url: string): string | null => (/^https:\/\//i.test(url) ? url : null);
 
-// 방 주인 화면의 채널 탭이 읽는 값. 영상의 갈래(쇼츠, 롱폼, 인스타그램)는 가져오기 상한과 같은 규칙(caps.ts)으로 센다.
+// 방 주인 화면의 채널 탭이 읽는 값. 영상의 갈래(쇼츠, 롱폼)는 가져오기 상한과 같은 규칙(caps.ts)으로 센다.
 function toOwnerData(snapshot: HeapRoomSnapshot, reels: Awaited<ReturnType<typeof listOwnerReels>>): HeapOwnerData {
   return {
     nickname: snapshot.room.creatorName,
