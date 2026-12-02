@@ -337,7 +337,8 @@ export function setupTree(ctx) {
     const times = noteTimes(pk); n.offset = times.offset; n.total = times.total;
     n.orn = buildOrnament(n.kind, n.colors); root.add(n.orn.group);
     n.marks = buildMarks(r, d); root.add(n.marks); // 열린 동안은 숨긴다 (openNote, finishClose)
-    root.traverse(o => { o.userData.note = n; });
+    // 열거되지 않게 둔다: Object3D.clone 은 userData 를 JSON 으로 복사하는데, n 은 이 메시들을 다시 가리켜 순환이 된다 (꾸미기 윤곽 복제가 멈췄다)
+    root.traverse(o => { Object.defineProperty(o.userData, 'note', { value: n, enumerable: false, configurable: true, writable: true }); });
     n.pivot.add(root);
     applyNote(n, 0);
     return n;

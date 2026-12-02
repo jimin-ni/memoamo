@@ -84,8 +84,22 @@ export function setupLoop(ctx) {
     camera.lookAt(controls.target);
   }
 
+  // 한 단계가 던져도 방은 계속 돈다: 다음 프레임은 늘 건다. 같은 오류는 한 번만 적는다 (매 프레임 던지는 오류가 콘솔을 덮지 않게)
+  const seenErrors = new Set();
+  function report(where, e) {
+    const key = `${where}:${e?.message ?? e}`;
+    if (seenErrors.has(key)) return;
+    seenErrors.add(key);
+    console.error(`[heap-room] frame ${where}`, e);
+  }
   function frame() {
     if (ctx.disposed) return;
+    try { stepFrame(); } catch (e) { report('step', e); }
+    try { draw(); ctx.cardViewAfterDraw?.(); } // 그린 바로 뒤라 버퍼를 읽을 수 있다 (card-view.js 의 방의 빛)
+    catch (e) { report('draw', e); }
+    ctx.raf = requestAnimationFrame(frame);
+  }
+  function stepFrame() {
     const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), t = clock.elapsedTime, a = reduced ? 1 : 1 - Math.exp(-dt * 7);
     ctx.globeStep?.(Math.min(rawDt, 0.1)); // 스노우 글로브의 떠오르기, 눈, 반짝임, 글로브 모드의 어둠과 창문 불빛 (globe.js)
     ctx.treeStep?.(t, rawDt); // 쪽지 트리 (tree.js): 트리 모드의 fov, 쪽지 움직임, 불빛. 카메라 분기보다 먼저 돈다
@@ -151,9 +165,6 @@ export function setupLoop(ctx) {
       c.position.lerp(want, a); c.quaternion.slerp(wantQ, a);
     }
     ctx.stepCardView(heldArrived);
-    draw();
-    ctx.cardViewAfterDraw?.(); // 그린 바로 뒤라 버퍼를 읽을 수 있다 (card-view.js 의 방의 빛)
-    ctx.raf = requestAnimationFrame(frame);
   }
 
   // 공유(heap-room.tsx): 지금 구도를 한 장 그려 2D 캔버스에 옮겨 cb 에 준다. 화면 위 글자와 단추는 DOM 이라 들어가지 않는다.

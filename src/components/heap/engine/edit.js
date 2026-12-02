@@ -349,8 +349,16 @@ export function setupEdit(ctx) {
   ctx.onDispose(() => { maskMat.dispose(); silMat.dispose(); }); // 복제는 장면에 없을 때도 있어 재질은 따로 버린다
   // 원본 그룹마다 { src, mask, sil } 복제 한 쌍. 기하는 원본(모델 캐시)과 같이 쓴다
   let ghosts = [];
+  // 복제에는 userData 가 쓰이지 않는다. Object3D.clone 은 userData 를 JSON 으로 복사하므로, 순환이나 큰 값을 지닌 가구(쪽지 트리의 쪽지)가
+  // 복제를 멈추고 프레임 루프를 끊지 않게 복제하는 동안만 원본의 userData 를 비워 둔다.
+  function cloneBare(src) {
+    const saved = [];
+    src.traverse(o => { saved.push([o, o.userData]); o.userData = {}; });
+    try { return src.clone(true); }
+    finally { for (const [o, u] of saved) o.userData = u; }
+  }
   function ghostOf(src, mat, order) {
-    const c = src.clone(true), drop = [];
+    const c = cloneBare(src), drop = [];
     c.traverse(o => {
       if (o.isLight || o.isSprite || o.isPoints || o.isLine) { drop.push(o); return; }
       if (!o.isMesh) return;
