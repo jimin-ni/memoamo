@@ -39,14 +39,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# project-local AI files (private, not for the repo)
-# /CLAUDE.md is tracked on main (shared rules). Yoon-side notes live in CLAUDE.local.md.
+# project-local AI files
+# /CLAUDE.md is tracked on main.
 /CLAUDE.local.md
 /.claude/
 
-# audio whose license forbids redistributing original files (docs/planning/10-audio.md §3)
-/public/audio/**/*-mixkit-*
-/public/audio/**/*-pixabay-*
-
-# AI 스크리닝 사전 원본과 평가셋 (docs/planning/12-ai-screening.md 5-2, 18-1).
+# AI 스크리닝 사전 원본과 평가셋
 /.moderation-private/
