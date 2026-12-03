@@ -31,7 +31,7 @@ Memoamo는 단순히 콘텐츠를 모아두는 아카이브가 아닙니다. AI�
 
 웹사이트 접속: https://memoamo.xyz
 
-필요 환경: Node.js 24 (개발 확인 버전 24.6.0), PostgreSQL 16
+필요 환경: Node.js 24.6.0, PostgreSQL 16
 
 ```bash
 git clone https://github.com/jimin-ni/memoamo.git
