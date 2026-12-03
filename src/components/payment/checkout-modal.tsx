@@ -140,7 +140,8 @@ function OpenModal({
         }}
         // 방 엔진은 window 에서 키를 받는다 (이동, Esc). 팝업 안의 키는 거기까지 가지 않게 한다 (Esc 로 닫기는 dialog 의 기본 동작이라 그대로다)
         onKeyDown={(e) => e.stopPropagation()}
-        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent p-3 text-ink backdrop:bg-black/55 open:flex sm:p-6"
+        // 종이와 테이프 색(onboarding-c.css 의 --oc-paper, --oc-tape)은 원래 .oc-root 안에서만 정해진다. body 에 띄우므로 여기서 같은 값을 준다
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent p-3 text-ink [--oc-paper:#f3eadb] [--oc-tape:rgba(226,205,160,0.82)] backdrop:bg-black/55 open:flex sm:p-6"
       >
         {/* 종이 필터(#oc-paper, #oc-tape)는 방 화면이 한 번 둔다. 없는 화면(예시 페이지 등)에서만 여기서 둔다 */}
         {needFilters && <PaperFilters />}
