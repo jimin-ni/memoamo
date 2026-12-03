@@ -145,6 +145,8 @@ export function setupFurniture(ctx) {
     for (const y of S.floors) frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: inW, h: S.t, d: shelfD }], ['+y', '+z']), y: y + S.t / 2, z: shelfZ });
     frame.push({ geo: new THREE.BoxGeometry(inW, bodyH, 0.03), y: S.base + bodyH / 2, z: -D / 2 + 0.015 }); // 뒤판
     const y1 = S.floors[0] + S.t, y2 = S.floors[1] + S.t;
+    // 책과 앨범의 등은 칸 판 앞 가장자리에서 2 cm 안쪽 줄에 선다 (실제 책장처럼). 가운데에 두면 앞에 빈 턱, 뒤에 빈틈이 생겨 책이 칸에서 떠 보였다 (Yoon, 2026-12-03)
+    const FRONT = shelfZ + shelfD / 2 - 0.02, BOOK_D = 0.21;
     frame.push({ geo: chamferBox(W + 0.03, S.topT, D + 0.03, 0.0072), y: topY + S.topT / 2, z: 0.015 }); // 윗판: 옆판 위를 덮고 앞과 옆으로 1.5 cm 나온다
     add(meshOf(g, mergeFlat(frame), tone(C, 'woodDark')));
     // 책 자리의 앞뒤 흔들림은 따로 정한 난수로 (방의 공용 수열을 더 쓰지 않는다)
@@ -153,7 +155,7 @@ export function setupFurniture(ctx) {
     const shelved = bookBin();
     const book = (x, y0, th) => {
       const h = 0.22 + ctx.irand() * 0.06;
-      shelved.put(n++, { x, y: y0 + h / 2, z: -0.02 - S.proud / 2 + (lr() - 0.5) * 0.035, w: th, h, d: 0.19 });
+      shelved.put(n++, { x, y: y0 + h / 2, z: FRONT - BOOK_D / 2 - lr() * 0.018, w: th, h, d: BOOK_D }); // 등이 줄에서 0~1.8 cm 안쪽으로 들쭉날쭉
     };
     // 아래 칸: 책으로 채우고 끝에 빈자리를 조금 남긴다 (온보딩이 그 자리에 앨범을 꽂는다, intro.js)
     for (let x = -inW / 2 + 0.01; x < inW / 2 - 0.12;) { const th = 0.05 + ctx.irand() * 0.025; book(x + th / 2, y1, th); x += th + 0.006; }
@@ -161,18 +163,18 @@ export function setupFurniture(ctx) {
     ctx.shelf = { group: g, albums: [], thick: { base: 0.05, per: 0.003, max: LOW.slot - 0.005 }, labelH: 0.24,
       view: { target: [0, y2 + LOW.albumH / 2, 0], cam: [-0.45, 1.5, 1.95] },
       // 온보딩이 꽂는 앨범 자리 (intro.js): 아래 칸 오른쪽 끝의 빈 곳. 책은 inW / 2 - 0.07 앞에서 끝난다
-      introSlot: { x: inW / 2 - 0.04, y: y1 + 0.15, z: 0.02, w: 0.07, h: 0.3, d: 0.29 } };
+      introSlot: { x: inW / 2 - 0.04, y: y1 + 0.15, z: FRONT - 0.145, w: 0.07, h: 0.3, d: 0.29 } };
     let x = -inW / 2 + 0.01;
     const books = () => { const k = 1 + Math.floor(ctx.irand() * 2); for (let i = 0; i < k; i++) { const th = 0.045 + ctx.irand() * 0.02; book(x + th / 2, y2, th); x += th + 0.006; } };
     ALBUMS.forEach((a, i) => {
       books();
       const lx = x + LOW.slot / 2; x += LOW.slot + 0.004;
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, LOW.albumH, LOW.albumD), flat(a.color));
-      m.position.set(lx, y2 + LOW.albumH / 2, 0); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
+      m.position.set(lx, y2 + LOW.albumH / 2, FRONT - LOW.albumD / 2); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
       const lc = makeCanvas(96, 360), lt = canvasTexture(lc);
       const label = new THREE.Mesh(new THREE.PlaneGeometry(ctx.shelf.labelH * 96 / 360, ctx.shelf.labelH), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9, transparent: true }));
       label.material.userData.repaint = () => ctx.updateAlbums();
-      label.position.set(lx, y2 + LOW.albumH / 2, LOW.albumD / 2 + 0.002); label.userData.album = a.key;
+      label.position.set(lx, y2 + LOW.albumH / 2, FRONT + 0.002); label.userData.album = a.key;
       g.add(m, label); add(m); add(label);
       ctx.shelf.albums.push({ ...a, mesh: m, label, lc, lt });
       if (i === ALBUMS.length - 1) while (x < inW / 2 - 0.08) { const th = 0.045 + ctx.irand() * 0.02; book(x + th / 2, y2, th); x += th + 0.006; }
