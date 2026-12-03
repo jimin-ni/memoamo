@@ -26,6 +26,57 @@ Memoamo는 단순히 콘텐츠를 모아두는 아카이브가 아닙니다. AI�
 | 크리에이터 | 지난 콘텐츠가 플랫폼 피드에 묻히고, 팬의 반응이 흩어짐 |
 | 팬 | 예전에 본 쇼츠를 다시 찾기 어렵고, 내 흔적이 남지 않음. |
 
+
+## 📍실행 방법
+
+웹사이트 접속: https://memoamo.xyz
+
+필요 환경: Node.js 24 (개발 확인 버전 24.6.0), PostgreSQL 16
+
+```bash
+git clone https://github.com/jimin-ni/memoamo.git
+cd memoamo
+npm install
+cp .env.example .env.local   # 값 채우기
+npm run auth:migrate         # 인증 테이블 생성
+npm run db:bubble            # db/migrations 적용
+npm run dev                  # http://localhost:3000
+```
+
+| 환경 변수 | 필수 | 용도 |
+|---|---|---|
+| `DATABASE_URL` | 필수 | PostgreSQL 연결 |
+| `BETTER_AUTH_SECRET` | 필수 | 세션 서명 |
+| `BETTER_AUTH_URL` | 필수 | 서비스 주소 |
+| `OPENAI_API_KEY` | 선택 | AI 검사 (없으면 사전과 정규식만) |
+| `MODERATION_EMAIL_HMAC_KEY` | 선택 | 탈퇴 후 재가입 확인 |
+| `YOUTUBE_API_KEY` | 선택 | 채널 가져오기 |
+| `PRESENCE_TICKET_SECRET`, `NEXT_PUBLIC_PRESENCE_URL` | 선택 | 함께 있기 |
+| `TYPESAFE_API_KEY` | 선택 | AI 반응 미리보기 (현재 꺼진 기능) |
+
+검사
+
+```bash
+npm test
+npm run lint
+npx tsc --noEmit
+```
+
+## 📍폴더 구조
+
+```
+src/app          화면과 API
+src/components   화면 구성 요소
+src/lib          기능별 로직 
+db/migrations    SQL 마이그레이션
+scripts          DB와 데이터 관리 스크립트
+workers/presence 실시간 멀티플레이어 
+public           정적 파일과 3D 모델
+blender          3D 소품 제작 스크립트
+docs             기획 문서와 개발 메모
+```
+
+
 ## 📍주요 기능
 
 | 영역 | 내용 |
@@ -55,6 +106,7 @@ flowchart LR
   W -->|글 검사| O[OpenAI Moderation]
   U -.입장 티켓 후 WebSocket.-> P[Cloudflare Durable Objects<br/>함께 있기]
 ```
+
 
 ## 📍기술 스택
 
@@ -125,60 +177,6 @@ flowchart TD
 - 화면과 서버를 한 서비스로 배포해 2인 팀의 운영 부담을 줄입니다.
 - 웹, Workflow, Cron Job이 같은 DB를 보므로 재판정 결과가 화면에 바로 이어집니다.
 
-### 측정 결과 
-2026-12-02, 로컬에서 검사 실패를 유도한 조건
-
-| 경로 | 위반 글이 숨겨지기까지 |
-|---|---|
-| 저장 직후 `recheck` 시작 | 6.5초 |
-| 시작 누락 후 `sweep`이 회수 | 8분 35초 (주기상 최대 약 11분) |
-
-## 📍실행 방법
-
-필요 환경: Node.js 24 (개발 확인 버전 24.6.0), PostgreSQL 16
-
-```bash
-git clone https://github.com/jimin-ni/memoamo.git
-cd memoamo
-npm install
-cp .env.example .env.local   # 값 채우기
-npm run auth:migrate         # 인증 테이블 생성
-npm run db:bubble            # db/migrations 적용
-npm run dev                  # http://localhost:3000
-```
-
-| 환경 변수 | 필수 | 용도 |
-|---|---|---|
-| `DATABASE_URL` | 필수 | PostgreSQL 연결 |
-| `BETTER_AUTH_SECRET` | 필수 | 세션 서명 |
-| `BETTER_AUTH_URL` | 필수 | 서비스 주소 |
-| `OPENAI_API_KEY` | 선택 | AI 검사 (없으면 사전과 정규식만) |
-| `MODERATION_EMAIL_HMAC_KEY` | 선택 | 탈퇴 후 재가입 확인 |
-| `YOUTUBE_API_KEY` | 선택 | 채널 가져오기 |
-| `PRESENCE_TICKET_SECRET`, `NEXT_PUBLIC_PRESENCE_URL` | 선택 | 함께 있기 |
-| `TYPESAFE_API_KEY` | 선택 | AI 반응 미리보기 (현재 꺼진 기능) |
-
-검사
-
-```bash
-npm test
-npm run lint
-npx tsc --noEmit
-```
-
-## 📍폴더 구조
-
-```
-src/app          화면과 API
-src/components   화면 구성 요소
-src/lib          기능별 로직 
-db/migrations    SQL 마이그레이션
-scripts          DB와 데이터 관리 스크립트
-workers/presence 실시간 멀티플레이어 
-public           정적 파일과 3D 모델
-blender          3D 소품 제작 스크립트
-docs             기획 문서와 개발 메모
-```
 
 ## 📍팀
 
