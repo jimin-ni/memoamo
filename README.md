@@ -185,7 +185,7 @@ docs             기획 문서와 개발 메모
 | 이름 | 담당 |
 |---|---|
 | [김지민](https://www.linkedin.com/in/-jimin-kim-/) | 팀장 |
-| Yoon | 팀원 |
+| [Yoon](https://github.com/yun-gn) | 팀원 |
 
 ## 📍라이선스와 출처
 
