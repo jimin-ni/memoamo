@@ -1,4 +1,6 @@
 // 버블 대화 규칙. 숫자를 바꿀 때는 이 파일만 고치면 된다.
+import { extendedMax } from "@/lib/payment/policy";
+
 export const BUBBLE_POLICY = {
   // 글자 수는 한글 기준으로 센다(코드포인트 단위).
   subscriberMaxChars: 200,
@@ -29,6 +31,15 @@ export const BUBBLE_POLICY = {
 // 그 밖(다른 크리에이터의 방에 간 크리에이터 포함)은 subscriberMaxChars.
 export function maxCharsFor(isRoomOwner: boolean): number {
   return isRoomOwner ? BUBBLE_POLICY.creatorMaxChars : BUBBLE_POLICY.subscriberMaxChars;
+}
+
+// EXTEND LIMIT 를 반영한 보낼 수 있는 길이. 남은 횟수(credits)가 있으면 기본 한도의 두 배, DB 가 받는 500자까지.
+// extendFrom: 이 길이를 넘으면 EXTEND 를 하나 쓴다 (늘릴 수 없으면 null). 방 주인은 이미 500자라 늘지 않는다
+export function bubbleLimits(isRoomOwner: boolean, credits: number): { maxChars: number; extendFrom: number | null; extendLeft: number } {
+  const base = maxCharsFor(isRoomOwner);
+  const ext = extendedMax(base, BUBBLE_POLICY.creatorMaxChars);
+  if (credits <= 0 || ext <= base) return { maxChars: base, extendFrom: null, extendLeft: credits };
+  return { maxChars: ext, extendFrom: base, extendLeft: credits };
 }
 
 export function validateBody(

@@ -1,6 +1,8 @@
 "use server";
 
 import { BUBBLE_POLICY, maxCharsFor, validateBody } from "./policy";
+import { withExtendCredit } from "@/lib/payment/credits-repo";
+import { extendedMax } from "@/lib/payment/policy";
 import {
   canJoinRoom,
   canQuoteMessage,
@@ -77,8 +79,11 @@ export async function sendMessageAction(
   if (room.status === "closed") return { ok: false, error: "닫힌 대화방입니다." };
   if (!canSendInRoom(room, viewer)) return { ok: false, error: "이 대화방에서는 메시지를 보낼 수 없어요." };
 
-  const check = validateBody(String(formData.get("body") ?? ""), maxCharsFor(viewer.id === room.creator_id));
+  // 기본 한도보다 긴 메시지는 EXTEND LIMIT 횟수를 하나 쓴다 (저장 바로 전에, 실패하면 되돌린다). 늘린 한도는 DB 의 500자까지
+  const baseMax = maxCharsFor(viewer.id === room.creator_id);
+  const check = validateBody(String(formData.get("body") ?? ""), extendedMax(baseMax, BUBBLE_POLICY.creatorMaxChars));
   if (!check.ok) return check;
+  const long = Array.from(check.body).length > baseMax;
 
   // 인용 답장: 이 방에서 보내는 사람이 볼 수 있는 공개 글만 가리킬 수 있다.
   const replyToId = String(formData.get("replyTo") ?? "") || null;
@@ -121,15 +126,22 @@ export async function sendMessageAction(
 
   // 먼저 판정하고 그다음 저장한다. 위반 글은 다른 사람에게 한 번도 보이지 않는다.
   const result = await screenText({ text: check.body, surface: "chat", authorId: viewer.id });
-  const saved = await saveChatMessage({
-    roomId: room.id,
-    roomOwnerId: room.creator_id,
-    senderId: viewer.id,
-    body: check.body,
-    replyToId,
-    result,
-    privileged,
-  });
+  const spent = await withExtendCredit(viewer.id, long, async () => ({
+    ok: true as const,
+    saved: await saveChatMessage({
+      roomId: room.id,
+      roomOwnerId: room.creator_id,
+      senderId: viewer.id,
+      body: check.body,
+      replyToId,
+      result,
+      privileged,
+    }),
+  }));
+  if (spent === "no-credit") {
+    return { ok: false, error: `메시지는 ${baseMax}자까지 보낼 수 있어요. (현재 ${Array.from(check.body).length}자)` };
+  }
+  const { saved } = spent;
   if (process.env.NODE_ENV === "development" || process.env.MODERATION_DEBUG === "1") {
     // 판정 뒤 실제로 어떻게 저장됐는지 (방 주인 바로 게시, 연락처 처음, 경고 수, 자동 차단)
     console.log(

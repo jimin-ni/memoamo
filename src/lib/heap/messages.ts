@@ -8,6 +8,8 @@ export const HEAP_MESSAGES = {
   "not-owner": "이 방의 주인만 할 수 있어요.",
   "invalid-name": "이름은 1자 이상 12자 이하로 적어 주세요.",
   "rate-limited": "오늘은 이미 남겼어요. 내일 다시 남길 수 있어요.",
+  // EXTEND LIMIT: 기본 한도보다 긴 글인데 남은 횟수가 없다
+  "extend-none": "긴 글을 쓸 수 있는 횟수(EXTEND LIMIT)를 다 썼어요.",
   "invalid-layout": "방 꾸미기 내용이 올바르지 않아요.",
   "invalid-shot": "방 사진을 올리지 못했어요.",
   // 방 만들기

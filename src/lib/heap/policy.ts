@@ -4,8 +4,6 @@
 export const HEAP_POLICY = {
   // 글자 수는 한글 기준으로 센다(코드포인트 단위).
   guestbookNameMaxChars: 12,
-  // EXTEND LIMIT 를 산 사람의 이름 길이 (기본의 두 배). 짧으면 세 배로 올린다
-  guestbookNameMaxCharsExtended: 24,
   pieceNoteMaxChars: 60,
 
   // 방 사진 (방 이동 창의 방 카드 그림, 0017). 꾸미기를 저장하고 방으로 돌아오면 이 시간대 빛으로 찍는다.

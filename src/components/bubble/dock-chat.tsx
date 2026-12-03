@@ -179,6 +179,7 @@ export function DockChat({
           sendAction={sendMessageAction}
           target={{ name: "roomId", value: roomId }}
           maxChars={chat.maxChars}
+          extend={chat.extend}
           previewRoomId={chat.previewRoomId}
           reply={reply}
           onCancelReply={() => setReply(null)}

@@ -324,6 +324,15 @@ export const heapOpenCounts = pgTable("heap_open_counts", {
 });
 
 // 실패 시도 제한(DB 기반). key는 앱이 정하고, 창이 지나면 앱이 window_start와 count를 되돌린다.
+// 결제 (0027). 남은 횟수: EXTEND LIMIT 처럼 쓸 때마다 줄어드는 상품. (user_id, product) 가 한 줄
+export const paymentCredits = pgTable("payment_credits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  product: text("product").notNull(),
+  remaining: integer("remaining").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const heapAttempts = pgTable("heap_attempts", {
   key: text("key").primaryKey(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { BUBBLE_POLICY, maxCharsFor, validateBody } from "@/lib/bubble/policy";
+import { BUBBLE_POLICY, bubbleLimits, validateBody } from "@/lib/bubble/policy";
+import { getExtendCredits } from "@/lib/payment/credits-repo";
 import { canSendInRoom, getRoom, recentMessagesForPreview } from "@/lib/bubble/repo";
 import { previewReaction } from "@/lib/bubble/ai-preview";
 import { getPersona } from "@/lib/creator/profile";
@@ -32,7 +33,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "방 주인은 반응 미리보기를 쓰지 않아요." }, { status: 403 });
   }
 
-  const check = validateBody(draft, maxCharsFor(viewer.id === room.creator_id));
+  // 보낼 수 있는 길이와 같다: EXTEND LIMIT 횟수가 남았으면 두 배 (미리보기는 횟수를 쓰지 않는다)
+  const check = validateBody(draft, bubbleLimits(false, await getExtendCredits(viewer.id)).maxChars);
   if (!check.ok) {
     return NextResponse.json({ error: check.error }, { status: 400 });
   }

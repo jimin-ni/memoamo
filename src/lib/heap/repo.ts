@@ -21,6 +21,7 @@ import type {
 import { allocateCaps, classifyReel, REEL_CLASSES, type ReelClass, type ReelCounts } from "@/lib/heap/caps";
 import { REEL_KEY } from "@/lib/heap/layout";
 import { getNotesState, listNoteChanges, type HeapNote } from "@/lib/heap/notes-repo";
+import { getExtendCredits } from "@/lib/payment/credits-repo";
 import { likePattern } from "@/lib/heap/search";
 import type { ImportCandidate } from "@/lib/heap/import";
 import { planScreen, recordScreenEvent, type SaveNotice } from "@/lib/moderation/repo";
@@ -132,6 +133,8 @@ export type HeapRoomSnapshot = {
   unreadNotes: number;
   // 보는 사람이 오늘 이 방에 쓴 쪽지 수 (notes-repo.ts countNotesToday)
   notesToday: number;
+  // 보는 사람의 EXTEND LIMIT 남은 횟수 (payment/credits-repo.ts). 로그인하지 않았으면 0
+  extendCredits: number;
 };
 
 export type HeapRoomChanges = {
@@ -527,7 +530,7 @@ export async function getRoomSnapshot(
   const { room, serverTime } = found;
 
   // 영상과 조각은 상한만큼만 읽는다 (최근 것이 남는다). 조각은 안착한 것과 투표 중인 것을 따로 센다.
-  const [reels, landed, voting, guestbook, visits, channels, notesState] = await Promise.all([
+  const [reels, landed, voting, guestbook, visits, channels, notesState, extendCredits] = await Promise.all([
     listReels(room.id, HEAP_POLICY.snapshotReelsMax, excludedReelKeys(room.layout)),
     pieceSelect(db, viewerId)
       .where(and(eq(heapPieces.roomId, room.id), eq(heapPieces.status, "landed")))
@@ -541,11 +544,13 @@ export async function getRoomSnapshot(
     getVisitCounts(room.id),
     listCreatorChannels(room.creatorId),
     getNotesState(room.id, viewerId),
+    getExtendCredits(viewerId),
   ]);
 
   return {
     room,
     serverTime,
+    extendCredits,
     reels,
     landed: landed.sort(byLandedDesc),
     voting,
@@ -687,7 +692,7 @@ export async function addGuestbookEntry(
   name: string,
   // 판정 결과. 부르는 쪽(actions.ts)이 트랜잭션 밖에서 screenText로 먼저 판정한다.
   screening: { result: ScreenResult; privileged: boolean },
-  // 이름 길이의 위 한도 (EXTEND LIMIT 를 샀으면 더 길다, actions.ts 가 정한다)
+  // 이름 길이의 위 한도 (EXTEND LIMIT 로 늘린 한도, actions.ts 가 정한다)
   nameMax: number = HEAP_POLICY.guestbookNameMaxChars,
 ): Promise<
   | { ok: true; entry: HeapGuestbookEntry; notice: SaveNotice }
@@ -696,7 +701,7 @@ export async function addGuestbookEntry(
   if (!isUuid(roomId)) return fail("not-found");
   const trimmed = name.trim();
   const length = charLength(trimmed);
-  if (length < 1 || length > Math.min(nameMax, HEAP_POLICY.guestbookNameMaxCharsExtended)) return fail("invalid-name");
+  if (length < 1 || length > nameMax) return fail("invalid-name");
 
   return db.transaction(async (tx) => {
     const rooms = await tx

@@ -51,6 +51,7 @@ import "./paper-sheet.css";
 import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
 import { CheckoutModal } from "@/components/payment/checkout-modal";
 import { OFFERS, offerCta, offerOrder, type OfferKey } from "@/components/payment/offers";
+import { PAYMENT_POLICY, extendedMax } from "@/lib/payment/policy";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
 // 크리에이터 정보(creator.json)는 public/heap/rooms/ 아래의 정적 파일이다. 나머지 방 데이터는 서버가 DB에서 읽어 data로 넘긴다.
@@ -120,6 +121,8 @@ export type HeapRoomData = {
   unreadNotes: number;
   // 보는 사람이 오늘 이 방에 쓴 쪽지 수. 하루 제한(notesPerDay)을 다 쓴 방문자가 또 쓰려 하면 결제 팝업을 띄운다
   notesToday: number;
+  // 보는 사람의 EXTEND LIMIT 남은 횟수. 0 보다 크면 방명록 이름과 쪽지를 기본 한도보다 길게 쓸 수 있다 (한 번에 하나씩 준다)
+  extendCredits: number;
 };
 
 // 방 주인에게만 넘기는 값 (page.tsx). 체크리스트와 꾸미기의 채널 탭이 읽는다. 주소(url)는 https 만, 아니면 null.
@@ -206,6 +209,8 @@ export function HeapRoom({
   // extraNotes 는 엔진이 연다 (쪽지 하루 한도, engine/tree-write.js 의 opts.openPayment). 나머지는 쪽지 쓰기 판과 방명록의 단추가 연다
   const [offer, setOffer] = useState<OfferKey | null>(null);
   const closeOffer = useCallback(() => setOffer(null), []);
+  // 방명록 이름 한도: EXTEND LIMIT 횟수가 남았으면 두 배 (서버가 다시 검사하고 횟수를 쓴다)
+  const gbNameMax = data.extendCredits > 0 ? extendedMax(HEAP_POLICY.guestbookNameMaxChars) : HEAP_POLICY.guestbookNameMaxChars;
   const [editing, setEditing] = useState(false);
   // 임시 디버그 사이드바 (engine/debug-flags.js). ?debug=1 일 때만. 서버 렌더와 맞추려고 마운트 뒤에 켠다.
   const debugOn = useSyncExternalStore(noSubscribe, () => DEBUG_ON, () => false);
@@ -513,6 +518,7 @@ export function HeapRoom({
         unreadNotes: mountData.unreadNotes,
         notesToday: mountData.notesToday,
         recheckNotesToday: () => notesTodayAction(data.roomUuid),
+        extend: { left: mountData.extendCredits, factor: PAYMENT_POLICY.extendFactor },
         openPayment: () => setOffer("extraNotes"),
         recordVisit: () => recordVisitAction(data.roomUuid),
         addGuestbook: (name: string) => addGuestbookAction(data.roomUuid, name),
@@ -947,9 +953,16 @@ export function HeapRoom({
                     <input
                       id="gb-name"
                       name="gb-name"
-                      maxLength={HEAP_POLICY.guestbookNameMaxChars}
+                      maxLength={gbNameMax}
                       autoComplete="nickname"
-                      placeholder={t(`이름 (최대 ${HEAP_POLICY.guestbookNameMaxChars}자)`, `Name (max ${HEAP_POLICY.guestbookNameMaxChars})`)}
+                      placeholder={
+                        data.extendCredits > 0
+                          ? t(
+                              `이름 (최대 ${gbNameMax}자 · ${HEAP_POLICY.guestbookNameMaxChars}자 넘으면 EXTEND 1회, ${data.extendCredits}회 남음)`,
+                              `Name (max ${gbNameMax} · over ${HEAP_POLICY.guestbookNameMaxChars} uses 1 EXTEND, ${data.extendCredits} left)`,
+                            )
+                          : t(`이름 (최대 ${gbNameMax}자)`, `Name (max ${gbNameMax})`)
+                      }
                       aria-label={t("방명록에 남길 이름", "Name to leave in the guestbook")}
                     />
                     <button className="cb-btn" type="submit" id="gb-submit">

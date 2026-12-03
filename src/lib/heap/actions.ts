@@ -19,7 +19,8 @@ import {
 } from "./notes-repo";
 import { checkRoomName } from "./slug";
 import { getViewer, type Viewer } from "@/lib/session";
-import { guestbookNameLimit } from "@/lib/payment/entitlements";
+import { withExtendCredit } from "@/lib/payment/credits-repo";
+import { extendedMax } from "@/lib/payment/policy";
 import { countLinks } from "@/lib/moderation/contact";
 import { noticeFor, type ModerationNotice } from "@/lib/moderation/notice";
 import { MODERATION_POLICY, MODERATION_TEXT } from "@/lib/moderation/policy";
@@ -84,7 +85,7 @@ export async function addGuestbookAction(
   name: string,
 ): Promise<
   | { ok: true; entry: GuestbookEntryDto; notice?: ModerationNotice }
-  | HeapFail<"not-signed-in" | "invalid-name" | "rate-limited" | ModerationReason>
+  | HeapFail<"not-signed-in" | "invalid-name" | "rate-limited" | "extend-none" | ModerationReason>
 > {
   const viewer = await getViewer();
   if (!viewer) return fail("not-signed-in");
@@ -92,13 +93,17 @@ export async function addGuestbookAction(
   if (typeof name !== "string") return fail("invalid-name");
   const trimmed = name.trim();
   const length = Array.from(trimmed).length;
-  // 이름 길이: 기본 guestbookNameMaxChars, EXTEND LIMIT 를 샀으면 더 길게 (payment/entitlements.ts)
-  const nameMax = await guestbookNameLimit(viewer.id);
+  // 이름 길이: 기본 guestbookNameMaxChars. 더 긴 이름은 EXTEND LIMIT 횟수를 하나 쓴다 (payment/credits-repo.ts)
+  const base = HEAP_POLICY.guestbookNameMaxChars;
+  const nameMax = extendedMax(base);
   if (length < 1 || length > nameMax) return fail("invalid-name");
 
   const gate = await screenForHeap(viewer, roomId, "guestbook", trimmed);
   if (!gate.ok) return gate;
-  const result = await addGuestbookEntry(roomId, viewer.id, trimmed, gate.screening, nameMax);
+  const result = await withExtendCredit(viewer.id, length > base, () =>
+    addGuestbookEntry(roomId, viewer.id, trimmed, gate.screening, nameMax),
+  );
+  if (result === "no-credit") return fail("extend-none");
   if (!result.ok) return fail(result.reason);
   const { entry } = result;
   return {
@@ -209,19 +214,25 @@ export async function addNoteAction(
       | "note-spot-taken"
       | "notes-per-day"
       | "no-tree"
+      | "extend-none"
     >
 > {
   const viewer = await getViewer();
   if (!viewer) return fail("not-signed-in");
   if (typeof roomId !== "string") return fail("not-found");
 
-  const parsed = parseNoteInput(input);
+  // 본문은 기본 한도의 두 배까지 받는다. 기본 한도(글자 수나 줄 수)를 넘으면 EXTEND LIMIT 횟수를 하나 쓴다
+  const limits = { maxChars: extendedMax(HEAP_POLICY.noteBodyMaxChars), maxLines: extendedMax(HEAP_POLICY.noteBodyMaxLines) };
+  const parsed = parseNoteInput(input, limits);
   if (!parsed.ok) return fail(parsed.reason);
+  const body = parsed.value.body;
+  const long = Array.from(body).length > HEAP_POLICY.noteBodyMaxChars || body.split("\n").length > HEAP_POLICY.noteBodyMaxLines;
   // 표시 이름과 본문을 함께 판정한다 (문서 4장). 익명 쪽지도 판정한다.
-  const text = [parsed.value.displayName, parsed.value.body].filter(Boolean).join("\n");
+  const text = [parsed.value.displayName, body].filter(Boolean).join("\n");
   const gate = await screenForHeap(viewer, roomId, "note", text);
   if (!gate.ok) return gate;
-  const result = await addNote(viewer.id, roomId, input, gate.screening);
+  const result = await withExtendCredit(viewer.id, long, () => addNote(viewer.id, roomId, input, gate.screening, limits));
+  if (result === "no-credit") return fail("extend-none");
   if (!result.ok) return fail(result.reason);
   return { ok: true, note: toNoteDto(result.note), evictedId: result.evictedId, notice: noticeFor(result.notice) };
 }

@@ -116,15 +116,17 @@ function parseFontSize(value: unknown): { ok: true; value: number | null } | { o
   return { ok: true, value: Math.min(HEAP_POLICY.noteFontMax, Math.max(HEAP_POLICY.noteFontMin, value)) };
 }
 
+// limits: 본문 한도. 기본은 policy.ts 의 값이고, EXTEND LIMIT 로 늘린 한도를 넘길 수 있다 (actions.ts)
 export function parseNoteInput(
   input: unknown,
+  limits: { maxChars: number; maxLines: number } = { maxChars: HEAP_POLICY.noteBodyMaxChars, maxLines: HEAP_POLICY.noteBodyMaxLines },
 ): { ok: true; value: HeapNoteInput } | Fail<"invalid-note" | "invalid-note-name" | "invalid-note-style" | "invalid-note-spot"> {
   if (typeof input !== "object" || input === null) return fail("invalid-note");
   const raw = input as Record<string, unknown>;
 
   const body = cleanText(raw.body);
-  if (body === null || charLength(body) < 1 || charLength(body) > HEAP_POLICY.noteBodyMaxChars) return fail("invalid-note");
-  if (body.split("\n").length > HEAP_POLICY.noteBodyMaxLines) return fail("invalid-note");
+  if (body === null || charLength(body) < 1 || charLength(body) > limits.maxChars) return fail("invalid-note");
+  if (body.split("\n").length > limits.maxLines) return fail("invalid-note");
 
   // 옛 클라이언트: anonymous 만 보낸다. 새 클라이언트: displayName 을 보내면 anonymous 는 그 값이 정한다.
   let displayName: string | null = null;
@@ -445,12 +447,14 @@ export async function addNote(
   rawInput: unknown,
   // 판정 결과. 부르는 쪽(actions.ts)이 트랜잭션 밖에서 screenText로 먼저 판정한다.
   screening: { result: ScreenResult; privileged: boolean },
+  // 본문 한도 (parseNoteInput 과 같다)
+  limits?: { maxChars: number; maxLines: number },
 ): Promise<
   | { ok: true; note: HeapNote; evictedId: string | null; notice: SaveNotice }
   | Fail<"not-found" | "no-tree" | "invalid-note" | "invalid-note-name" | "invalid-note-style" | "invalid-note-spot" | "note-spot-taken" | "notes-per-day">
 > {
   if (!isUuid(roomId)) return fail("not-found");
-  const parsed = parseNoteInput(rawInput);
+  const parsed = parseNoteInput(rawInput, limits);
   if (!parsed.ok) return parsed;
   const input = parsed.value;
 

@@ -49,6 +49,7 @@ const EXACT: Record<string, string> = {
   "쪽지를 걸 수 없는 자리예요.": "A letter can’t be hung there.",
   "다른 쪽지와 너무 가까워요. 조금 옆에 걸어 주세요.": "Too close to another letter. Hang it a little to the side.",
   "오늘 남길 수 있는 쪽지를 다 썼어요. 내일 다시 남길 수 있어요.": "You’ve used up today’s letters. You can write again tomorrow.",
+  "긴 글을 쓸 수 있는 횟수(EXTEND LIMIT)를 다 썼어요.": "You’ve used up your longer posts (EXTEND LIMIT).",
   "쪽지를 찾을 수 없어요.": "Letter not found.",
   "내가 쓴 쪽지만 지울 수 있어요.": "You can only delete your own letters.",
   "공개 시각이 올바르지 않아요.": "The reveal time isn’t valid.",

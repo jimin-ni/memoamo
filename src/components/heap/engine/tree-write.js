@@ -88,8 +88,14 @@ const MIN_HANG_Y = 0.3; // 목업과 같다: 이 아래는 걸지 않는다
 export function setupTreeWrite(ctx, T) {
   const { scene, camera, canvas, root, $, on, onDispose, toast, opts } = ctx;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const maxChars = opts.policy?.noteBodyMaxChars ?? 200;
-  const maxLines = opts.policy?.noteBodyMaxLines ?? 8;
+  // 본문 한도. EXTEND LIMIT 횟수(opts.extend.left)가 남았으면 factor 배까지 쓸 수 있고, 기본 한도를 넘긴 쪽지를 보내면 하나 줄어든다
+  const baseChars = opts.policy?.noteBodyMaxChars ?? 200, baseLines = opts.policy?.noteBodyMaxLines ?? 8;
+  const extFactor = opts.extend?.factor ?? 2;
+  let extendLeft = Number.isFinite(opts.extend?.left) ? opts.extend.left : 0;
+  let maxChars = baseChars, maxLines = baseLines;
+  const syncLimits = () => { maxChars = extendLeft > 0 ? baseChars * extFactor : baseChars; maxLines = extendLeft > 0 ? baseLines * extFactor : baseLines; };
+  syncLimits();
+  const isLong = text => { const { chars, lines } = countBody(text); return chars > baseChars || lines > baseLines; };
   const draftKey = `heap-note-draft:${opts.roomUuid ?? opts.roomId}`;
 
   const sheetEl = $('tree-sheet'), ta = $('ts-text'), ctl = $('ts-ctl'), dragEl = $('ts-drag');
@@ -210,7 +216,8 @@ export function setupTreeWrite(ctx, T) {
   }
   function paintCount() {
     const { chars, lines } = countBody(ta.value);
-    countEl.textContent = tr(`${chars}/${maxChars}자 · ${Math.min(lines, maxLines)}/${maxLines}줄`, `${chars}/${maxChars} chars · ${Math.min(lines, maxLines)}/${maxLines} lines`);
+    const ext = chars > baseChars || lines > baseLines ? tr(` · EXTEND 1회 (${extendLeft}회 남음)`, ` · uses 1 EXTEND (${extendLeft} left)`) : '';
+    countEl.textContent = tr(`${chars}/${maxChars}자 · ${Math.min(lines, maxLines)}/${maxLines}줄`, `${chars}/${maxChars} chars · ${Math.min(lines, maxLines)}/${maxLines} lines`) + ext;
     countEl.classList.toggle('full', chars >= maxChars || lines >= maxLines);
   }
 
@@ -460,12 +467,14 @@ export function setupTreeWrite(ctx, T) {
       // 판정 안내(경고, 연락처, 검토, 자해 상담 안내)가 있으면 그것을 오래 보여 준다. 쪽지는 쪽지함에 작성자만 보이게 있다.
       if (res.notice?.text) { toast(res.notice.text); ctx.toastTimer = 8; }
       else toast(hung ? tr('트리에 달았어요', 'Hung on the tree') : spot || why === 'full' ? tr('트리가 가득 차서 쪽지함에 넣었어요', 'The tree is full, so it went into the letter box') : tr('쪽지함에 넣었어요', 'Put in the letter box'));
+      if (isLong(draft.text)) { extendLeft = Math.max(0, extendLeft - 1); syncLimits(); } // 긴 쪽지: EXTEND 하나를 썼다
       draft.text = ''; saveDraft();
       notesToday += 1;
       if (live) finishClose();
       return;
     }
     if (res?.reason === 'notes-per-day') notesToday = perDay; // 다른 기기에서 썼다: 다음부터는 결제 팝업
+    if (res?.reason === 'extend-none') { extendLeft = 0; syncLimits(); } // 다른 곳에서 다 썼다: 글은 판에 남고 기본 한도로 돌아간다
     toast(res?.message ?? tr('쪽지를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t send the letter. Please try again in a moment.'));
     if (!live) return;
     if (res.reason === 'note-spot-taken') backToReady(); // 끌기로 돌아가 다른 자리를 고른다

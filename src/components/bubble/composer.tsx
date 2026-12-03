@@ -15,6 +15,7 @@ export function Composer({
   sendAction,
   target,
   maxChars,
+  extend = null,
   previewRoomId,
   onSent,
   variant = "page",
@@ -25,6 +26,8 @@ export function Composer({
   sendAction: SendAction;
   target: { name: string; value: string };
   maxChars: number;
+  // EXTEND LIMIT: 글이 from 자를 넘으면 보낼 때 횟수를 하나 쓴다 (left 는 남은 횟수). 글자 수 옆에 알린다
+  extend?: { from: number; left: number } | null;
   // 크리에이터 예상 반응을 미리 볼 버블 방. 구독자에게만 넘기고, 없으면 미리보기를 끈다.
   previewRoomId: string | null;
   onSent: () => void;
@@ -66,6 +69,11 @@ export function Composer({
   const [state, formAction, pending] = useActionState(submitAction, null);
 
   const length = Array.from(draft.trim()).length;
+  // EXTEND LIMIT: 기본 한도를 넘긴 글은 보낼 때 횟수를 하나 쓴다
+  const extendNote =
+    extend && length > extend.from && length <= maxChars
+      ? tx(` · EXTEND 1회 (${extend.left}회 남음)`, ` · uses 1 EXTEND (${extend.left} left)`)
+      : null;
 
   // 입력이 3초 동안 바뀌지 않으면 크리에이터 예상 반응을 요청한다.
   // 그 사이 입력이 바뀌면 타이머와 진행 중인 요청을 모두 취소한다.
@@ -183,6 +191,7 @@ export function Composer({
           <div className="flex items-center justify-between font-[family-name:var(--font-oc-body)] text-[7px] leading-[9px]">
             <span className={length > maxChars ? "text-red-700" : "text-[#9b8c85]"}>
               {length} / {maxChars}
+              {extendNote}
             </span>
             {state && !state.ok && <span className="text-[10px] text-red-700">{localize(state.error)}</span>}
           </div>
@@ -213,6 +222,7 @@ export function Composer({
           <span className={length > maxChars ? "text-red-700" : "text-ash"}>
             {length} / {maxChars}
             {tx("자", "")}
+            {extendNote}
           </span>
           {state && !state.ok && <span className="text-red-700">{localize(state.error)}</span>}
         </div>

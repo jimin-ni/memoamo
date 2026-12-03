@@ -27,6 +27,8 @@ type Props = {
   memberCount: number | null;
   canSend: boolean;
   maxChars: number;
+  // EXTEND LIMIT: from 자를 넘으면 횟수를 하나 쓴다 (composer.tsx). 없으면 null
+  extend?: { from: number; left: number } | null;
   // 크리에이터 예상 반응 미리보기를 쓸 버블 방. 구독자에게만 넘긴다.
   previewRoomId: string | null;
   closedNotice: string;
@@ -153,6 +155,7 @@ export function RoomChat(props: Props) {
           sendAction={props.sendAction}
           target={props.target}
           maxChars={props.maxChars}
+          extend={props.extend ?? null}
           previewRoomId={props.previewRoomId}
           onSent={sync}
         />

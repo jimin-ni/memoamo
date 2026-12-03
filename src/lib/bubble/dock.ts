@@ -1,4 +1,5 @@
-import { BUBBLE_POLICY, maxCharsFor } from "./policy";
+import { BUBBLE_POLICY, bubbleLimits } from "./policy";
+import { getExtendCredits } from "@/lib/payment/credits-repo";
 import {
   canAccessRoom,
   canJoinRoom,
@@ -27,6 +28,8 @@ export type DockChat = {
   canJoin: boolean;
   canSend: boolean;
   maxChars: number;
+  // EXTEND LIMIT: from 자를 넘으면 횟수를 하나 쓴다, left 는 남은 횟수. 늘릴 수 없으면 null
+  extend: { from: number; left: number } | null;
   // 방 주인·관리자: 구독자 글을 신고하고 인용 답장한다.
   moderator: boolean;
   writeBlock: WriteBlock | null;
@@ -71,6 +74,7 @@ export async function loadDock(slug: string, viewer: Viewer | null): Promise<Doc
   const messages = joined ? await listMessages(room, viewer, BUBBLE_POLICY.deleteWindowMs) : [];
   const moderator = seesAllMessages(room, viewer);
   const writeBlock = moderator ? null : await getWriteBlock(viewer.id, room.creator_id);
+  const limits = bubbleLimits(viewer.id === room.creator_id, await getExtendCredits(viewer.id));
   return {
     ...base,
     chat: {
@@ -83,7 +87,8 @@ export async function loadDock(slug: string, viewer: Viewer | null): Promise<Doc
       canJoin,
       // 참여 전이면 참여한 뒤에 보낼 수 있다 (열린 방만 참여할 수 있다)
       canSend: joined ? canSendInRoom(room, viewer) : canJoin,
-      maxChars: maxCharsFor(viewer.id === room.creator_id),
+      maxChars: limits.maxChars,
+      extend: limits.extendFrom === null ? null : { from: limits.extendFrom, left: limits.extendLeft },
       moderator,
       writeBlock,
       previewRoomId:
