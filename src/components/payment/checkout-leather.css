@@ -1,0 +1,119 @@
+/* 결제 팝업 (checkout-leather-modal.tsx): 버건디 가죽 계산서 홀더.
+   배치와 크기는 Tailwind 클래스가, 가죽·스웨이드·나사·종이의 질감은 이 파일이 맡는다.
+   - 겉가죽: 버건디 바탕 + 잔 입자(feTurbulence) + 위쪽 빛 + 가장자리 박음질
+   - 위로 젖힌 윗장: 안쪽(스웨이드)이 보인다. 아래(경첩)를 축으로 뒤로 넘어가 위가 좁아 보인다
+   - 경첩 띠: 황동 나사 두 개 (일자 홈)
+   - 영수증: 흰 종이. 길면 영수증 안에서만 스크롤한다 */
+.ckl {
+  --ckl-wine: #5b1220;
+  --ckl-wine-deep: #3a0a13;
+  --ckl-wine-hi: #7d2232;
+  --ckl-suede: #6a2a30;
+  --ckl-stitch: rgba(232, 196, 160, 0.45);
+  /* 가죽 입자: 잔 노이즈를 곱하기로 얹는다 */
+  --ckl-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.05 0 0 0 0 0.08 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 스웨이드 결: 더 굵고 흐린 노이즈 */
+  --ckl-nap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.8 0 0 0 0 0.8 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.45)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3));
+}
+
+/* 겉가죽 (홀더의 뒤판과 경첩 띠가 같이 쓴다) */
+.ckl-leather {
+  background-color: var(--ckl-wine);
+  background-image:
+    var(--ckl-grain),
+    radial-gradient(120% 80% at 30% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(180deg, var(--ckl-wine-hi) 0%, var(--ckl-wine) 30%, var(--ckl-wine-deep) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+}
+/* 가장자리 박음질 */
+.ckl-stitch {
+  position: absolute;
+  inset: 7px;
+  border: 1.5px dashed var(--ckl-stitch);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+/* 위로 젖힌 윗장의 안쪽 (스웨이드). 아래 가장자리가 경첩이다 */
+.ckl-flap {
+  transform-origin: 50% 100%;
+  transform: perspective(520px) rotateX(48deg);
+  background-color: var(--ckl-suede);
+  background-image:
+    var(--ckl-nap),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.3) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25),
+    inset 0 10px 18px rgba(0, 0, 0, 0.25);
+}
+/* 윗장의 두께: 겉가죽 색의 얇은 테두리 */
+.ckl-flap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 3px solid var(--ckl-wine-deep);
+  pointer-events: none;
+}
+
+/* 황동 나사 (일자 홈) */
+.ckl-screw {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff1bf 0%, #e3bd62 28%, #b0832a 62%, #6d4b12 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(40, 20, 6, 0.55),
+    0 2px 3px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+}
+.ckl-screw::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: #4a3009;
+  box-shadow: 0 1px 0 rgba(255, 236, 180, 0.6);
+  transform: rotate(var(--ckl-slot, 30deg));
+}
+
+/* 영수증 종이: 흰 바탕에 아주 옅은 결. 경첩 띠 아래로 들어간 듯 위쪽에 그늘 */
+.ckl-paper {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(180deg, rgba(60, 20, 10, 0.14) 0, rgba(60, 20, 10, 0) 14px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.025), rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0) 88%, rgba(0, 0, 0, 0.025));
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(69, 20, 0, 0.35) transparent;
+}
+
+/* 열릴 때: 홀더가 아래에서 올라오고 윗장이 젖혀진다 */
+@keyframes ckl-rise {
+  from { transform: translateY(32px); opacity: 0; }
+}
+@keyframes ckl-flip {
+  from { transform: perspective(520px) rotateX(88deg); }
+}
+.ckl-open {
+  animation: ckl-rise 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+.ckl-open .ckl-flap {
+  animation: ckl-flip 0.6s 0.1s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ckl-open,
+  .ckl-open .ckl-flap {
+    animation: none;
+  }
+}
