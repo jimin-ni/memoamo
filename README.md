@@ -1,24 +1,25 @@
+<img width="1200" height="630" alt="link share img" src="https://github.com/user-attachments/assets/8c2bf7dd-3900-462c-a618-a0dae5ab7e08" />
 # Memoamo
 
 > A Creator's Room Filled Together with Fans
 
-크리에이터의 지난 쇼츠를 폴라로이드 더미로 쌓아 둔 3D 방에서, 팬이 영상을 다시 찾아보고 쪽지와 방명록으로 흔적을 남기는 크리에이터 아카이브 공간입니다.
+크리에이터 30-50대 Love Soo의 팬들이 그녀의 추억을 공유하고 덕질하며 소속감을 나눌 수 있는 문화를 만들고자 본 웹 프로덕트 Memoamo를 개발했습니다
 
 - 서비스: https://memoamo.xyz
 - 데모 영상: (추가 예정)
-- 대상 크리에이터 파트너: (추가 예정)
+- 대상 크리에이터 파트너: Love Soo
 - Hack the Audience 해커톤 (Extriver Partners 주최) 출품작
 
 <!-- 화면 캡처 또는 GIF 2~3장: 방 전체, 사진 더미, 쪽지 트리 -->
 
-## 왜 만들었나
+## 📍개발 배경
 
 | 대상 | 풀려는 문제 (가설) |
 |---|---|
 | 크리에이터 | 지난 콘텐츠가 플랫폼 피드에 묻히고, 팬의 반응이 흩어짐 |
 | 팬 | 예전에 본 쇼츠를 다시 찾기 어렵고, 내 흔적이 남지 않음 |
 
-## 주요 기능
+## 📍주요 기능
 
 | 영역 | 내용 |
 |---|---|
@@ -33,7 +34,7 @@
 | 함께 있기 | 한 방에 방문자 최대 4명 (환경 변수가 없으면 꺼짐) |
 | 결제 | 안내 화면과 팝업만 있음. 실제 결제는 연결되지 않음 |
 
-## 동작 방식
+## 📍동작 방식
 
 1. 방문자는 로그인 없이 방을 둘러보고 사진 더미에서 영상을 찾아 재생합니다.
 2. 쪽지, 방명록, 채팅처럼 흔적을 남길 때 로그인합니다.
@@ -48,7 +49,7 @@ flowchart LR
   U -.입장 티켓 후 WebSocket.-> P[Cloudflare Durable Objects<br/>함께 있기]
 ```
 
-## 기술 스택
+## 📍기술 스택
 
 | 구분 | 사용 기술 |
 |---|---|
@@ -61,7 +62,7 @@ flowchart LR
 | 배포 | Render |
 | 테스트 | Vitest, ESLint |
 
-## Render 활용
+## 📍Render 활용
 
 ### 적용 상태
 
@@ -70,8 +71,8 @@ flowchart LR
 | Web Service (Free) | Next.js 화면과 서버 | 배포됨 | `main` |
 | PostgreSQL (Singapore) | 계정, 방, 글, 검토 기록 | 사용 중 | `main` |
 | Environment Variables | 비밀값을 저장소 밖에서 관리 | 사용 중 | 대시보드 |
-| Workflows (`memoamo-agent`) | AI 검사 실패 글의 재판정 | 로컬에서 동작 확인, `main` 미반영 | `jimins-claude/feature-render-workflows` |
-| Cron Job (`memoamo-sweep`) | 놓친 재판정을 10분마다 요청 | 일시 정지 (12-05 재개 예정) | 위와 같음 |
+| Workflows (`memoamo-agent`) | AI 검사 실패 글의 재판정 |- | `jimins-claude/feature-render-workflows` |
+| Cron Job (`memoamo-sweep`) | 놓친 재판정을 10분마다 요청 | 일시 정지 (12-05 재개 예정) |  `jimins-claude/feature-render-workflows` |
 | Cron Job (`claude-cron-youtube`) | 매일 04:00 KST 유튜브 영상 점검 | 첫 배포 (12-03), `main` 미반영 | `yoon-claude/daily-cron` |
 | Cron Job (`claude-cron-review-alert`) | 10분마다 검토 대기 알림 메일 | 첫 배포 (12-03), `main` 미반영 | 위와 같음 |
 | Workflows task `errorLog.analyze` | 오류를 묶어 원인과 제안 작성 | 코드 작성됨, `main` 미반영 | `yoon-claude/error-log-agent` |
@@ -94,7 +95,7 @@ flowchart TD
   C1 --> M
 ```
 
-### 왜 필요했나
+### Render 도입 배경
 
 **Workflows: 검사에 실패한 글을 뒤에서 다시 판정**
 
@@ -117,14 +118,15 @@ flowchart TD
 - 화면과 서버를 한 서비스로 배포해 2인 팀의 운영 부담을 줄입니다.
 - 웹, Workflow, Cron Job이 같은 DB를 보므로 재판정 결과가 화면에 바로 이어집니다.
 
-### 측정 결과 (2026-12-02, 로컬에서 검사 실패를 일부러 만든 조건)
+### 측정 결과 
+2026-12-02, 로컬에서 검사 실패를 유도한 조건
 
 | 경로 | 위반 글이 숨겨지기까지 |
 |---|---|
 | 저장 직후 `recheck` 시작 | 6.5초 |
 | 시작 누락 후 `sweep`이 회수 | 8분 35초 (주기상 최대 약 11분) |
 
-## 실행 방법
+## 📍실행 방법
 
 필요 환경: Node.js 24 (개발 확인 버전 24.6.0), PostgreSQL 16
 
@@ -157,29 +159,29 @@ npm run lint
 npx tsc --noEmit
 ```
 
-## 폴더 구조
+## 📍폴더 구조
 
 ```
 src/app          화면과 API
 src/components   화면 구성 요소
-src/lib          기능별 로직 (heap, bubble, moderation, qa 등)
+src/lib          기능별 로직 
 db/migrations    SQL 마이그레이션
 scripts          DB와 데이터 관리 스크립트
-workers/presence 함께 있기 워커 (Cloudflare)
+workers/presence 실시간 멀티플레이어 
 public           정적 파일과 3D 모델
 blender          3D 소품 제작 스크립트
 docs             기획 문서와 개발 메모
 ```
 
-## 팀
+## 📍팀
 
 | 이름 | 담당 |
 |---|---|
-| Jimin | (확인 필요) |
-| Yoon | (확인 필요) |
+| [김지민](https://www.linkedin.com/in/-jimin-kim-/) | 팀장 |
+| Yoon | 팀원 |
 
-## 라이선스와 출처
+## 📍라이선스와 출처
 
-- 프로젝트 라이선스: (결정 필요)
+- 프로젝트 라이선스: Hack the Audience | Extriver | Creator to CEO Hackathon 제출물, 출처를 명시한 것 외의 본 프로덕트의 저작권은 김지민과 윤규노에게 있습니다.
 - 3D 모델 일부: Kenney (`public/heap/models/*/License.txt`)
-- 금칙어 후보 목록: [ProfanityBench](https://huggingface.co/datasets/BibbyResearch/ProfanityBench) (MIT)
+- DB Set: [ProfanityBench](https://huggingface.co/datasets/BibbyResearch/ProfanityBench) (MIT)
