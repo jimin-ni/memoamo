@@ -1,7 +1,7 @@
 // 사진 더미의 자리(HOST)와 그것을 보는 자리(SEAT).
 // 예전의 고정 소품(탁자, 러그, 방석, 머그, 휴대폰, 방명록, 스크린, 영사기)은 이제 가구다 (fixtures.js, docs/dev/heap-room-v2.md).
 import * as THREE from 'three';
-import { TABLE_MOCK, mockSeat } from './table-mock.js'; // [시안]
+import { LOW_TABLE_SEAT } from './low-table.js';
 
 export function setupProps(ctx) {
   const { layout, OBST } = ctx;
@@ -13,7 +13,7 @@ export function setupProps(ctx) {
   // items 로 HOST, SEAT, seatFace 를 셈한다. 바닥 가구의 막힘(ctx.build.obst)은 지금 지어진 것을 본다
   function hostOf(items) {
     const heapIt = items.find(it => it?.type === 'heap');
-    let HOST = null, SEAT = null, seatFace = Math.PI;
+    let HOST = null, SEAT = null, seatFace = Math.PI, cushion = false;
     if (heapIt) {
       const under = heapIt.y > 0 ? items.find(o => {
         if (o === heapIt || o.type === 'heap') return false;
@@ -21,16 +21,16 @@ export function setupProps(ctx) {
         return e && Math.abs(heapIt.x - o.x) <= e.hx && Math.abs(heapIt.z - o.z) <= e.hz;
       }) : null;
       const ue = under && ctx.opts.itemHalfExtents(under);
-      // 좌식 탁자의 바닥 크기에는 둘레 여유가 없다 (서버 표 2.6 x 1.8 = 윗판). 다른 받침도 바닥 크기를 윗면으로 본다
+      // 좌식 탁자의 바닥 크기에는 둘레 여유가 없다 (서버 표 2.0 x 1.0 = 윗판). 다른 받침도 바닥 크기를 윗면으로 본다
       const w = ue ? 2 * ue.hx : 1.2, d = ue ? 2 * ue.hz : 0.9;
       HOST = {
         x: heapIt.x, z: heapIt.z, top: heapIt.y || 0, w, d, box: heapIt.style === 'box', item: heapIt,
         boxW: Math.min(1.12, ue ? w - 0.12 : 1.12), boxD: Math.min(0.66, ue ? d - 0.12 : 0.66),
       };
       if (under?.type === 'lowTable') {
-        // 좌식 탁자 위의 더미는 탁자 앞 방석에 앉아 본다 (방석은 탁자 지역 (0, 0, 1.4), fixtures.js)
+        // 좌식 탁자 위의 더미는 탁자 앞 방석에 앉아 본다 (방석은 탁자 지역 (0, 0, LOW_TABLE_SEAT), low-table.js)
         const a = THREE.MathUtils.degToRad(under.rot || 0);
-        const seatD = TABLE_MOCK ? mockSeat() : 1.4;
+        const seatD = LOW_TABLE_SEAT; cushion = true;
         SEAT = new THREE.Vector3(under.x + Math.sin(a) * seatD, 0, under.z + Math.cos(a) * seatD);
         seatFace = Math.PI + a;
       } else {
@@ -45,7 +45,7 @@ export function setupProps(ctx) {
         seatFace = pick[2];
       }
     }
-    return { HOST, SEAT, seatFace };
+    return { HOST, SEAT, seatFace, cushion };
   }
 
   const first = hostOf(layout.items || []);
@@ -55,7 +55,7 @@ export function setupProps(ctx) {
   ctx.rehostProps = items => {
     const next = hostOf(items);
     if (!next.HOST || !ctx.HOST) return false;
-    Object.assign(ctx.HOST, next.HOST); ctx.SEAT.copy(next.SEAT); ctx.seatFace = next.seatFace;
+    Object.assign(ctx.HOST, next.HOST); ctx.SEAT.copy(next.SEAT); ctx.seatFace = next.seatFace; ctx.cushion = next.cushion;
     return true;
   };
 }

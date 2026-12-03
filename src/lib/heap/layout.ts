@@ -19,7 +19,7 @@ type Room = { w: number; d: number; h?: number };
 // 엔진 BUILD가 직접 만드는 가구. 나머지는 type "model" + 카탈로그 id.
 // frame은 벽에 거는 액자다 (기념품 기능을 달 수 있다). calendar는 책상 위 달력이다 (달력 기능을 단다).
 // 방 v2 (docs/dev/heap-room-v2.md): 예전의 고정 소품도 가구다.
-//   heap 사진 더미(방에 하나까지, style "box" 면 신발상자) · lowTable 좌식 탁자(러그, 방석, 머그째, rug 로 러그 크기)
+//   heap 사진 더미(방에 하나까지, style "box" 면 신발상자) · lowTable 좌식 탁자(러그, 방석째, rug 로 러그 크기)
 //   phone 휴대폰 · guestbook 방명록 공책(style "stand" 면 나무 받침째) · screen 벽 스크린 · poster 벽 포스터 · window 창(w, h)
 //   projector 영사기 (꾸밈만, 하는 일은 없다. 렌즈가 지역 -z 를 본다)
 //   glow 작은 빛: 보이지 않고 빛만 낸다. 늘 켜져 있고 level(1..5, 없으면 3)이 세기다 (engine/furniture.js)
@@ -51,7 +51,7 @@ export const HAND_FOOTPRINT: Record<string, { w: number; d: number }> = {
   books: { w: 0.45, d: 0.35 },
   calendar: { w: 0.46, d: 0.2 },
   heap: { w: 1.2, d: 0.9 },
-  lowTable: { w: 2.6, d: 1.8 },
+  lowTable: { w: 2.0, d: 1.0 }, // 엔진의 low-table.js 와 같다
   phone: { w: 0.2, d: 0.35 },
   guestbook: { w: 0.5, d: 0.36 },
   projector: { w: 0.3, d: 0.42 },
@@ -119,7 +119,7 @@ function checkItem(raw: unknown, index: number): Fail | { item: Obj } {
   const item: Obj = { type, x, z };
   if (plant === false) item.plant = false;
   if (style !== undefined) item.style = style;
-  // rug: 좌식 탁자(lowTable)의 러그 크기 { w, d }. 없으면 엔진의 3.8 x 2.9
+  // rug: 좌식 탁자(lowTable)의 러그 크기 { w, d }. 없으면 엔진의 3.3 x 2.4 (탁자보다 1.3 x 1.4 크다)
   if (rug !== undefined) {
     const { layoutRugMin: lo, layoutRugMax: hi } = HEAP_POLICY;
     if (type !== "lowTable" || !isObj(rug) || unknownKey(rug, ["w", "d"]) || !num(rug.w, lo, hi) || !num(rug.d, lo, hi)) {

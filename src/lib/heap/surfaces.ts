@@ -26,7 +26,7 @@ const HAND: Record<string, { h: number; tops: number[] }> = {
   shelfLow: { h: 0.92, tops: [0.1, 0.5, 0.92] },
   books: { h: 0.32, tops: [0.32] },
   // 방 v2 (docs/dev/heap-room-v2.md): 좌식 탁자는 받침이다. 나머지는 받침이 아니고 키만 있다
-  lowTable: { h: 0.56, tops: [0.56] },
+  lowTable: { h: 0.42, tops: [0.42] }, // 엔진의 low-table.js 와 같다
   heap: { h: 0.12, tops: [] },
   heapBox: { h: 0.25, tops: [] },
   phone: { h: 0.02, tops: [] },

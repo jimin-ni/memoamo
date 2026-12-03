@@ -47,7 +47,7 @@ import { setupGlobe } from './globe.js';
 import { DEBUG_ON } from './debug-flags.js';
 import { applyFxPreset } from './fx-flags.js';
 import { flattenFaceted } from './util.js';
-import { TABLE_MOCK, mockExtents, mockLayout } from './table-mock.js'; // [시안]
+import { REFIT_PREVIEW, refitPreview } from './low-table.js';
 
 // heap-room.tsx 가 그리고 엔진이 채우거나 보이게 하는 노드의 id. dispose 가 첫 렌더 상태로 되돌린다.
 const LISTS = ['cardview', 'albumrow', 'player-frame', 'music-frame', 'phone-feed', 'pc-list', 'ks-body', 'cal-body', 'gb-list', 'roomlist', 'ts-tints', 'ts-fonts'];
@@ -118,11 +118,7 @@ async function run(ctx) {
     ctx.original.items = settled.items.map(it => ({ ...it }));
     if (Array.isArray(ctx.baseLayout.items)) ctx.baseLayout.items = settled.items.map(it => ({ ...it }));
   }
-  if (TABLE_MOCK) { // [시안] ?table=a|b|c: 실제 비율 탁자. 탁자 위 물건을 새 윗판으로 옮기고 바닥 크기를 시안 값으로 (저장하지 않는다)
-    const orig = ctx.opts.itemHalfExtents;
-    ctx.opts.itemHalfExtents = it => mockExtents(it, orig); // 제자리에서 바꾼다: 앞서 opts 를 받아 둔 모듈도 같은 함수를 본다
-    ctx.layout.items = mockLayout(ctx.layout.items || []);
-  }
+  if (REFIT_PREVIEW) ctx.layout.items = refitPreview(ctx.layout.items || []); // [개발] ?refit=1: 새 탁자에 맞춘 자리 미리보기 (low-table.js)
   ctx.buildItems(ctx.layout.items || [], true); // 첫 빌드는 방의 공용 난수 수열을 쓴다
   setupShelf(ctx);
   setupTime(ctx);
