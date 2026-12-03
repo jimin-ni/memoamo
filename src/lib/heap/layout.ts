@@ -51,7 +51,7 @@ export const HAND_FOOTPRINT: Record<string, { w: number; d: number }> = {
   books: { w: 0.45, d: 0.35 },
   calendar: { w: 0.46, d: 0.2 },
   heap: { w: 1.2, d: 0.9 },
-  lowTable: { w: 2.0, d: 1.0 }, // 엔진의 low-table.js 와 같다
+  lowTable: { w: 2.0, d: 1.75 }, // 엔진의 low-table.js 와 같다
   phone: { w: 0.2, d: 0.35 },
   guestbook: { w: 0.5, d: 0.36 },
   projector: { w: 0.3, d: 0.42 },

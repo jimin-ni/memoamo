@@ -106,13 +106,12 @@ export function setupFurniture(ctx) {
       leaf.scale.set(1, 1.5, 0.6); leaf.rotation.set(ctx.irand(), a, ctx.irand() * 0.5); leaf.castShadow = true; parent.add(leaf);
     }
   }
-  // 낮은 앨범 책장. shelf 의 기본 모양이다 (style 이 없거나 "low"). 키 큰 책장은 style: "tall". 짧은 다리 위 두 칸: 아래 칸은 책, 윗칸은 앨범 사이사이에 얇은 책.
+  // 낮은 앨범 책장. shelf 의 기본 모양이다 (style 이 없거나 "low"). 키 큰 책장은 style: "tall". 받침대 위 두 칸: 아래 칸은 책, 윗칸은 앨범 사이사이에 얇은 책.
   // 1 단위 = 1 m 로 본 실제 크기다: 책은 높이 0.20~0.28, 두께 0.03~0.05, 앨범은 높이 0.32, 두께 0.05~0.10 (shelf.js 가 장 수로 정한다).
-  // 높이: 다리 0~0.06, 바닥판 0.06~0.10, 가운데 판 0.46~0.50, 윗판 0.88~0.92 (surfaces.ts 의 shelfLow 와 같다).
+  // 높이: 받침대 0~0.07, 바닥판 0.072~0.10, 가운데 판 0.50~0.528, 윗판 0.875~0.92 (판의 윗면은 surfaces.ts 의 shelfLow 와 같다). 짜임은 lowShelf 의 S.
   // 판은 옆판 사이에만, 뒤판은 옆판 사이에만 둔다: 같은 평면에 겹치는 면이 없다.
-  const LOW = { w: 1.6, d: 0.5, side: 0.05, legH: 0.06, t: 0.04, floors: [0.06, 0.46, 0.88], top: 0.92, albumH: 0.32, albumD: 0.24, slot: 0.105 };
+  const LOW = { w: 1.6, d: 0.5, top: 0.92, albumH: 0.32, albumD: 0.24, slot: 0.105 };
   // 모양은 Kenney 가구를 따른다 (2026-11-25): 모서리를 깎은 판(ctx.bevel), 옆판 위를 덮고 앞뒤로 조금 나온 윗판, 굵고 수가 적은 책.
-  // 칸의 높이(LOW.floors, LOW.top)는 그대로라 받침 높이(surfaces.ts)와 온보딩 자리는 바뀌지 않는다
   // 책장의 책: 책마다 상자 하나지만 보이는 면만 짓는다. 뒤(뒤판에 가린다)와 밑(카메라가 18도 아래로 내려가지 않는다)은 없다.
   // 같은 색(book:i)끼리 메시 하나로 모으고 (팔레트를 바꾸면 recolour 가 재질 색을 다시 칠한다), 윗면은 모두 종이색 메시 하나다:
   // 위에서 내려다보는 방 카메라에는 책 윗면이 종이 단면으로 보여야 책으로 읽힌다. 책 하나 = 삼각형 8 (예전 깎은 상자는 108)
@@ -131,32 +130,23 @@ export function setupFurniture(ctx) {
       },
     };
   }
-  // [시안, 개발 서버에서만] ?shelf=1 | 2: 낮은 책장의 짜임 (칸 높이, 받침, 옆판, 판 두께, 칸 나눔). 바깥 크기(1.6 x 0.5 x 0.92)는 그대로다.
-  //   0 (기본): 지금 짜임. 다리 토막 넷, 옆판과 칸 판의 앞이 한 면, 칸 높이 아래 0.36 위 0.38
-  //   1: 아래 칸이 높고(0.40) 위 칸이 낮다(0.35). 다리 대신 안으로 들인 받침대, 옆판이 칸 판보다 2 cm 앞으로 나와 세로 그늘 줄이 생긴다, 칸 판은 얇고(2.8 cm) 윗판은 두껍다(4.5 cm)
-  //   2: 1 에 가운데 세로 칸막이 (1.5 m 를 두 칸으로)
-  const SHELF_V = (() => { if (typeof window === 'undefined' || process.env.NODE_ENV === 'production') return 0; const v = new URLSearchParams(window.location.search).get('shelf'); return v === '1' ? 1 : v === '2' ? 2 : 0; })();
   function lowShelf(g, it, build) {
     const add = m => { shelfParts.push(m); return m; };
-    const V = SHELF_V, W = LOW.w, D = LOW.d, TOP = LOW.top;
-    // 짜임의 치수 (높이는 판의 아래 면). 0 은 지금 그대로다
-    const S = V ? { base: 0.07, side: 0.045, proud: 0.02, t: 0.028, topT: 0.045, floors: [0.07, 0.5], divider: V === 2 }
-      : { base: LOW.legH, side: LOW.side, proud: 0, t: LOW.t, topT: LOW.t, floors: LOW.floors.slice(0, 2), divider: false };
+    const W = LOW.w, D = LOW.d, TOP = LOW.top;
+    // 짜임 (Yoon, 2026-12-03): 아래 칸이 높고(0.40) 위 칸이 낮다(0.35). 다리 대신 안으로 들인 받침대, 옆판이 칸 판보다 2 cm 앞으로 나와 세로 그늘 줄이 생기고,
+    // 칸 판은 얇고(2.8 cm) 윗판은 두껍다(4.5 cm). 바깥 크기 1.6 x 0.5 x 0.92 는 그대로다. 높이는 판의 아래 면이고, 판의 윗면(0.1, 0.528, 0.92)은 surfaces.ts 의 shelfLow 와 같다
+    const S = { base: 0.07, side: 0.045, proud: 0.02, t: 0.028, topT: 0.045, floors: [0.072, 0.5] };
     const inW = W - 2 * S.side, sx = W / 2 - S.side / 2, topY = TOP - S.topT, bodyH = topY - S.base;
     const shelfD = D - 0.03 - S.proud, shelfZ = 0.015 - S.proud / 2; // 칸 판: 뒤판 앞에서 옆판 앞 proud 안쪽까지
-    // 틀: 받침(다리), 옆판, 칸 판, 칸막이, 뒤판, 윗판을 한 메시로. 칸 판은 보이는 면만 (끝은 옆판에, 뒤는 뒤판에 닿고, 밑면은 카메라가 18 도 아래로 내려가지 않아 보이지 않는다)
+    // 틀: 받침대, 옆판, 칸 판, 뒤판, 윗판을 한 메시로. 칸 판은 보이는 면만 (끝은 옆판에, 뒤는 뒤판에 닿고, 밑면은 카메라가 18 도 아래로 내려가지 않아 보이지 않는다)
     const frame = [];
     for (const s of [-1, 1]) frame.push({ geo: chamferBox(S.side, bodyH, D, 0.009), x: s * sx, y: S.base + bodyH / 2 });
-    if (V) frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: W - 0.04, h: S.base, d: D - 0.06 }], ['+x', '-x', '+z', '-z']), y: S.base / 2, z: -0.02 }); // 안으로 들인 받침대: 앞 4 cm, 옆 2 cm 들어가 밑에 그늘이 진다
-    else for (const s of [-1, 1]) for (const z of [-1, 1]) frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: S.side - 0.01, h: S.base, d: S.side - 0.01 }], ['+x', '-x', '+z', '-z']), x: s * sx, y: S.base / 2, z: z * (D / 2 - S.side / 2 - 0.01) });
+    frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: W - 0.04, h: S.base, d: D - 0.06 }], ['+x', '-x', '+z', '-z']), y: S.base / 2, z: -0.02 }); // 안으로 들인 받침대: 앞 4 cm, 옆 2 cm 들어가 밑에 그늘이 진다
     for (const y of S.floors) frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: inW, h: S.t, d: shelfD }], ['+y', '+z']), y: y + S.t / 2, z: shelfZ });
     frame.push({ geo: new THREE.BoxGeometry(inW, bodyH, 0.03), y: S.base + bodyH / 2, z: -D / 2 + 0.015 }); // 뒤판
-    const DIV = 0.028, y1 = S.floors[0] + S.t, y2 = S.floors[1] + S.t;
-    if (S.divider) frame.push({ geo: boxFaces([{ x: 0, y: 0, z: 0, w: DIV, h: topY - y1, d: shelfD }], ['+x', '-x', '+z']), y: (y1 + topY) / 2, z: shelfZ });
+    const y1 = S.floors[0] + S.t, y2 = S.floors[1] + S.t;
     frame.push({ geo: chamferBox(W + 0.03, S.topT, D + 0.03, 0.0072), y: topY + S.topT / 2, z: 0.015 }); // 윗판: 옆판 위를 덮고 앞과 옆으로 1.5 cm 나온다
     add(meshOf(g, mergeFlat(frame), tone(C, 'woodDark')));
-    // 칸막이를 건너뛴다: [x, x + w] 가 칸막이에 걸리면 칸막이 오른쪽으로
-    const skip = (x, w) => (S.divider && x < DIV / 2 + 0.006 && x + w > -DIV / 2 - 0.006 ? DIV / 2 + 0.006 : x);
     // 책 자리의 앞뒤 흔들림은 따로 정한 난수로 (방의 공용 수열을 더 쓰지 않는다)
     const lr = mulberry32(4242);
     let n = 0;
@@ -166,17 +156,16 @@ export function setupFurniture(ctx) {
       shelved.put(n++, { x, y: y0 + h / 2, z: -0.02 - S.proud / 2 + (lr() - 0.5) * 0.035, w: th, h, d: 0.19 });
     };
     // 아래 칸: 책으로 채우고 끝에 빈자리를 조금 남긴다 (온보딩이 그 자리에 앨범을 꽂는다, intro.js)
-    for (let x = -inW / 2 + 0.01; x < inW / 2 - 0.12;) { const th = 0.05 + ctx.irand() * 0.025; x = skip(x, th); book(x + th / 2, y1, th); x += th + 0.006; }
+    for (let x = -inW / 2 + 0.01; x < inW / 2 - 0.12;) { const th = 0.05 + ctx.irand() * 0.025; book(x + th / 2, y1, th); x += th + 0.006; }
     // 윗칸: 책 몇 권, 앨범, 책 몇 권, 앨범, ... 앨범 자리(slot)는 가장 두꺼운 앨범 폭이다
     ctx.shelf = { group: g, albums: [], thick: { base: 0.05, per: 0.003, max: LOW.slot - 0.005 }, labelH: 0.24,
       view: { target: [0, y2 + LOW.albumH / 2, 0], cam: [-0.45, 1.5, 1.95] },
       // 온보딩이 꽂는 앨범 자리 (intro.js): 아래 칸 오른쪽 끝의 빈 곳. 책은 inW / 2 - 0.07 앞에서 끝난다
       introSlot: { x: inW / 2 - 0.04, y: y1 + 0.15, z: 0.02, w: 0.07, h: 0.3, d: 0.29 } };
     let x = -inW / 2 + 0.01;
-    const books = () => { const k = 1 + Math.floor(ctx.irand() * 2); for (let i = 0; i < k; i++) { const th = 0.045 + ctx.irand() * 0.02; x = skip(x, th); book(x + th / 2, y2, th); x += th + 0.006; } };
+    const books = () => { const k = 1 + Math.floor(ctx.irand() * 2); for (let i = 0; i < k; i++) { const th = 0.045 + ctx.irand() * 0.02; book(x + th / 2, y2, th); x += th + 0.006; } };
     ALBUMS.forEach((a, i) => {
       books();
-      x = skip(x, LOW.slot);
       const lx = x + LOW.slot / 2; x += LOW.slot + 0.004;
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, LOW.albumH, LOW.albumD), flat(a.color));
       m.position.set(lx, y2 + LOW.albumH / 2, 0); m.castShadow = m.receiveShadow = true; m.userData.album = a.key;
@@ -186,7 +175,7 @@ export function setupFurniture(ctx) {
       label.position.set(lx, y2 + LOW.albumH / 2, LOW.albumD / 2 + 0.002); label.userData.album = a.key;
       g.add(m, label); add(m); add(label);
       ctx.shelf.albums.push({ ...a, mesh: m, label, lc, lt });
-      if (i === ALBUMS.length - 1) while (x < inW / 2 - 0.08) { const th = 0.045 + ctx.irand() * 0.02; x = skip(x, th); book(x + th / 2, y2, th); x += th + 0.006; }
+      if (i === ALBUMS.length - 1) while (x < inW / 2 - 0.08) { const th = 0.045 + ctx.irand() * 0.02; book(x + th / 2, y2, th); x += th + 0.006; }
     });
     shelved.mount(g).forEach(add);
     if (it.fn?.kind === 'keepsake') ctx.keepsakeObject(g, it, build, 'standee', 0.52, LOW.top, 0.06);

@@ -1,4 +1,4 @@
-// 좌식 탁자 (lowTable): 짙은 틀 안에 밝은 판이 한 단 내려앉은 윗판, 바깥으로 조금 벌어진 다리, 아래 살 선반 (Yoon, 2026-12-03, 시안 b 를 2.0 x 1.0 으로).
+// 좌식 탁자 (lowTable): 짙은 틀 안에 밝은 판이 한 단 내려앉은 윗판, 바깥으로 조금 벌어진 다리, 아래 살 선반 (Yoon, 2026-12-03, 시안 b 를 2.0 x 1.75 로).
 // 크기는 방의 다른 가구와 같은 자다 (소파 1.96, 앉는 높이 0.46). 예전 탁자(2.6 x 1.8, 높이 0.56)는 Kenney 커피 탁자를 두 배로 늘린 것이었다.
 // 방석에 앉으면 카메라가 어깨 너머에서 윗판을 내려다본다 (loop.js 의 SIT_CAM): 다리는 거의 안 보이고 윗판이 화면을 채워서, 윗판의 짜임(틀과 판)이 생김새를 맡는다.
 // 서버의 바닥 크기(layout.ts 의 HAND_FOOTPRINT)와 윗면 높이(surfaces.ts)가 이 값과 같아야 한다.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { chamferBox, mergeFlat } from './chamfer.js';
 import { tone } from './palette.js';
 
-export const LOW_TABLE = { w: 2.0, d: 1.0, top: 0.42 };
+export const LOW_TABLE = { w: 2.0, d: 1.75, top: 0.42 };
 /** 방석: 탁자 앞 가장자리에서 0.45 앞 (탁자 가운데에서 잰 거리) */
 export const LOW_TABLE_SEAT = LOW_TABLE.d / 2 + 0.45;
 
@@ -46,7 +46,7 @@ export function refitPreview(items) {
       if (it === t || Math.abs((it.y || 0) - OLD.top) > 0.04) continue;
       const dx = it.x - t.x, dz = it.z - t.z, lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
       if (Math.abs(lx) > OLD.hx || Math.abs(lz) > OLD.hz) continue;
-      if (it.type === 'phone' || it.type === 'projector') { gone.add(it); continue; }
+      if (it.type === 'projector') { gone.add(it); continue; } // 휴대폰은 버블로 들어가는 길이라 탁자에 남긴다 (Yoon, 2026-12-03)
       const nx = lx * (LOW_TABLE.w / 2 - 0.16) / OLD.hx, nz = lz * (LOW_TABLE.d / 2 - 0.12) / OLD.hz;
       Object.assign(it, { x: t.x + nx * cos + nz * sin, z: t.z - nx * sin + nz * cos, y: LOW_TABLE.top });
     }

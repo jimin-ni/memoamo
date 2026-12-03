@@ -40,10 +40,8 @@ export function setupLoop(ctx) {
     SIT_CAM.pos.copy(SIT_CAM.target).add(new THREE.Vector3(0, 2.0 * heapK, 2.1 * heapK));
     // 방석에 앉는 더미 (좌식 탁자): 방석이 더미에 가까워 위 규칙의 카메라는 앉은 머리 뒤로 온다. 방석 0.3 뒤, 윗판 1.55 위 (어깨 너머)에서 내려다본다.
     // 앉은 동안 내 캐릭터는 흐려진다 (아래 fadeMe)
-    if (ctx.cushion && ctx.SEAT) {
-      const back = new THREE.Vector3(ctx.SEAT.x - HOST.x, 0, ctx.SEAT.z - HOST.z).normalize();
-      SIT_CAM.pos.copy(ctx.SEAT).addScaledVector(back, 0.3).setY(HOST.top + 1.55);
-    }
+    // 물러나는 쪽은 탁자의 방향이다 (더미가 윗판 가운데에 있지 않아도 카메라가 탁자를 바로 본다)
+    if (ctx.cushion && ctx.SEAT && ctx.seatBack) SIT_CAM.pos.copy(ctx.SEAT).addScaledVector(ctx.seatBack, 0.3).setY(HOST.top + 1.55);
   }
   rehostSitCam();
 

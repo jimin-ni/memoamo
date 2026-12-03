@@ -40,7 +40,7 @@ const size = (it: Obj) => {
     const m = (catalogue.models as Entry[]).find((e) => e.id === it.model)!;
     return { w: m.w, d: m.d };
   }
-  return { shelf: { w: 1.6, d: 0.5 }, lowTable: { w: 2.0, d: 1.0 }, books: { w: 0.45, d: 0.35 } }[it.type as string]!;
+  return { shelf: { w: 1.6, d: 0.5 }, lowTable: { w: 2.0, d: 1.75 }, books: { w: 0.45, d: 0.35 } }[it.type as string]!;
 };
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
