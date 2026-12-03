@@ -26,7 +26,7 @@ export function setupLoop(ctx) {
     return D;
   }
   const roomFit = aspect => needDist(RX, RZ, aspect) / needDist(4, 4, aspect);
-  // 더미 보기: 더미(HOST)의 윗면 높이를 보고, 퍼진 넓이에 맞춰 다가간다. 원래 탁자(2.6 x 1.8)는 전과 같은 (0, 2.0, 2.1) 이고,
+  // 더미 보기: 더미(HOST)의 윗면 높이를 보고, 퍼진 넓이에 맞춰 다가간다. 2.6 x 1.8 받침이면 (0, 2.0, 2.1) 이고,
   // 상자나 작은 탁자는 더 가까이 (최소 0.55 배). 바닥에 둔 더미는 서서 내려다보는 높이다
   // 더미가 없는 방은 SIT_CAM 이 null 이다 (modes.js 의 sit 이 막는다)
   // 꾸미기가 더미를 옮기면 heap.js 의 rehostHeap 이 rehostSitCam 으로 같은 객체를 고친다 (modes.js 가 마운트 때 받아 둔다)
@@ -38,8 +38,29 @@ export function setupLoop(ctx) {
     const heapK = THREE.MathUtils.clamp(Math.max(spanW / 2.6, spanD / 1.8), 0.55, 1);
     SIT_CAM.target.set(HOST.x, HOST.top, HOST.z + (HOST.box ? 0.2 : 0)); // 상자: 앞쪽 탁자가 화면 아래에 잘리지 않게 조금 앞을 본다
     SIT_CAM.pos.copy(SIT_CAM.target).add(new THREE.Vector3(0, 2.0 * heapK, 2.1 * heapK));
+    // 방석에 앉는 더미 (좌식 탁자): 방석이 더미에 가까워 위 규칙의 카메라는 앉은 머리 뒤로 온다. 방석 0.3 뒤, 윗판 1.55 위 (어깨 너머)에서 내려다본다.
+    // 앉은 동안 내 캐릭터는 흐려진다 (아래 fadeMe)
+    // 물러나는 쪽은 탁자의 방향이다 (더미가 윗판 가운데에 있지 않아도 카메라가 탁자를 바로 본다)
+    if (ctx.cushion && ctx.SEAT && ctx.seatBack) SIT_CAM.pos.copy(ctx.SEAT).addScaledVector(ctx.seatBack, 0.3).setY(HOST.top + 1.55);
   }
   rehostSitCam();
+
+  // 앉은 동안 내 캐릭터를 흐리게 (Yoon, 2026-12-03): 어깨 너머 카메라라 머리가 화면 아래를 가린다. 0.35 초에 걸쳐 사라지고, 일어서면 돌아온다.
+  // 재질은 이 캐릭터만의 것이다 (figure.js 의 makeFigure 가 캐릭터마다 새로 만든다). 다 사라지면 그리지도 않는다
+  let meFade = 1, meMats = null;
+  function fadeMe(dt) {
+    const fig = ctx.fig; if (!fig) return;
+    const want = (ctx.mode === 'sit' || ctx.globeFrom === 'sit') ? 0 : 1;
+    if (meFade === want) return;
+    meFade = want ? Math.min(1, meFade + dt / 0.35) : Math.max(0, meFade - dt / 0.35);
+    if (!meMats) { meMats = new Map(); fig.group.traverse(o => { if (o.isMesh && !meMats.has(o.material)) meMats.set(o.material, { opacity: o.material.opacity, transparent: o.material.transparent, depthWrite: o.material.depthWrite }); }); }
+    for (const [m, base] of meMats) {
+      m.opacity = base.opacity * meFade;
+      m.transparent = base.transparent || meFade < 1;
+      m.depthWrite = base.depthWrite && meFade === 1;
+    }
+    fig.group.visible = meFade > 0;
+  }
 
   // 한 장 그리기. 방 효과(fx.js, ?debug=1)가 있으면 그 체인으로, 없으면 장면을 바로 그린다
   // 그리기 전에 빌려준 점광원을 램프 자리로 옮긴다 (furniture.js 의 syncLights: 점광원 수를 늘 같게)
@@ -121,6 +142,7 @@ export function setupLoop(ctx) {
         if (camera.position.distanceTo(ctx.camGoal.pos) < 0.02 || reduced) { ctx.camGoal = null; controls.enabled = ctx.mode === 'sit' && !ctx.held && !ctx.dragging; }
       } else if (ctx.mode === 'sit') controls.update();
     }
+    fadeMe(Math.min(rawDt, 0.2));
     ctx.presenceStep?.(Math.min(rawDt, 0.2)); // 함께 있는 다른 사람 캐릭터와 내 움직임 알리기 (presence.js). 모든 모드에서 돈다
     ctx.stepCue?.(Math.min(rawDt, 0.2)); // 가는 곳의 바닥 고리와 누른 물건의 빛 (walk.js). 더미 보기로 넘어가도 고리가 끝까지 사라지게 모드와 상관없이 돈다
     ctx.sparkleStep?.(Math.min(rawDt, 0.2)); // 누를 수 있는 물건 위의 반짝임 (sparkle.js)

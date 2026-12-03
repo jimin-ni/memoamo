@@ -220,6 +220,7 @@ function buildSnow(count, rand) {
       dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.visible = alive.some(Boolean); // 눈이 그친 동안(거의 늘) 크기 0 인 팔면체 160 개를 그리지 않는다
   }
   write();
   sideways();

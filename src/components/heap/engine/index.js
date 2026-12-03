@@ -47,6 +47,7 @@ import { setupGlobe } from './globe.js';
 import { DEBUG_ON } from './debug-flags.js';
 import { applyFxPreset } from './fx-flags.js';
 import { flattenFaceted } from './util.js';
+import { REFIT_PREVIEW, refitPreview } from './low-table.js';
 
 // heap-room.tsx 가 그리고 엔진이 채우거나 보이게 하는 노드의 id. dispose 가 첫 렌더 상태로 되돌린다.
 const LISTS = ['cardview', 'albumrow', 'player-frame', 'music-frame', 'phone-feed', 'pc-list', 'ks-body', 'cal-body', 'gb-list', 'roomlist', 'ts-tints', 'ts-fonts'];
@@ -117,6 +118,7 @@ async function run(ctx) {
     ctx.original.items = settled.items.map(it => ({ ...it }));
     if (Array.isArray(ctx.baseLayout.items)) ctx.baseLayout.items = settled.items.map(it => ({ ...it }));
   }
+  if (REFIT_PREVIEW) ctx.layout.items = refitPreview(ctx.layout.items || []); // [개발] ?refit=1: 새 탁자에 맞춘 자리 미리보기 (low-table.js)
   ctx.buildItems(ctx.layout.items || [], true); // 첫 빌드는 방의 공용 난수 수열을 쓴다
   setupShelf(ctx);
   setupTime(ctx);

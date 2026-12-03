@@ -2,11 +2,12 @@
 // 방의 트리 복제본에만 쓴다. 씬, 카메라, DOM 은 읽지 않는다 (불빛 줄만 표면을 묻는 surface 를 받는다).
 // 목업은 UnrealBloomPass 로 번졌다. 이 엔진에는 composer 가 없어서 번짐은 가산 합성 스프라이트(halo, 햇살)와 emissive 가 맡는다.
 import * as THREE from 'three';
+import { beadMesh } from './bead-impostor.js';
 
 // ---------- 트리 다듬기 ----------
 // Kenney 트리는 메시 하나다. 떨어진 조각(위치가 같은 꼭짓점은 한 점으로 본다)으로 나눠, 구워 넣은 방울과 별을 뺀다.
 // 띠 세 개(아래, 가운데, 위)는 한 세트다. 세 세트의 구슬 줄로 다시 만든다. 줄마다 띠의 중심선을 따라 돌고(모서리는 변을 따라 10% 깎아 부드럽게),
-// 줄기를 축으로 45도씩 돌려 팔각 층에 맞고, 구슬은 잎에 딱 붙인다. 구슬은 평면 음영 20면체다.
+// 줄기를 축으로 45도씩 돌려 팔각 층에 맞고, 구슬은 잎에 딱 붙인다. 구슬은 카메라를 보는 사각형에 그린 깎은 구슬이다 (bead-impostor.js, 구슬 하나에 삼각형 2).
 const GARLAND_ROUND = 0.1, BEAD_PITCH = 2.2;
 // 줄마다의 구슬 반지름, 트리 단위 (미터의 0.79배): [세트][아래, 가운데, 위]
 const BEAD_R = [[0.0085, 0.0072, 0.0064], [0.0078, 0.0092, 0.007], [0.0095, 0.008, 0.0068]];
@@ -58,7 +59,7 @@ export function trimTree(root, rnd) {
   let tipY = -Infinity; for (const i of kept) tipY = Math.max(tipY, pos.getY(i));
   mesh.userData.tip = new THREE.Vector3(0, tipY, 0);
   bands.sort((a, b) => a.box.min.y - b.box.min.y);
-  const beadGeo = new THREE.IcosahedronGeometry(1, 0), Y = new THREE.Vector3(0, 1, 0);
+  const Y = new THREE.Vector3(0, 1, 0);
   // 다듬은 잎 (트리 단위): 구슬이 얹힐 면을 찾는다
   const leaves = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster();
   const snug = (p, r, lift) => {
@@ -68,7 +69,7 @@ export function trimTree(root, rnd) {
     return hit ? out.multiplyScalar(2 - hit.distance + r * 0.6 + lift).setY(p.y) : p;
   };
   GARLAND_SETS.forEach((set, si) => {
-    const mat = new THREE.MeshStandardMaterial({ color: set.color, roughness: 0.55, metalness: set.metal, flatShading: true });
+    const mat = new THREE.MeshStandardMaterial({ color: set.color, roughness: 0.55, metalness: set.metal });
     const beads = [];
     bands.forEach((band, k) => {
       const R = BEAD_R[si][k % 3];
@@ -83,10 +84,10 @@ export function trimTree(root, rnd) {
           new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6.3, rnd() * 6.3, 0)), new THREE.Vector3(r, r, r)));
       }
     });
-    const m = new THREE.InstancedMesh(beadGeo, mat, beads.length);
+    const m = beadMesh(mat, beads.length);
     beads.forEach((b, i) => m.setMatrixAt(i, b)); m.computeBoundingSphere();
     m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale);
-    m.castShadow = m.receiveShadow = true; mesh.parent.add(m);
+    mesh.parent.add(m);
   });
   return mesh;
 }
@@ -176,10 +177,8 @@ const LIGHT_GAP = 0.075, LIGHT_SAG = 0.014, LIGHT_HOOKS = 8, LIGHT_HALO = 0.085;
 export function buildFairyLights(surface, rnd) {
   const group = new THREE.Group(), bulbs = [];
   const wireMat = new THREE.MeshStandardMaterial({ color: 0x6b4428, roughness: 0.9, flatShading: true });
-  const bulbGeo = new THREE.IcosahedronGeometry(0.0075, 0); bulbGeo.scale(1, 1.3, 1);
-  const halo = haloTexture();
   for (const { h, tilt, dir, color } of LIGHT_STRINGS) {
-    const glass = new THREE.Color(color).multiplyScalar(0.75);
+    const glass = new THREE.Color(color).multiplyScalar(0.75), glow = new THREE.Color(color);
     // 기운 평면: 이 높이의 트리 반지름 곱하기 tan(tilt) 만큼 오르내린다
     const rise = (surface.hit(0, h)?.r ?? 0.3) * Math.tan(THREE.MathUtils.degToRad(tilt));
     // 전선: 가지 LIGHT_HOOKS 곳에 걸리고 사이가 살짝 처진다
@@ -192,28 +191,50 @@ export function buildFairyLights(surface, rnd) {
     }
     if (pts.length < 8) continue; // 이 높이에 잎이 거의 없다
     const curve = new THREE.CatmullRomCurve3(pts, true);
-    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.0012, 4, true), wireMat);
+    // 굵기 1.2 mm 라 방에서 1 px 도 안 된다: 세 모 단면, 고리 하나에 6 마디면 처짐이 보인다 (예전 160 마디 x 네 모)
+    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.0012, 3, true), wireMat);
     wire.castShadow = true; group.add(wire);
     // 전구: 고르게 떨어져 전선 바로 아래에 매달린다
     const n = Math.round(curve.getLength() / LIGHT_GAP);
     curve.getSpacedPoints(n).slice(0, n).forEach(p => {
-      const mat = new THREE.MeshStandardMaterial({ color: glass, roughness: 0.5, flatShading: true, emissive: color });
-      const b = new THREE.Mesh(bulbGeo, mat); b.position.copy(p).add(new THREE.Vector3(0, -0.007, 0));
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-      glow.scale.setScalar(LIGHT_HALO); glow.position.copy(b.position);
-      group.add(b, glow);
-      bulbs.push({ mat, glow, period: 2.4 + rnd() * 1.6, phase: rnd() });
+      bulbs.push({ at: p.clone().add(new THREE.Vector3(0, -0.007, 0)), glass, glow, period: 2.4 + rnd() * 1.6, phase: rnd() });
     });
   }
+  // 전구 모두를 메시 하나로 (예전에는 전구마다 메시와 재질, 번짐 스프라이트가 따로라 그리기 호출이 260 번이었다).
+  // 빛나는 유리는 조명을 받지 않는 색으로 칠한다: 어두운 유리 반 + 빛 (예전 emissive 0.08 ~ 1.58 과 같은 범위)
+  const N = bulbs.length;
+  const glassMesh = beadMesh(new THREE.MeshBasicMaterial({ color: 0xffffff }), N, { lit: false }); // 구슬과 같은 깎은 모양, 세로로 1.3 배
+  const m4 = new THREE.Matrix4();
+  bulbs.forEach((b, i) => { glassMesh.setMatrixAt(i, m4.makeScale(0.0075, 0.0075 * 1.3, 0.0075).setPosition(b.at)); glassMesh.setColorAt(i, b.glass); }); // 색을 미리 넣어 첫 그림에서 셰이더가 다시 지어지지 않게
+  glassMesh.computeBoundingSphere();
+  // 번짐: 점 구름 하나. 점 크기는 화면 픽셀이라, 그릴 때마다 카메라 화각과 트리 배율에서 예전 스프라이트(LIGHT_HALO 미터)와 같은 크기로 맞춘다
+  const haloPos = new Float32Array(N * 3), haloCol = new Float32Array(N * 3);
+  bulbs.forEach((b, i) => b.at.toArray(haloPos, i * 3));
+  const haloGeo = new THREE.BufferGeometry();
+  haloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
+  haloGeo.setAttribute('color', new THREE.BufferAttribute(haloCol, 3));
+  haloGeo.computeBoundingSphere();
+  const haloMat = new THREE.PointsMaterial({ map: haloTexture(), vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, sizeAttenuation: true });
+  const halos = new THREE.Points(haloGeo, haloMat);
+  const ws = new THREE.Vector3();
+  halos.onBeforeRender = (_r, _s, camera) => {
+    halos.getWorldScale(ws);
+    haloMat.size = LIGHT_HALO * ws.x / Math.tan(THREE.MathUtils.degToRad(camera.fov ?? 30) / 2);
+  };
+  halos.raycast = () => {}; // 점 구름의 광선 판정은 1 m 너비라 트리 둘레의 누르기를 가로챈다
+  if (N) group.add(glassMesh, halos);
+  const c = new THREE.Color(), lit = new THREE.Color();
   return {
     group,
     // 부드럽게: 꺼짐(어두운 유리) -> 켜짐(빛남) -> 꺼짐, 딱 끊기지 않는다
     update(t) {
-      for (const b of bulbs) {
+      bulbs.forEach((b, i) => {
         const f = 0.5 - 0.5 * Math.cos(2 * Math.PI * (t / b.period + b.phase));
-        b.mat.emissiveIntensity = 0.08 + 1.5 * f;
-        b.glow.material.opacity = 0.85 * f;
-      }
+        glassMesh.setColorAt(i, c.copy(b.glass).multiplyScalar(0.5).add(lit.copy(b.glow).multiplyScalar(0.08 + 1.5 * f)));
+        c.copy(b.glow).multiplyScalar(0.85 * f).toArray(haloCol, i * 3);
+      });
+      if (glassMesh.instanceColor) glassMesh.instanceColor.needsUpdate = true;
+      haloGeo.attributes.color.needsUpdate = true;
     },
   };
 }
