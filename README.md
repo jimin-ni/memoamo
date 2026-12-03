@@ -1,4 +1,4 @@
-<img width="1200" height="630" alt="link share img" src="https://github.com/user-attachments/assets/8c2bf7dd-3900-462c-a618-a0dae5ab7e08" />
+<img width="1200" height="630" alt="깃허브 썸네일" src="https://github.com/user-attachments/assets/20f79bf4-de14-4545-9bef-6d61a0bb2602" />
 
 # Memoamo
 
@@ -18,6 +18,22 @@ Memoamo는 단순히 콘텐츠를 모아두는 아카이브가 아닙니다. AI�
 - Hack the Audience 해커톤 (Extriver Partners 주최) 출품작
 
 <!-- 화면 캡처 또는 GIF 2~3장: 방 전체, 사진 더미, 쪽지 트리 -->
+
+## 📑 Table of Contents
+
+- [Memoamo](#memoamo)
+- [개발 배경](#-개발-배경)
+- [실행 방법](#-실행-방법)
+- [폴더 구조](#-폴더-구조)
+- [주요 기능](#-주요-기능)
+- [동작 방식](#-동작-방식)
+- [기술 스택](#-기술-스택)
+- [Render 활용](#-render-활용)
+  - [적용 상태](#적용-상태)
+  - [연결 구조](#연결-구조)
+  - [Render 도입 배경](#render-도입-배경)
+- [팀](#-팀)
+- [라이선스와 출처](#-라이선스와-출처)
 
 ## 📍개발 배경
 
