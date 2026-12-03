@@ -113,6 +113,13 @@ export function setupTreeWrite(ctx, T) {
   const perDay = opts.policy?.notesPerDay ?? 5;
   let notesToday = Number.isFinite(opts.notesToday) ? opts.notesToday : 0;
   const overLimit = () => !opts.isOwner && notesToday >= perDay && !!opts.openPayment;
+  // 쓰기를 누를 때마다 서버의 오늘 수를 다시 읽고 고른다: 한도 안이면 go(), 다 썼으면 결제 팝업. 읽지 못하면 가진 수로 고른다
+  async function gateWrite(go) {
+    if (!opts.isOwner && opts.openPayment && opts.recheckNotesToday) {
+      try { const n = await opts.recheckNotesToday(); if (Number.isFinite(n)) notesToday = n; } catch { /* 가진 수로 */ }
+    }
+    if (overLimit()) opts.openPayment('note'); else go();
+  }
   let textFits = true; // layoutText 가 정한다: 줄여 맞춘 글이 글상자에 드는가
 
   // ----- 초안 -----
@@ -505,8 +512,7 @@ export function setupTreeWrite(ctx, T) {
   on(writeBtn, 'click', () => {
     if (isOff(writeBtn)) return;
     if (!opts.signedIn) { opts.signIn?.(); return; }
-    if (overLimit()) { opts.openPayment('note'); return; }
-    request();
+    void gateWrite(request);
   });
   on(foldBtn, 'click', () => { if (!isOff(foldBtn)) fold(); });
   on(cancelBtn, 'click', () => { if (!isOff(cancelBtn)) cancel(); });
@@ -641,7 +647,7 @@ export function setupTreeWrite(ctx, T) {
       ctx.enterTree(); a.phase = 'settle';
     } else {
       if (ctx.mode !== 'tree') { endAuto(); return; }
-      if (T.rig()?.settled) { endAuto(); if (overLimit()) opts.openPayment('note'); else openSheet(); }
+      if (T.rig()?.settled) { endAuto(); void gateWrite(() => { if (st === 'idle' && ctx.mode === 'tree') openSheet(); }); }
     }
   }
   const advance = (n, d, min = 0) => { const t = THREE.MathUtils.clamp(n.t + d, min, n.total); applyNote(n, t, n.flight); return n.t; }; // n.t: 시험 토글이 구간을 건너뛰었을 수 있다

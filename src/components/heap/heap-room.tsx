@@ -12,6 +12,7 @@ import {
   markNoteReadAction,
   recordVisitAction,
   refetchNotesAction,
+  notesTodayAction,
   replyNoteAction,
   saveRoomShotAction,
   setNoteHiddenAction,
@@ -504,6 +505,7 @@ export function HeapRoom({
         isOwner: canEdit,
         unreadNotes: mountData.unreadNotes,
         notesToday: mountData.notesToday,
+        recheckNotesToday: () => notesTodayAction(data.roomUuid),
         openPayment: () => setOffer("extraNotes"),
         recordVisit: () => recordVisitAction(data.roomUuid),
         addGuestbook: (name: string) => addGuestbookAction(data.roomUuid, name),
@@ -697,7 +699,8 @@ export function HeapRoom({
             <div className="ts-seg" id="ts-kinds" role="group" aria-label={t("장식 종류", "Ornament type")} />
             <div className="ts-tints ts-swatches" id="ts-swatches" role="group" aria-label={t("장식 색", "Ornament colour")} />
           </div>
-          <OfferRow k="hypeNote" lang={lang} className="ts-row ts-offer" buttonClass="btn ghost" onBuy={() => setOffer("hypeNote")} />
+          {/* 유료 상품은 방문자에게만 (방 주인은 자기 방에서 사지 않는다) */}
+          {!canEdit && <OfferRow k="hypeNote" lang={lang} className="ts-row ts-offer" buttonClass="btn ghost" onBuy={() => setOffer("hypeNote")} />}
           <div className="ts-row">
             <span id="ts-count" className="ts-count" aria-live="off" />
             <button id="ts-fold" className="btn" type="button">
@@ -944,8 +947,8 @@ export function HeapRoom({
                     </button>
                   </form>
                     {/* 유료 상품 (payment/offers.ts): 누르면 결제 팝업 */}
-                    <OfferRow k="hypeEntry" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("hypeEntry")} />
-                    <OfferRow k="extendLimit" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("extendLimit")} />
+                    {!canEdit && <OfferRow k="hypeEntry" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("hypeEntry")} />}
+                    {!canEdit && <OfferRow k="extendLimit" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("extendLimit")} />}
                   </>
                 ) : (
                   <p className="cb-empty gb-note" id="gb-login">

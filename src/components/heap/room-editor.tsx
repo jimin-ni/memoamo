@@ -24,7 +24,7 @@ import { ASSET_PRICE } from "@/components/payment/offers";
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
 // B8: 방 이름 고치기(체크리스트의 방 이름 단추가 위 막대에 이름 칸을 연다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V, 왼쪽 판 VIEW 의 단추), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
 //     저장 전으로(이번 방문에서 저장하기 바로 전의 모습을 다시 깐다, 되돌릴 수 있다). B9: 템플릿 탭, 체크리스트(setup-checklist.tsx)의 단추.
-// 가구를 집고 끌고 돌리는 일, 팔레트, 모양 바꾸기, 되돌리기 기록은 엔진(engine/edit.js)이 한다. 이 컴포넌트는 그 위의 단추들이다:
+// 가구를 집고 끌고 돌리는 일, 팔레트, 되돌리기 기록은 엔진(engine/edit.js)이 한다. 이 컴포넌트는 그 위의 단추들이다:
 // 위 막대(되돌리기, 맞추기, ⋯ 메뉴(시간, 처음으로, 저장 전으로), 저장, 나가기), 왼쪽 DECORATE 판(보기, 가구), 오른쪽 CREATOR TOOLS 판(기능 · 색 · 템플릿 · 채널 · 통계),
 // 고른 가구 위의 막대, 가구 아래의 기능 말풍선, 기능 표, 알림.
 // 엔진과는 방 루트 요소의 이벤트로만 이야기한다: heap:get 으로 한 번 읽고, heap:editcmd 로 시키고, heap:editstate 로 듣고,
@@ -414,7 +414,6 @@ export function RoomEditor({
   const [bubbleFor, setBubbleFor] = useState<number | null>(null);
   // 올바르지 않아 아직 저장하지 않은 기능 값. base 는 그때의 가구 기능이다: 되돌리기 등으로 가구 쪽이 바뀌면 이 값은 버린다.
   const [draft, setDraft] = useState<{ index: number; fn: SlotFn; base: string; error: string } | null>(null);
-  const [swapOpen, setSwapOpen] = useState(false);
   // 고른 가구 위 막대의 「색」 창 (piece-colour.tsx)
   const [paintOpen, setPaintOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -509,11 +508,10 @@ export function RoomEditor({
   // 위에서 보기 중 (engine/edit-camera.js)
   const plan = !!st?.view?.plan;
   const bubbleOpen = bubbleFor != null && bubbleFor === sel && !!selItem && !st?.moving && !busy && canCarryFn(selItem);
-  // 고른 가구가 바뀌면 모양 바꾸기 목록도 닫는다 (렌더 중에 앞의 값과 견준다)
-  const [swapSel, setSwapSel] = useState<number | null>(null);
-  if (swapSel !== sel) {
-    setSwapSel(sel);
-    setSwapOpen(false);
+  // 고른 가구가 바뀌면 색 창도 닫는다 (렌더 중에 앞의 값과 견준다)
+  const [paintSel, setPaintSel] = useState<number | null>(null);
+  if (paintSel !== sel) {
+    setPaintSel(sel);
     setPaintOpen(false);
   }
   // 고른 가구가 칠할 수 있는 부분 (카탈로그의 parts). Kenney 모델만 갖는다
@@ -788,19 +786,6 @@ export function RoomEditor({
   };
   const pickSub = (key: string) => setSub(sub === key ? null : key);
 
-  // ---------- 모양 바꾸기 ----------
-  // 같은 기능을 달 수 있는 다른 모양. 기능이 달려 있으면 그 기능, 없으면 이 가구가 달 수 있는 기능 중 하나라도 같은 것.
-  const swapChoices: Model[] = (() => {
-    if (!selItem || selItem.type === "frame" || selItem.type === "calendar") return [];
-    const need = selItem.fn ? [selItem.fn.kind] : slotKindsFor(selItem.type, selItem.model);
-    if (!need.length) return [];
-    const fits = (kinds: SlotKind[]) => kinds.some((k) => need.includes(k));
-    // 벽·천장 가구는 같은 자리에 거는 것끼리만 바꾼다 (엔진의 swap 도 막는다)
-    const list = placeable.filter((m) => m.id !== selItem.model && m.mount === selMount && fits(slotKindsFor("model", m.id)));
-    if (selItem.type !== "shelf" && !selMount && fits(slotKindsFor("shelf"))) list.push({ id: `${HAND_PREFIX}shelf`, label: tx("앨범 책장", "Album shelf"), category: "shelf" });
-    return list;
-  })();
-
   // 기능 하나를 시작한다 (기능 탭의 단추, 체크리스트의 링크 놓기·기념품 놓기): 붙어 있으면 그 가구를 고르고 말풍선을 연다.
   // 없으면 달 수 있는 빈 가구에 달고, 그것도 없으면 기본 모양(dfltId)을 그 기능을 단 채 커서에 올린다.
   const fnAct = (k: SlotKind, dfltId: string = FN_DEFAULT[k]) => {
@@ -886,10 +871,7 @@ export function RoomEditor({
   }, [action, ready]);
 
   const look = st?.look ?? "";
-  const thumbIds = [
-    ...shownModels.map((m) => m.id),
-    ...(swapOpen ? swapChoices.map((m) => m.id) : []),
-  ];
+  const thumbIds = shownModels.map((m) => m.id);
   const thumb = useThumbs(rootRef, look, st?.mount ?? 0, thumbIds);
 
   const time = st?.time ?? "auto";
@@ -1144,22 +1126,9 @@ export function RoomEditor({
                 // 열 때 지금 보이는 색을 다시 받는다 (방금 놓은 가구는 고를 때 모델이 아직 읽히지 않았을 수 있다)
                 if (!paintOpen && sel != null) cmd({ op: "select", index: sel });
                 setPaintOpen(!paintOpen);
-                setSwapOpen(false);
               }}
             >
               {tx("색", "Colour")}
-            </button>
-          )}
-          {swapChoices.length > 0 && (
-            <button
-              type="button"
-              aria-expanded={swapOpen}
-              onClick={() => {
-                setSwapOpen(!swapOpen);
-                setPaintOpen(false);
-              }}
-            >
-              {tx("모양 바꾸기", "Change shape")}
             </button>
           )}
           <button type="button" onClick={() => cmd({ op: "remove" })} title="Del">
@@ -1175,24 +1144,6 @@ export function RoomEditor({
               brand={st?.brand ?? null}
               cmd={cmd}
             />
-          )}
-          {swapOpen && sel != null && (
-            <div className="ed-swap" role="list" aria-label={tx("같은 기능을 달 수 있는 모양", "Shapes that can hold the same function")}>
-              {swapChoices.map((m) => (
-                <Tile
-                  key={m.id}
-                  m={m}
-                  pic={thumb(m.id)}
-                  pressed={false}
-                  disabled={busy}
-                  onPick={() => {
-                    const hand = m.id.startsWith(HAND_PREFIX) ? m.id.slice(HAND_PREFIX.length) : null;
-                    cmd({ op: "swap", index: sel, to: hand ? { type: hand } : { type: "model", model: m.id } });
-                    setSwapOpen(false);
-                  }}
-                />
-              ))}
-            </div>
           )}
         </div>
       )}

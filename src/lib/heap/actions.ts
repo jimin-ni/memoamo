@@ -6,6 +6,7 @@ import { HEAP_MESSAGES, type HeapReason } from "./messages";
 import { addGuestbookEntry, getRoomBySlug, getRoomOwnerId, recordVisit, saveRoomLayout, saveRoomShot } from "./repo";
 import {
   addNote,
+  countNotesToday,
   parseNoteInput,
   deleteOwnNote,
   getNotesState,
@@ -307,6 +308,14 @@ export async function refetchNotesAction(
     noteRevealAt: state.noteRevealAt?.toISOString() ?? null,
     unreadNotes: state.unreadNotes,
   };
+}
+
+// 보는 사람이 오늘 이 방에 쓴 쪽지 수. 쪽지 쓰기를 누를 때마다 엔진이 다시 읽는다 (자정이 지났거나 다른 기기에서 썼을 수 있다).
+// 로그인하지 않았으면 0.
+export async function notesTodayAction(roomId: string): Promise<number> {
+  if (typeof roomId !== "string") return 0;
+  const viewer = await getViewer();
+  return countNotesToday(roomId, viewer?.id ?? null);
 }
 
 // 쪽지 공개 시각. revealAt은 ISO 문자열이고 null이면 봉인을 푼다.

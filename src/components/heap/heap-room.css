@@ -419,7 +419,7 @@
 .heap-room .ed-rank-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heap-room .ed-rank li b { flex: none; font-variant-numeric: tabular-nums; }
 
-/* 바뀐 가구 고르기 목록(#ed-bar 의 모양 바꾸기)과 기능 말풍선의 작은 단추 */
+/* 기능 말풍선의 작은 단추 */
 .heap-room .ed-chip { font: 12.5px var(--ui); color: var(--ink); background: #fff8ec; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; padding: 1px 9px; cursor: pointer; white-space: nowrap; }
 .heap-room .ed-chip[aria-pressed="true"] { background: var(--olive); color: var(--paper); border-color: var(--olive); }
 .heap-room .ed-chip:disabled { opacity: 0.5; cursor: default; }
@@ -443,10 +443,6 @@
 .heap-room .ed-bar button { font: 600 13px var(--ui); color: var(--paper); background: #4a4338; border: 0; border-radius: 4px; padding: 5px 10px; cursor: pointer; }
 .heap-room .ed-bar button:hover, .heap-room .ed-bar button.fn { background: var(--clay); }
 .heap-room .ed-bar button:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
-/* 모양 바꾸기: 막대 위에 뜨는 같은 기능의 모양들 */
-.heap-room .ed-bar .ed-swap { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: flex; gap: 6px; max-width: min(560px, 90cqw); overflow-x: auto; padding: 6px; border-radius: 4px; background: var(--paper); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
-.heap-room .ed-bar .ed-swap .ed-tile { color: var(--ink); background: #fff8ec; padding: 3px; font: 600 11.5px/1.2 var(--ui); border-radius: 4px; }
-.heap-room .ed-bar .ed-swap .ed-tile:hover { background: #fff; }
 /* 가구 하나만 칠하기 (색 묶음 C2, piece-colour.tsx): 막대 위에 뜨는 부분별 줄 */
 .heap-room .ed-bar .ed-paint { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: grid; gap: 4px; width: max-content; max-width: min(620px, 92cqw); padding: 6px 8px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); white-space: nowrap; }
 .heap-room .ed-bar .ed-paint[data-below="1"] { bottom: auto; top: calc(100% + 6px); }
