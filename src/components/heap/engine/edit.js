@@ -1152,7 +1152,8 @@ export function setupEdit(ctx) {
   on(window, 'keydown', ev => {
     if (!ed.on || ed.preview) return; // 팔로워로 보는 동안의 키는 room-editor.tsx 가 받는다 (아무 키나 누르면 돌아간다)
     if (ev.key === 'Alt') { ed.alt = true; ev.preventDefault(); if (ed.move && ed.last) { update(ed.last); } return; }
-    if (ev.target.closest?.('input, textarea, select, .ed-bubble')) return; // 기능 말풍선의 글자는 말풍선의 것이다
+    // 기능 말풍선의 글자는 말풍선의 것이다. 꾸미기 위에 띄운 대화창(결제 팝업 등 dialog)의 키도 그 창의 것이다 (Esc 로 창을 닫는다)
+    if (ev.target.closest?.('input, textarea, select, .ed-bubble, dialog[open]')) return;
     const k = ev.key.toLowerCase(), mod = ev.ctrlKey || ev.metaKey;
     if (!mod && !ev.altKey && (k === 'pageup' || k === 'pagedown')) { // 높이: 이어 누르는 동안 한 걸음이라 tag 를 지우지 않는다
       ev.preventDefault(); ev.stopPropagation(); flushFn();
