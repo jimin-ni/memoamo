@@ -22,7 +22,7 @@ import { HEAP_POLICY } from "@/lib/heap/policy";
 import { parsePieceUrl } from "@/lib/heap/platform";
 import { isEmailAddress, isSafeLink, isWebLink, parseMusicUrl } from "@/lib/heap/slots";
 import { SHELL_KEYS } from "@/lib/heap/template-move";
-import { useFxLevel, usePrefs, useLanguage, type FxLevel } from "@/lib/settings/prefs";
+import { useFxLevel, usePrefs, useLanguage, type FxLevel, type Language } from "@/lib/settings/prefs";
 import type { HeapChannelPlatform } from "@/lib/heap/platform";
 import type { ReelClass } from "@/lib/heap/caps";
 import type { FeaturedShort } from "@/lib/heap/featured-short";
@@ -49,6 +49,7 @@ import "../settings/clipboard.css";
 import "./paper-sheet.css";
 import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
 import { CheckoutLeatherModal } from "@/components/payment/checkout-leather-modal";
+import { OFFERS, offerCta, offerOrder, type OfferKey } from "@/components/payment/offers";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
 // 크리에이터 정보(creator.json)는 public/heap/rooms/ 아래의 정적 파일이다. 나머지 방 데이터는 서버가 DB에서 읽어 data로 넘긴다.
@@ -200,9 +201,10 @@ export function HeapRoom({
   // 책장에서 고른 앨범 (heap:album). 있으면 앨범 수첩을 띄운다
   const [album, setAlbum] = useState<Album | null>(null);
   const closeAlbum = useCallback(() => setAlbum(null), []);
-  // 쪽지 하루 한도를 다 쓴 방문자가 또 쓰려 할 때 띄우는 결제 팝업 (engine/tree-write.js 의 opts.openPayment). 아직 결제는 붙이지 않았다
-  const [notePayment, setNotePayment] = useState(false);
-  const closeNotePayment = useCallback(() => setNotePayment(false), []);
+  // 결제 팝업을 띄운 상품 (payment/offers.ts). 아직 결제는 붙이지 않아 팝업만 뜬다.
+  // extraNotes 는 엔진이 연다 (쪽지 하루 한도, engine/tree-write.js 의 opts.openPayment). 나머지는 쪽지 쓰기 판과 방명록의 단추가 연다
+  const [offer, setOffer] = useState<OfferKey | null>(null);
+  const closeOffer = useCallback(() => setOffer(null), []);
   const [editing, setEditing] = useState(false);
   // 임시 디버그 사이드바 (engine/debug-flags.js). ?debug=1 일 때만. 서버 렌더와 맞추려고 마운트 뒤에 켠다.
   const debugOn = useSyncExternalStore(noSubscribe, () => DEBUG_ON, () => false);
@@ -502,7 +504,7 @@ export function HeapRoom({
         isOwner: canEdit,
         unreadNotes: mountData.unreadNotes,
         notesToday: mountData.notesToday,
-        openPayment: () => setNotePayment(true),
+        openPayment: () => setOffer("extraNotes"),
         recordVisit: () => recordVisitAction(data.roomUuid),
         addGuestbook: (name: string) => addGuestbookAction(data.roomUuid, name),
         // 쪽지 쓰기. addNote 는 서버 액션의 답을 그대로 주되 쪽지를 엔진 모양으로 바꿔 준다 (tree-ids.js). input = { body, tint, font, displayName, fontSize, ornament, ornamentColor, spot }
@@ -695,6 +697,7 @@ export function HeapRoom({
             <div className="ts-seg" id="ts-kinds" role="group" aria-label={t("장식 종류", "Ornament type")} />
             <div className="ts-tints ts-swatches" id="ts-swatches" role="group" aria-label={t("장식 색", "Ornament colour")} />
           </div>
+          <OfferRow k="hypeNote" lang={lang} className="ts-row ts-offer" buttonClass="btn ghost" onBuy={() => setOffer("hypeNote")} />
           <div className="ts-row">
             <span id="ts-count" className="ts-count" aria-live="off" />
             <button id="ts-fold" className="btn" type="button">
@@ -900,11 +903,7 @@ export function HeapRoom({
 
       {/* 앨범 수첩 (album-book.tsx). 엔진이 heap:album 을 보내면 연다. 수첩은 이 방의 CSS 를 피해 body 에 띄우고,
           #grid 는 수첩이 열려 있다는 표시로만 남긴다: 엔진과 둘러보기가 다른 창처럼 여긴다 (Esc 가 먼저 닫고, 방 키가 쉰다) */}
-      <CheckoutLeatherModal
-        open={notePayment}
-        onClose={closeNotePayment}
-        order={{ item: t("크리스마스 쪽지 1장", "1 Christmas letter"), quantity: 1, price: "$0.99" }}
-      />
+      <CheckoutLeatherModal open={offer !== null} onClose={closeOffer} order={offer ? offerOrder(offer) : undefined} />
       <div id="grid" hidden={!album} />
       {album &&
         createPortal(
@@ -930,6 +929,7 @@ export function HeapRoom({
               <section className="cb-section">
                 <h3 className="cb-head">{t("이름 남기기", "Leave name")}</h3>
                 {signedIn ? (
+                  <>
                   <form className="gb-form" id="gb-form">
                     <input
                       id="gb-name"
@@ -943,6 +943,10 @@ export function HeapRoom({
                       {t("남기기", "Leave name")}
                     </button>
                   </form>
+                    {/* 유료 상품 (payment/offers.ts): 누르면 결제 팝업 */}
+                    <OfferRow k="hypeEntry" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("hypeEntry")} />
+                    <OfferRow k="extendLimit" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("extendLimit")} />
+                  </>
                 ) : (
                   <p className="cb-empty gb-note" id="gb-login">
                     {t("이름을 남기려면", "To sign, please")}{" "}
@@ -1197,5 +1201,21 @@ function PresenceDebug({ hub }: { hub: PresenceHub }) {
       <br />
       {view.peers || "다른 사람 없음"}
     </p>
+  );
+}
+
+// 유료 상품 한 줄 (payment/offers.ts): 이름과 설명, 오른쪽에 "HYPE · $0.99" 단추. 누르면 결제 팝업 (onBuy)
+function OfferRow({ k, lang, className, buttonClass, onBuy }: { k: OfferKey; lang: Language; className: string; buttonClass: string; onBuy: () => void }) {
+  const o = OFFERS[k];
+  return (
+    <div className={`offer-row ${className}`}>
+      <span className="offer-text">
+        <b>{o.name}</b>
+        <small>{o.desc[lang]}</small>
+      </span>
+      <button type="button" className={buttonClass} onClick={onBuy}>
+        {offerCta(k)}
+      </button>
+    </div>
   );
 }

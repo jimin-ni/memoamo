@@ -19,6 +19,7 @@ import { useLanguage, type Language } from "@/lib/settings/prefs";
 import { catalogueLabel } from "@/lib/heap/catalogue-label";
 import { useLocalize } from "@/lib/i18n/use-localize";
 import { CheckoutLeatherModal } from "@/components/payment/checkout-leather-modal";
+import { ASSET_PRICE } from "@/components/payment/offers";
 
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
 // B8: 방 이름 고치기(체크리스트의 방 이름 단추가 위 막대에 이름 칸을 연다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V, 왼쪽 판 VIEW 의 단추), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
@@ -1198,7 +1199,7 @@ export function RoomEditor({
       <CheckoutLeatherModal
         open={paying !== null}
         onClose={() => setPaying(null)}
-        order={paying ? { item: paying.label, quantity: 1, price: "$3.99" } : undefined}
+        order={paying ? { item: paying.label, quantity: 1, price: ASSET_PRICE } : undefined}
       />
       <div id="ed-why" className="ed-why" hidden />
       {/* 안내와 알림은 한 줄기로 쌓는다: 알림이 길어 줄이 바뀌어도 안내 위에 겹치지 않는다 */}
