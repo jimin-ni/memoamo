@@ -1,6 +1,7 @@
 // 카메라 구도, 크기 맞춤, 프레임 루프.
 import * as THREE from 'three';
 import { HEAP_SIT_Y, SIT_LEGS, SETTLE_TIME, poseSettle } from './figure.js';
+import { TABLE_MOCK, mockSeat } from './table-mock.js'; // [시안]
 
 export function setupLoop(ctx) {
   const {
@@ -38,6 +39,9 @@ export function setupLoop(ctx) {
     const heapK = THREE.MathUtils.clamp(Math.max(spanW / 2.6, spanD / 1.8), 0.55, 1);
     SIT_CAM.target.set(HOST.x, HOST.top, HOST.z + (HOST.box ? 0.2 : 0)); // 상자: 앞쪽 탁자가 화면 아래에 잘리지 않게 조금 앞을 본다
     SIT_CAM.pos.copy(SIT_CAM.target).add(new THREE.Vector3(0, 2.0 * heapK, 2.1 * heapK));
+    // [시안 ?table=] 실제 비율 탁자는 방석이 더미에 가까워, 위 규칙의 카메라가 앉은 머리 뒤로 와 화면 아래를 머리가 가린다.
+    // 방석 0.3 뒤, 윗판 1.55 위 (어깨 너머)에서 내려다본다: 화면 아래 끝이 머리 위를 지난다
+    if (TABLE_MOCK) SIT_CAM.pos.copy(SIT_CAM.target).add(new THREE.Vector3(0, 1.55, mockSeat() + 0.3));
   }
   rehostSitCam();
 

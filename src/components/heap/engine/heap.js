@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { viewsNum, hasThumb } from './format.js';
 import { drawFit, NO_PHOTO, canvasTexture } from './draw.js';
 import { tone } from './palette.js';
+import { TABLE_MOCK } from './table-mock.js'; // [시안]
 
 export function setupHeap(ctx) {
   const {
@@ -38,6 +39,8 @@ export function setupHeap(ctx) {
     // 퍼짐은 카드 수에 따라 줄어든다: 300장이면 그대로, 적을수록 √(n/300) 배 (0.4 배 아래로는 줄이지 않는다). 적은 더미는 가운데에 모인다
     const spread = THREE.MathUtils.clamp(Math.sqrt(((reels?.length ?? 0) + (fanReels?.length ?? 0)) / 300), 0.4, 1);
     PM = Math.min(0.18, HOST.w * 0.15, HOST.d * 0.15); SX = Math.min(0.42, HOST.w * 0.16) * spread; SZ = Math.min(0.28, HOST.d * 0.155) * spread;
+    // [시안 ?table=] 실제 비율 탁자: 퍼짐은 예전 2.6 x 1.8 탁자 위와 같은 넓이로 둔다 (작은 윗판에 높이 쌓이면 더미가 쓰레기통처럼 읽힌다). 윗판 가장자리 안에서만
+    if (TABLE_MOCK && !BOX) { SX = Math.min(0.42 * spread, HOST.w / 2 - PM - 0.12); SZ = Math.min(0.28 * spread, HOST.d / 2 - PM - 0.1); }
     // 흩어진 더미의 높이 격자: 받침 넓이에 카드 반 장만큼 여유를 둔다
     G.x0 = HOST.x - HOST.w / 2 - 0.2; G.z0 = HOST.z - HOST.d / 2 - 0.2;
     G.nx = Math.ceil((HOST.w + 0.4) / G.cell); G.nz = Math.ceil((HOST.d + 0.4) / G.cell);
