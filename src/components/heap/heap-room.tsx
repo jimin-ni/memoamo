@@ -48,7 +48,7 @@ import "./heap-room.css";
 import "../settings/clipboard.css";
 import "./paper-sheet.css";
 import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
-import { CheckoutLeatherModal } from "@/components/payment/checkout-leather-modal";
+import { CheckoutModal } from "@/components/payment/checkout-modal";
 import { OFFERS, offerCta, offerOrder, type OfferKey } from "@/components/payment/offers";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
@@ -903,7 +903,7 @@ export function HeapRoom({
 
       {/* 앨범 수첩 (album-book.tsx). 엔진이 heap:album 을 보내면 연다. 수첩은 이 방의 CSS 를 피해 body 에 띄우고,
           #grid 는 수첩이 열려 있다는 표시로만 남긴다: 엔진과 둘러보기가 다른 창처럼 여긴다 (Esc 가 먼저 닫고, 방 키가 쉰다) */}
-      <CheckoutLeatherModal open={offer !== null} onClose={closeOffer} order={offer ? offerOrder(offer) : undefined} />
+      <CheckoutModal open={offer !== null} onClose={closeOffer} order={offer ? offerOrder(offer) : undefined} />
       <div id="grid" hidden={!album} />
       {album &&
         createPortal(

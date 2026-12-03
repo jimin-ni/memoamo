@@ -1,11 +1,11 @@
 "use client";
 
-// 결제 팝업: 가죽 전표 홀더(leather-holder-frame.tsx: 버건디 받침, 흰 종이, 위를 덮는 말린 갈색 플랩) 안에 영수증.
-// 영수증 디자인은 MEMOAMO payment.svg (380 x 714).
+// 결제 팝업: 회원가입 팝업(onboarding-c/login-popup.tsx)과 같은 종이 쪽지에 테이프 두 장, 비스듬히 붙은 메모 스티커 모양.
+// 종이 질감과 테이프는 onboarding-c 의 Paper 와 onboarding-c.css 를 그대로 쓴다. 안의 영수증 디자인은 MEMOAMO payment.svg (380 x 714).
 //
 // 영수증 칸은 갈아 끼울 수 있다.
-//   <CheckoutLeatherModal open onClose onPay order={...} />            기본 영수증 (CheckoutReceipt)
-//   <CheckoutLeatherModal open onClose onPay><MyReceipt /></CheckoutLeatherModal>   직접 만든 영수증
+//   <CheckoutModal open onClose onPay order={...} />            기본 영수증 (CheckoutReceipt)
+//   <CheckoutModal open onClose onPay><MyReceipt /></CheckoutModal>   직접 만든 영수증
 // 직접 만든 영수증은 useCheckout() 으로 결제 상태(status)와 pay(), close() 를 받는다.
 //
 // 결제 흐름: idle -> paying -> done | error (error 에서 다시 pay() 하면 paying).
@@ -17,7 +17,9 @@ import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/lib/settings/prefs";
-import { LeatherHolderFrame } from "./leather-holder-frame";
+import "../onboarding-c/onboarding-c.css";
+import { Paper, PaperFilters } from "../onboarding-c/paper";
+import { PixelIcon } from "../onboarding-c/icons";
 
 export type CheckoutStatus = "idle" | "paying" | "done" | "error";
 export type CheckoutOrder = { item: string; quantity: number; price: string };
@@ -32,7 +34,7 @@ const CheckoutContext = createContext<CheckoutApi | null>(null);
 
 export function useCheckout(): CheckoutApi {
   const api = useContext(CheckoutContext);
-  if (!api) throw new Error("useCheckout 은 CheckoutLeatherModal 안에서만 쓸 수 있습니다.");
+  if (!api) throw new Error("useCheckout 은 CheckoutModal 안에서만 쓸 수 있습니다.");
   return api;
 }
 
@@ -69,7 +71,7 @@ const TEXT = {
   },
 };
 
-export function CheckoutLeatherModal(props: {
+export function CheckoutModal(props: {
   open: boolean;
   onClose: () => void;
   onPay?: () => Promise<void>;
@@ -97,6 +99,8 @@ function OpenModal({
   const t = TEXT[useLanguage()];
   const ref = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<CheckoutStatus>("idle");
+  // 열린 뒤에만 그리므로(브라우저) 바로 문서를 본다
+  const [needFilters] = useState(() => !document.getElementById("oc-paper"));
 
   useEffect(() => {
     const dialog = ref.current;
@@ -138,26 +142,18 @@ function OpenModal({
         onKeyDown={(e) => e.stopPropagation()}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent p-3 text-ink backdrop:bg-black/55 open:flex sm:p-6"
       >
-        <LeatherHolderFrame
-          className="lh-enter m-auto w-[min(412px,100%)] shrink-0"
-          // 영수증 칸: 디자인 높이 714 + 플랩에 가려지는 자리. 화면이 낮으면 줄고, 넘치는 글은 종이 안에서 스크롤한다
-          sheetClassName="flex h-[min(820px,calc(100dvh-90px))] min-h-[360px] flex-col"
-          overlay={
-            <button
-              type="button"
-              onClick={close}
-              disabled={status === "paying"}
-              aria-label={t.close}
-              className="absolute right-[10px] top-[38px] z-10 grid size-8 place-items-center rounded-full text-[#f3dcc4] hover:bg-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f3dcc4] disabled:opacity-40"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M3 3l10 10M13 3L3 13" />
-              </svg>
+        {/* 종이 필터(#oc-paper, #oc-tape)는 방 화면이 한 번 둔다. 없는 화면(예시 페이지 등)에서만 여기서 둔다 */}
+        {needFilters && <PaperFilters />}
+        {/* 가입 팝업과 같은 카드: 너비 380 (영수증 디자인과 같다), 아래에서 올라와 살짝 기울어 붙는다 */}
+        <div className="oc-modal-card relative m-auto shrink-0">
+          <Paper tape={["tl", "tr"]}>
+            <button type="button" className="oc-close" onClick={close} disabled={status === "paying"} aria-label={t.close}>
+              <PixelIcon name="close" size={20} />
             </button>
-          }
-        >
-          {children ?? (order ? <CheckoutReceipt order={order} /> : null)}
-        </LeatherHolderFrame>
+            {/* 영수증: 디자인 높이 714. 화면이 낮으면 팝업 바깥(dialog)이 스크롤한다 (가입 팝업과 같다) */}
+            <div className="flex min-h-[min(714px,calc(100dvh-48px))] flex-col">{children ?? (order ? <CheckoutReceipt order={order} /> : null)}</div>
+          </Paper>
+        </div>
       </dialog>
     </CheckoutContext.Provider>
   );
@@ -174,7 +170,7 @@ export function CheckoutReceipt({ order }: { order: CheckoutOrder }) {
 
   if (status === "done") {
     return (
-      <div role="status" className="flex flex-1 flex-col px-6 pb-[30px] pt-[18px]">
+      <div role="status" className="flex flex-1 flex-col px-6 pb-[30px] pt-[30px]">
         <h2 className="text-[32px] leading-none">{t.doneTitle}</h2>
         <p className="mt-6 text-[17px]">{t.doneBody}</p>
         <p className="mt-2 text-[17px]">
@@ -193,7 +189,7 @@ export function CheckoutReceipt({ order }: { order: CheckoutOrder }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col px-6 pb-[30px] pt-[18px]">
+    <div className="flex flex-1 flex-col px-6 pb-[30px] pt-[30px]">
       <h2 className="text-[32px] leading-none">{t.title}</h2>
 
       <section className="mt-[80px]">

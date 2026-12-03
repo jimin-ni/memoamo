@@ -18,7 +18,7 @@ import { PieceColour } from "./piece-colour";
 import { useLanguage, type Language } from "@/lib/settings/prefs";
 import { catalogueLabel } from "@/lib/heap/catalogue-label";
 import { useLocalize } from "@/lib/i18n/use-localize";
-import { CheckoutLeatherModal } from "@/components/payment/checkout-leather-modal";
+import { CheckoutModal } from "@/components/payment/checkout-modal";
 import { ASSET_PRICE } from "@/components/payment/offers";
 
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
@@ -1196,7 +1196,7 @@ export function RoomEditor({
           )}
         </div>
       )}
-      <CheckoutLeatherModal
+      <CheckoutModal
         open={paying !== null}
         onClose={() => setPaying(null)}
         order={paying ? { item: paying.label, quantity: 1, price: ASSET_PRICE } : undefined}

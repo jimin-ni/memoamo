@@ -4,7 +4,7 @@
 //   hypeEntry   방명록: 이름 남기기 아래의 HYPE 단추
 //   extendLimit 방명록: 이름 남기기 아래의 UNLOCK 단추
 //   asset       꾸미기: 유료 3D 가구 (room-editor.tsx 의 paidIds)
-import type { CheckoutOrder } from "./checkout-leather-modal";
+import type { CheckoutOrder } from "./checkout-modal";
 
 export type OfferKey = "extraNotes" | "hypeNote" | "hypeEntry" | "extendLimit";
 
