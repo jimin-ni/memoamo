@@ -33,7 +33,7 @@ import {
 } from './tree-note.js';
 import { buildOrnament, KINDS, ORN, MAIN_SWATCHES, ACCENTS } from './tree-ornament.js';
 import { trimTree, buildTopStar, buildFairyLights } from './tree-dress.js';
-import { revealDay } from './tree-ids.js';
+import { revealDay, isHyped } from './tree-ids.js';
 import { setupTreeWrite } from './tree-write.js';
 import { setupTreeOwner } from './tree-owner.js';
 import { setupTreeBox, buildBox } from './tree-box.js';
@@ -186,8 +186,50 @@ function normalise(raw) {
   return out.map((d, i) => [d, i]).sort((a, b) => (key(a[0]) < key(b[0]) ? -1 : key(a[0]) > key(b[0]) ? 1 : a[1] - b[1])).map(x => x[0]);
 }
 
+// HYPE 받은 쪽지 (결제 상품 HYPE NOTE): 장식이 천천히 숨 쉬듯 빛나고 별 두 개가 장식 둘레를 돈다. 번짐은 fx.js 의 bloom 이 맡는다.
+// 별 그림은 Kenney Particle Pack (CC0) 의 star_06, star_07 을 128 px 로 줄인 것이다 (public/heap/fx).
+// d.hyped 가 참이면 HYPE 받은 쪽지다. [임시] 디버그 사이드바의 HYPE 시험(HYPE_TEST)을 켜면 모든 쪽지가 그렇게 보인다.
+const HYPE_STARS = ['/heap/fx/hype-star-06.png', '/heap/fx/hype-star-07.png'];
+const HYPE_ORBIT = 0.062, HYPE_STAR = 0.05; // 별이 도는 반지름과 별 크기 (m, 장식의 가장 긴 변 ORN 은 0.088)
+
 export function setupTree(ctx) {
   const { scene, camera, renderer, canvas, controls, $, on, onDispose, setHint, syncUI, toast, C } = ctx;
+  const hypeTex = HYPE_STARS.map(url => { const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; return t; });
+  onDispose(() => hypeTex.forEach(t => t.dispose()));
+  // 쪽지 하나의 별 두 개. 장식(n.orn.group)에 붙여 장식과 함께 움직인다
+  function addHype(n) {
+    n.hype = hypeTex.map((map, i) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: i ? 0xffe2a0 : 0xfff4dc, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      s.renderOrder = 3; s.userData.phase = i * Math.PI + (n.id.length % 7);
+      n.orn.group.add(s);
+      return s;
+    });
+  }
+  function dropHype(n) {
+    for (const s of n.hype ?? []) { s.removeFromParent(); s.material.dispose(); }
+    n.hype = null;
+  }
+  // 프레임마다: HYPE 받은 쪽지의 빛과 별. 열리거나 움직이는 쪽지는 쉰다 (마우스를 얹은 빛이 그 위에 더해진다)
+  function stepHype(r, t) {
+    for (const n of r.notes.values()) {
+      const on = isHyped(n.data);
+      if (!on) { if (n.hype) { dropHype(n); setGlow(n, 0.3 * n.lift); } continue; }
+      if (!n.hype) addHype(n);
+      const still = !anims.has(n) && n !== opened;
+      const k = reduced ? 1 : 0.5 + 0.5 * Math.sin(t * 2.2 + n.hype[0].userData.phase);
+      if (still) setGlow(n, Math.max(0.3 * n.lift, 0.25 + 0.35 * k));
+      n.hype.forEach((s, i) => {
+        s.visible = still;
+        if (!still) return;
+        const a = reduced ? s.userData.phase : t * (i ? -0.9 : 1.3) + s.userData.phase;
+        s.position.set(Math.cos(a) * HYPE_ORBIT, 0.012 + Math.sin(a * 1.7) * 0.018, Math.sin(a) * HYPE_ORBIT * 0.6 + 0.02);
+        const tw = reduced ? 1 : 0.6 + 0.4 * Math.sin(t * (i ? 4.1 : 3.3) + s.userData.phase);
+        s.scale.setScalar(HYPE_STAR * (i ? 0.7 : 1) * (0.75 + 0.25 * tw));
+        s.material.opacity = 0.45 + 0.55 * tw;
+        s.material.rotation = reduced ? 0 : t * (i ? -0.5 : 0.4);
+      });
+    }
+  }
 
   const baseFov = camera.fov;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -369,7 +411,7 @@ export function setupTree(ctx) {
   }
   function disposeNote(n) {
     n.root.removeFromParent(); n.pivot.removeFromParent();
-    n.pk.dispose(); n.orn.dispose(); n.string?.geometry.dispose();
+    dropHype(n); n.pk.dispose(); n.orn.dispose(); n.string?.geometry.dispose();
   }
   function removeNote(r, n) {
     anims.delete(n); leaving.delete(n);
@@ -777,6 +819,7 @@ export function setupTree(ctx) {
       n.root.position.copy(n.home.p); n.root.position.z += 0.015 * n.lift;
       n.root.scale.setScalar(1 + 0.08 * n.lift); setGlow(n, 0.3 * n.lift);
     }
+    stepHype(r, t);
     reFit();
     for (const [n, an] of anims) {
       applyNote(n, THREE.MathUtils.clamp(n.t + an.dir * an.speed * dt, 0, n.total));

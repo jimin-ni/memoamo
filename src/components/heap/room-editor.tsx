@@ -75,7 +75,6 @@ type EditState = {
 };
 
 const HAND_PREFIX = "hand:";
-const byHand = (m: Model) => m.id.startsWith(HAND_PREFIX);
 const RECENT_KEY = "heap-editor-recent";
 const RECENT_MAX = 12;
 
@@ -341,12 +340,24 @@ function Tile({ m, pic, pressed, disabled, onPick }: { m: Model; pic: string | n
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {pic ? <img src={pic} alt="" draggable={false} /> : <span className="ed-pic" aria-hidden="true" />}
       <span className="ed-name">{m.label}</span>
+      {m.premium && <PremiumSticker lang={lang} />}
       {kinds.length > 0 && (
         <span className="ed-tag" aria-label={`${fnWord}: ${fnText}`}>
           {kinds.map((k) => FN_GLYPH[k]).join(" ")}
         </span>
       )}
     </button>
+  );
+}
+
+// 프리미엄 스티커: 유료 가구 칸의 왼쪽 위 (오른쪽 위는 기능 표시 ed-tag)
+function PremiumSticker({ lang }: { lang: Language }) {
+  return (
+    <span className="ed-premium" role="img" aria-label={lang === "en" ? "Premium" : "프리미엄"}>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M2 12.5 1 4.5l4 3L8 2l3 5.5 4-3-1 8z" fill="currentColor" />
+      </svg>
+    </span>
   );
 }
 
@@ -768,11 +779,8 @@ export function RoomEditor({
         ? allModels.filter(subObj.has)
         : [];
   const showDetails = !!q || cat === "recent" || !!subObj;
-  // 유료 가구: 작은 분류마다 목록의 두 번째, 네 번째, ... 칸 (절반). 찾기와 최근에서도 같은 가구가 유료다.
-  // 엔진이 만드는 방 소품(손 가구: 방명록, 사진 더미, 액자 …)은 방의 기능이 걸려 있어 늘 무료다.
-  const paidIds = new Set(
-    cats.flatMap((c) => c.subs.flatMap((s) => allModels.filter((m) => s.has(m) && !byHand(m)).filter((_, i) => i % 2 === 1).map((m) => m.id))),
-  );
+  // 유료 가구: catalogue.json 에서 premium 이 붙은 가구. 찾기와 최근에서도 같다. 손 가구(방명록, 사진 더미 …)는 카탈로그 밖이라 늘 무료다
+  const paidIds = new Set(allModels.filter((m) => m.premium).map((m) => m.id));
   // 큰 분류를 누르면 그것만 남고 작은 분류가 열린다 (작은 분류가 하나면 바로 가구). 고른 것을 다시 누르면 모두 보인다
   const pickCat = (key: string) => {
     if (cat === key) {

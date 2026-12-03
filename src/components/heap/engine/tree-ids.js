@@ -4,6 +4,10 @@
 // 첫 화면(heap-room.tsx)과 폴링(live.js)이 같은 함수를 쓴다.
 //
 // 이 파일은 three 를 읽지 않는다.
+import { HYPE_TEST } from './debug-flags.js';
+
+// HYPE 받은 쪽지인가 (결제 상품 HYPE NOTE). [임시] 디버그 사이드바의 HYPE 시험을 켜면 모든 쪽지가 그렇다
+export const isHyped = d => HYPE_TEST.on || !!d?.hyped;
 
 export const TINT_VALUES = {
   ivory: '#f4e8c8',

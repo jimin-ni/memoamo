@@ -687,6 +687,8 @@ export async function addGuestbookEntry(
   name: string,
   // 판정 결과. 부르는 쪽(actions.ts)이 트랜잭션 밖에서 screenText로 먼저 판정한다.
   screening: { result: ScreenResult; privileged: boolean },
+  // 이름 길이의 위 한도 (EXTEND LIMIT 를 샀으면 더 길다, actions.ts 가 정한다)
+  nameMax: number = HEAP_POLICY.guestbookNameMaxChars,
 ): Promise<
   | { ok: true; entry: HeapGuestbookEntry; notice: SaveNotice }
   | Fail<"not-found" | "invalid-name" | "rate-limited">
@@ -694,7 +696,7 @@ export async function addGuestbookEntry(
   if (!isUuid(roomId)) return fail("not-found");
   const trimmed = name.trim();
   const length = charLength(trimmed);
-  if (length < 1 || length > HEAP_POLICY.guestbookNameMaxChars) return fail("invalid-name");
+  if (length < 1 || length > Math.min(nameMax, HEAP_POLICY.guestbookNameMaxCharsExtended)) return fail("invalid-name");
 
   return db.transaction(async (tx) => {
     const rooms = await tx

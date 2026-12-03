@@ -31,7 +31,7 @@ import { toEngineNote } from "./engine/tree-ids";
 import { blockHeapAuthorAction, hidePersonAction, reportHeapPostAction } from "@/lib/heap/moderation-actions";
 import type { HeapSurface } from "@/lib/moderation/repo";
 import { MODERATION_TEXT } from "@/lib/moderation/policy";
-import { ANIM_TEST, DEBUG_ON, SHADOW_TEST, saveDebugFlags } from "./engine/debug-flags";
+import { ANIM_TEST, DEBUG_ON, HYPE_TEST, SHADOW_TEST, saveDebugFlags } from "./engine/debug-flags";
 import { FX, FX_GROUPS, resetFx, saveFx } from "./engine/fx-flags";
 import { authClient } from "@/lib/auth-client";
 
@@ -215,6 +215,13 @@ export function HeapRoom({
     ANIM_TEST[key] = !ANIM_TEST[key];
     saveDebugFlags();
     setAnimTest({ ...ANIM_TEST });
+  };
+  // [임시] HYPE 시험: 모든 쪽지를 HYPE 받은 쪽지처럼 (engine/tree.js 가 프레임마다 읽는다)
+  const [hypeTest, setHypeTest] = useState(HYPE_TEST.on);
+  const toggleHype = () => {
+    HYPE_TEST.on = !HYPE_TEST.on;
+    saveDebugFlags();
+    setHypeTest(HYPE_TEST.on);
   };
   // 그림자 보기: room 방 안만(기본), all 방 밖까지, none 모두 감추기 (engine/shell.js 의 applyShadowMode)
   const [shadowMode, setShadowMode] = useState(SHADOW_TEST.mode);
@@ -636,6 +643,9 @@ export function HeapRoom({
                 </button>
                 <button type="button" aria-pressed={animTest.bauble} onClick={() => toggleAnim("bauble")}>
                   장식 열기 {animTest.bauble ? "켬" : "끔"}
+                </button>
+                <button type="button" aria-pressed={hypeTest} onClick={toggleHype}>
+                  HYPE 시험 {hypeTest ? "켬" : "끔"}
                 </button>
                 <label className="debug-select">
                   그림자

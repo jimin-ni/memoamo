@@ -25,7 +25,7 @@ import {
   applyNote, writeText, eraseText, fitText, fitLine, sizeRangeFor, frontTextBox, loadNoteFonts, NOTE_FONTS, SHEET, N_FLY, ease,
 } from './tree-note.js';
 import { KINDS, kindLabel, MAIN_SWATCHES } from './tree-ornament.js';
-import { TINT_VALUES, FONT_VALUES, noteDate } from './tree-ids.js';
+import { TINT_VALUES, FONT_VALUES, noteDate, isHyped } from './tree-ids.js';
 import { tr } from './lang.js';
 
 // ---------- 순수 함수 ----------
@@ -456,6 +456,7 @@ export function setupTreeWrite(ctx, T) {
       // 가득 차서 내려간 쪽지는 쪽지함으로: 자리를 비운 채로 합친다
       ctx.mergeTreeNotes([note, ...(evicted ? [{ ...evicted, y: null, angle: null }] : [])], []);
       const hung = Number.isFinite(note.y) && Number.isFinite(note.angle);
+      if (hung && isHyped(note)) ctx.hypeChime?.();
       // 판정 안내(경고, 연락처, 검토, 자해 상담 안내)가 있으면 그것을 오래 보여 준다. 쪽지는 쪽지함에 작성자만 보이게 있다.
       if (res.notice?.text) { toast(res.notice.text); ctx.toastTimer = 8; }
       else toast(hung ? tr('트리에 달았어요', 'Hung on the tree') : spot || why === 'full' ? tr('트리가 가득 차서 쪽지함에 넣었어요', 'The tree is full, so it went into the letter box') : tr('쪽지함에 넣었어요', 'Put in the letter box'));

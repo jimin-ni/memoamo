@@ -36,7 +36,8 @@ export type Item = {
 };
 // mount: 벽에 거는 것, 천장에 다는 것, 벽 조각 ("wall" | "ceiling" | "structure"). 벽 조각은 꾸미기 독에 나오지 않는다 (room-editor.tsx).
 // parts: 따로 칠할 수 있는 부분 (catalogue.json, 색 묶음 C2)
-export type Model = { id: string; label: string; category: string; w?: number; d?: number; mount?: string; parts?: string[] };
+// premium: 유료 가구 (catalogue.json 의 가구마다 붙인다). 꾸미기에서 프리미엄 스티커가 붙고, 누르면 결제 팝업이 뜬다
+export type Model = { id: string; label: string; category: string; w?: number; d?: number; mount?: string; parts?: string[]; premium?: boolean };
 
 // 엔진이 직접 만드는 가구의 이름 (engine/edit.js의 HAND_LABEL과 같다).
 export const HAND_LABEL: Record<string, string> = {

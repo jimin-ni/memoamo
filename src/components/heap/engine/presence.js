@@ -19,6 +19,25 @@ const r2 = v => Math.round(v * 100) / 100;
 const ang = a => r2(wrapAngle(a));
 const xz = v => [r2(v.x), r2(v.z)];
 
+// 크리에이터 스티커 (이름표 옆). 글자는 textContent 로만 넣는다
+function creatorSticker() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const badge = document.createElement('span');
+  badge.setAttribute('role', 'img');
+  badge.setAttribute('aria-label', tr('이 방의 크리에이터', 'Creator of this room'));
+  badge.style.cssText = 'display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 6px 1px 4px;border-radius:5px;background:#A6613C;color:#fbf6ec;font-size:10px;line-height:1.4;vertical-align:1px;box-shadow:0 1px 2px rgba(0,0,0,.25)';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', '11'); svg.setAttribute('height', '11'); svg.setAttribute('aria-hidden', 'true');
+  const star = document.createElementNS(NS, 'path');
+  star.setAttribute('d', 'M8 1.2l2 4.3 4.7.5-3.5 3.2 1 4.6L8 11.5l-4.2 2.3 1-4.6L1.3 6l4.7-.5z');
+  star.setAttribute('fill', 'currentColor');
+  svg.appendChild(star);
+  const word = document.createElement('span');
+  word.textContent = tr('크리에이터', 'Creator');
+  badge.append(svg, word);
+  return badge;
+}
+
 export function setupPresence(ctx) {
   const client = ctx.opts.presence;
   if (!client) return;
@@ -53,12 +72,8 @@ export function setupPresence(ctx) {
     const tag = document.createElement('div');
     tag.textContent = String(name ?? '').slice(0, 24);
     // 방 주인 표시: 서버가 서명된 티켓으로 정한 사람에게만. 이름은 누구나 지을 수 있으므로 이것이 진짜 주인을 가린다
-    if (owner === true) {
-      const badge = document.createElement('span');
-      badge.textContent = tr('방 주인', 'Owner');
-      badge.style.cssText = 'margin-left:6px;padding:0 6px;border-radius:999px;background:#A6613C;color:#fbf6ec;font-size:10px';
-      tag.appendChild(badge);
-    }
+    // 크리에이터 스티커: 이 캐릭터가 이 방의 크리에이터라는 표시 (꾸미기의 프리미엄 스티커와 한 벌, 클레이 바탕에 흰 별)
+    if (owner === true) tag.appendChild(creatorSticker());
     tag.style.cssText = 'position:absolute;transform:translate(-50%,-100%);padding:2px 8px;border-radius:999px;background:rgba(251,246,236,.86);color:#3a2a22;font:600 12px/1.4 var(--font-pretendard, sans-serif);white-space:nowrap';
     tags.appendChild(tag);
     const it = { fig, tag, state: state || 'idle', path: [], target: null, seat: null, heapSpot: null, pop: 0, leaving: false };

@@ -342,6 +342,9 @@
 .heap-room .ed-side .ed-tile:hover .ed-name, .heap-room .ed-side .ed-tile:focus-visible .ed-name, .heap-room .ed-side .ed-tile[aria-pressed="true"] .ed-name { opacity: 1; }
 .heap-room .ed-side .ed-tile[aria-pressed="true"] { border: 2px solid var(--cp-ink); }
 .heap-room .ed-side .ed-tile:disabled { opacity: 0.5; cursor: default; }
+/* 프리미엄 스티커 (유료 가구): 왼쪽 위의 머스터드 왕관 */
+.heap-room .ed-side .ed-tile .ed-premium { position: absolute; left: calc(8 * var(--u)); top: calc(8 * var(--u)); display: grid; place-items: center; width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: calc(6 * var(--u)); background: #d4a537; color: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.heap-room .ed-side .ed-tile .ed-premium svg { width: 70%; height: 70%; }
 .heap-room .ed-side .ed-tile .ed-tag { position: absolute; right: calc(8 * var(--u)); top: calc(8 * var(--u)); padding: 0 calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--cp-ink); color: #fff; font-size: calc(16 * var(--u)); line-height: 1.5; }
 .heap-room .ed-side .ed-search { width: calc(290 * var(--u)); }
 .heap-room .ed-side .ed-credit { margin-top: calc(48 * var(--u)); font-size: calc(15 * var(--u)); color: var(--cp-ash); text-decoration: none; }

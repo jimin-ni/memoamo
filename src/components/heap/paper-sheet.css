@@ -201,6 +201,35 @@
   font: 600 max(11px, calc(17 * var(--u))) / 1 var(--font-display);
   text-transform: uppercase;
 }
+/* HYPE ENTRY: 머스터드 테두리, 따뜻한 바탕, 오른쪽 위에서 반짝이는 별 (Kenney Particle Pack star_06, CC0) */
+.cb-root .gb-card.hyped {
+  border: calc(2 * var(--u)) solid #d4a537;
+  background: #fbf1d6;
+  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(212, 165, 55, 0.18), 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(212, 165, 55, 0.45);
+}
+.cb-root .gb-card.hyped::after {
+  content: "";
+  position: absolute;
+  top: calc(6 * var(--u));
+  right: calc(6 * var(--u));
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  background: #d4a537;
+  -webkit-mask: url("/heap/fx/hype-star-06.png") center / contain no-repeat;
+  mask: url("/heap/fx/hype-star-06.png") center / contain no-repeat;
+  animation: gb-twinkle 2.4s ease-in-out infinite;
+}
+@keyframes gb-twinkle {
+  50% {
+    transform: scale(0.72) rotate(25deg);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb-root .gb-card.hyped::after {
+    animation: none;
+  }
+}
 /* 0013: 내려간 이름(삭제 문구)과 판정에 걸려 쓴 사람에게만 보이는 이름 */
 .cb-root .gb-card.removed .gb-name {
   font: 400 max(12px, calc(20 * var(--u))) / 1.4 var(--font-oc-body), var(--font-text);

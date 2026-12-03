@@ -14,6 +14,13 @@ export const CREDITS: CreditGroup[] = [
     ],
   },
   {
+    title: ["효과", "Effects"],
+    items: [
+      { name: "Particle Pack", by: "Kenney", license: "CC0 1.0", url: "https://kenney.nl/assets/particle-pack" },
+      { name: "Interface Sounds", by: "Kenney", license: "CC0 1.0", url: "https://kenney.nl/assets/interface-sounds" },
+    ],
+  },
+  {
     title: ["데이터셋", "Datasets"],
     items: [
       {

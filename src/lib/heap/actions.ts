@@ -19,6 +19,7 @@ import {
 } from "./notes-repo";
 import { checkRoomName } from "./slug";
 import { getViewer, type Viewer } from "@/lib/session";
+import { guestbookNameLimit } from "@/lib/payment/entitlements";
 import { countLinks } from "@/lib/moderation/contact";
 import { noticeFor, type ModerationNotice } from "@/lib/moderation/notice";
 import { MODERATION_POLICY, MODERATION_TEXT } from "@/lib/moderation/policy";
@@ -91,11 +92,13 @@ export async function addGuestbookAction(
   if (typeof name !== "string") return fail("invalid-name");
   const trimmed = name.trim();
   const length = Array.from(trimmed).length;
-  if (length < 1 || length > HEAP_POLICY.guestbookNameMaxChars) return fail("invalid-name");
+  // 이름 길이: 기본 guestbookNameMaxChars, EXTEND LIMIT 를 샀으면 더 길게 (payment/entitlements.ts)
+  const nameMax = await guestbookNameLimit(viewer.id);
+  if (length < 1 || length > nameMax) return fail("invalid-name");
 
   const gate = await screenForHeap(viewer, roomId, "guestbook", trimmed);
   if (!gate.ok) return gate;
-  const result = await addGuestbookEntry(roomId, viewer.id, trimmed, gate.screening);
+  const result = await addGuestbookEntry(roomId, viewer.id, trimmed, gate.screening, nameMax);
   if (!result.ok) return fail(result.reason);
   const { entry } = result;
   return {

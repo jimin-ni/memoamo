@@ -1,7 +1,7 @@
 // 다른 사람이 남긴 것: 방명록, 방문 수, 올라온 팬 작품. 주기적으로 읽어 온다.
 import { el, bindOverlay } from './dom.js';
 import { fmtDay, reelKey } from './format.js';
-import { toEngineNote } from './tree-ids.js';
+import { toEngineNote, isHyped } from './tree-ids.js';
 import { tr, msg, onLanguage } from './lang.js';
 
 export function setupLive(ctx) {
@@ -70,7 +70,7 @@ export function setupLive(ctx) {
 
   // 방명록: 이름과 날짜만. 줄은 DB 행 { id, name, createdAt(ISO) } 이고 최신이 먼저이며, 페이지, 폴링, 방문자 자신의 제출에서 id 로 합친다.
   // screen(0013): removed 는 이름 자리에 서버가 삭제 문구를 넣어 보낸다. blocked·held 는 쓴 사람에게만 온다.
-  const gbRow = e => ({ id: e.id, name: e.name, createdAt: e.createdAt, ...(e.screen ? { screen: e.screen } : {}), ...(e.mine ? { mine: true } : {}) });
+  const gbRow = e => ({ id: e.id, name: e.name, createdAt: e.createdAt, ...(e.screen ? { screen: e.screen } : {}), ...(e.mine ? { mine: true } : {}), ...(e.hyped ? { hyped: true } : {}) });
   // 0013 남의 줄: 신고(방 주인·관리자), 차단(방 주인·관리자는 쓰기 막기, 다른 사람은 나에게서 가리기). 확인은 그 줄 안에서 한 번 더 묻는다.
   const canModerate = !!DATA.canModerate;
   let gbAsk = null; // { id, kind: 'report' | 'block' }
@@ -145,7 +145,8 @@ export function setupLive(ctx) {
     if (ctx.creatorDay) list.appendChild(gbCard('owner', creator.name, mdy(ctx.creatorDay), tr('주인', 'Host'))); // 다녀감: 방 주인의 카드가 맨 앞
     for (const e of gbSorted()) {
       const day = mdy(fmtDay(e.createdAt));
-      const card = gbCard(e.screen ? (e.screen === 'removed' ? 'removed' : 'mine-only') : '',
+      // HYPE ENTRY 를 받은 이름은 머스터드 테두리와 반짝이는 별 (paper-sheet.css 의 .gb-card.hyped). [임시] HYPE 시험을 켜면 모든 이름이 그렇다
+      const card = gbCard(e.screen ? (e.screen === 'removed' ? 'removed' : 'mine-only') : isHyped(e) ? 'hyped' : '',
         e.screen === 'removed' ? msg(e.name) : e.name, // 내려간 줄은 이름 대신 삭제 안내(서버 원문)
         e.screen === 'blocked' || e.screen === 'held' ? `${day} · ${tr('나에게만 보여요', 'Only visible to you')}` : day,
         tr('방문자', 'Public'));
