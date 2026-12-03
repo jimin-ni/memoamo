@@ -34,22 +34,3 @@ export function buildLowTable(ctx, g, it, build) {
   add(mergeFlat(panel), wood);
   return { hw: w / 2 + 0.25, hd: d / 2 + 0.25 };
 }
-
-// [개발 서버에서만] ?refit=1: 예전 탁자(2.6 x 1.8, 높이 0.56) 위에 저장된 물건을 새 윗판으로 옮겨 보인다. 저장하지 않는다.
-// DB 는 .claude/session-artifacts/db/table-refit.mjs 가 같은 셈으로 고친다. 그 뒤에는 이 미리보기를 지운다
-export const REFIT_PREVIEW = typeof window !== 'undefined' && process.env.NODE_ENV !== 'production' && new URLSearchParams(window.location.search).get('refit') === '1';
-export function refitPreview(items) {
-  const OLD = { hx: 1.3, hz: 0.9, top: 0.56 }, out = items.map(it => ({ ...it })), gone = new Set();
-  for (const t of out.filter(it => it.type === 'lowTable')) {
-    const a = THREE.MathUtils.degToRad(t.rot || 0), cos = Math.cos(a), sin = Math.sin(a);
-    for (const it of out) {
-      if (it === t || Math.abs((it.y || 0) - OLD.top) > 0.04) continue;
-      const dx = it.x - t.x, dz = it.z - t.z, lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
-      if (Math.abs(lx) > OLD.hx || Math.abs(lz) > OLD.hz) continue;
-      if (it.type === 'projector') { gone.add(it); continue; } // 휴대폰은 버블로 들어가는 길이라 탁자에 남긴다 (Yoon, 2026-12-03)
-      const nx = lx * (LOW_TABLE.w / 2 - 0.16) / OLD.hx, nz = lz * (LOW_TABLE.d / 2 - 0.12) / OLD.hz;
-      Object.assign(it, { x: t.x + nx * cos + nz * sin, z: t.z - nx * sin + nz * cos, y: LOW_TABLE.top });
-    }
-  }
-  return out.filter(it => !gone.has(it));
-}
