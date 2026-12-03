@@ -1,8 +1,10 @@
 "use client";
 
 // 결제 팝업 예시: 기본 영수증과, 직접 만든 영수증을 끼운 경우.
+// 가죽 홀더 틀(LeatherHolderFrame) 예시: 스튜디오 바닥 위에 SVG 템플릿 파일(/payment/template.svg)과 더미 템플릿.
 import { useState } from "react";
 import { CheckoutLeatherModal, useCheckout, type CheckoutOrder } from "@/components/payment/checkout-leather-modal";
+import { LeatherHolderFrame } from "@/components/payment/leather-holder-frame";
 
 const ORDER: CheckoutOrder = { item: "3D Asset", quantity: 1, price: "$3.99" };
 
@@ -34,6 +36,15 @@ export function CheckoutDemo() {
       <CheckoutLeatherModal open={open === "custom"} onClose={close} onPay={fakePay(fail)}>
         <MyReceipt />
       </CheckoutLeatherModal>
+
+      <h2 className="mt-8 text-[24px]">Frame + SVG template</h2>
+      {/* SVG 파일은 너비에 맞추면 viewBox 비율(380 x 714) 그대로 들어간다 */}
+      <LeatherHolderFrame studio className="rounded-[6px] px-8 py-12">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 손으로 만든 SVG 템플릿을 그대로 보인다 */}
+        <img src="/payment/template.svg" alt="Payment template" className="block h-auto w-full" />
+      </LeatherHolderFrame>
+      <h2 className="mt-8 text-[24px]">Frame + dummy</h2>
+      <LeatherHolderFrame studio className="rounded-[6px] px-8 py-12" />
     </main>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-// 결제 팝업: 버건디 가죽 계산서 홀더 (윗장은 위로 젖혀 있고, 경첩 띠에 황동 나사 두 개, 안에 흰 영수증).
-// 질감은 checkout-leather.css, 배치는 Tailwind. 영수증 디자인은 MEMOAMO payment.svg (380 x 714).
+// 결제 팝업: 가죽 전표 홀더(leather-holder-frame.tsx: 버건디 받침, 흰 종이, 위를 덮는 말린 갈색 플랩) 안에 영수증.
+// 영수증 디자인은 MEMOAMO payment.svg (380 x 714).
 //
 // 영수증 칸은 갈아 끼울 수 있다.
 //   <CheckoutLeatherModal open onClose onPay order={...} />            기본 영수증 (CheckoutReceipt)
@@ -13,11 +13,11 @@
 //   onPay 가 없으면 보여 주기만 한다: 결제하기를 눌러도 아무 일이 없다 (아직 결제를 붙이지 않은 곳: 방의 쪽지 한도, 꾸미기의 유료 가구).
 // 닫기: 바깥(백드롭) 누르기, Esc, 닫기 단추. 네이티브 <dialog> 의 showModal 이라 포커스가 팝업 안에 갇힌다.
 // 방 위에 띄우므로 body 에 그린다 (방의 CSS 를 피한다). 열려 있는 동안의 키는 방 엔진(window keydown)에 넘기지 않는다.
-import "./checkout-leather.css";
 import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/lib/settings/prefs";
+import { LeatherHolderFrame } from "./leather-holder-frame";
 
 export type CheckoutStatus = "idle" | "paying" | "done" | "error";
 export type CheckoutOrder = { item: string; quantity: number; price: string };
@@ -48,7 +48,6 @@ const TEXT = {
     paypal: "PayPal",
     submit: "결제하기",
     paying: "결제 중...",
-    needs: "약관에 동의하고 PayPal 을 골라 주세요.",
     failed: "결제하지 못했어요. 다시 시도해 주세요.",
     doneTitle: "결제 완료",
     doneBody: "주문이 완료되었어요.",
@@ -64,7 +63,6 @@ const TEXT = {
     paypal: "PayPal",
     submit: "Submit order",
     paying: "Processing...",
-    needs: "Agree to the terms and choose PayPal.",
     failed: "Payment failed. Please try again.",
     doneTitle: "Payment complete",
     doneBody: "Your order is complete.",
@@ -140,38 +138,26 @@ function OpenModal({
         onKeyDown={(e) => e.stopPropagation()}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent p-3 text-ink backdrop:bg-black/55 open:flex sm:p-6"
       >
-        {/* 위 여백 46px 은 젖힌 윗장 자리 */}
-        <div className="ckl ckl-open relative m-auto w-[min(412px,100%)] shrink-0 pt-[46px]">
-          {/* 젖힌 윗장 (안쪽 스웨이드). 아래 가장자리(46px)가 홀더 위 가장자리에 붙는다. 뒤로 젖혀져 보이는 높이는 약 40px */}
-          <div aria-hidden="true" className="ckl-flap absolute inset-x-[2px] top-[-14px] h-[60px] rounded-t-[14px]" />
-
-          {/* 홀더 뒤판: 위 40px 은 경첩 띠, 그 아래 영수증 */}
-          <div className="ckl-leather relative rounded-[14px] px-[14px] pb-[16px] pt-[40px]">
-            <span aria-hidden="true" className="ckl-stitch" />
-
-            {/* 경첩 띠: 영수증 위 가장자리를 12px 덮는다 */}
-            <div className="ckl-leather absolute inset-x-0 top-0 z-10 h-[52px] rounded-t-[14px] shadow-[0_4px_6px_rgba(0,0,0,0.35)]">
-              <span aria-hidden="true" className="ckl-screw absolute left-[22%] top-[17px] [--ckl-slot:35deg]" />
-              <span aria-hidden="true" className="ckl-screw absolute right-[22%] top-[17px] [--ckl-slot:-20deg]" />
-              <button
-                type="button"
-                onClick={close}
-                disabled={status === "paying"}
-                aria-label={t.close}
-                className="absolute right-[10px] top-[10px] grid size-8 place-items-center rounded-full text-[#f3dcc4] hover:bg-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f3dcc4] disabled:opacity-40"
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M3 3l10 10M13 3L3 13" />
-                </svg>
-              </button>
-            </div>
-
-            {/* 영수증: 디자인 높이 714. 화면이 낮으면 줄고, 넘치는 글은 이 안에서 스크롤한다 */}
-            <div className="ckl-paper flex h-[min(714px,calc(100dvh-150px))] min-h-[280px] flex-col overflow-y-auto rounded-[3px]">
-              {children ?? (order ? <CheckoutReceipt order={order} /> : null)}
-            </div>
-          </div>
-        </div>
+        <LeatherHolderFrame
+          className="lh-enter m-auto w-[min(412px,100%)] shrink-0"
+          // 영수증 칸: 디자인 높이 714 + 플랩에 가려지는 자리. 화면이 낮으면 줄고, 넘치는 글은 종이 안에서 스크롤한다
+          sheetClassName="flex h-[min(820px,calc(100dvh-90px))] min-h-[360px] flex-col"
+          overlay={
+            <button
+              type="button"
+              onClick={close}
+              disabled={status === "paying"}
+              aria-label={t.close}
+              className="absolute right-[10px] top-[38px] z-10 grid size-8 place-items-center rounded-full text-[#f3dcc4] hover:bg-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f3dcc4] disabled:opacity-40"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M3 3l10 10M13 3L3 13" />
+              </svg>
+            </button>
+          }
+        >
+          {children ?? (order ? <CheckoutReceipt order={order} /> : null)}
+        </LeatherHolderFrame>
       </dialog>
     </CheckoutContext.Provider>
   );
@@ -188,7 +174,7 @@ export function CheckoutReceipt({ order }: { order: CheckoutOrder }) {
 
   if (status === "done") {
     return (
-      <div role="status" className="flex flex-1 flex-col px-6 pb-[30px] pt-[30px]">
+      <div role="status" className="flex flex-1 flex-col px-6 pb-[30px] pt-[18px]">
         <h2 className="text-[32px] leading-none">{t.doneTitle}</h2>
         <p className="mt-6 text-[17px]">{t.doneBody}</p>
         <p className="mt-2 text-[17px]">
@@ -207,7 +193,7 @@ export function CheckoutReceipt({ order }: { order: CheckoutOrder }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col px-6 pb-[30px] pt-[30px]">
+    <div className="flex flex-1 flex-col px-6 pb-[30px] pt-[18px]">
       <h2 className="text-[32px] leading-none">{t.title}</h2>
 
       <section className="mt-[80px]">
@@ -260,16 +246,10 @@ export function CheckoutReceipt({ order }: { order: CheckoutOrder }) {
           type="button"
           onClick={() => void pay()}
           disabled={!ready || paying}
-          aria-describedby={ready ? undefined : "ckl-needs"}
           className="h-[54px] w-full rounded-[5px] bg-rewards-red font-[family-name:var(--font-display)] text-[20px] font-medium uppercase text-white hover:bg-rewards-red-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           {paying ? t.paying : t.submit}
         </button>
-        {!ready && (
-          <p id="ckl-needs" className="text-center text-[12px] text-ash">
-            {t.needs}
-          </p>
-        )}
       </div>
     </div>
   );
