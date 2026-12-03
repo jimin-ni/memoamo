@@ -212,6 +212,8 @@ export const heapGuestbook = pgTable("heap_guestbook", {
   screenedAt: timestamp("screened_at", { withTimezone: true }),
   statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
   normalizedHash: text("normalized_hash"),
+  // 0027. HYPE ENTRY 를 받은 시각. null 이면 HYPE 없음
+  hypedAt: timestamp("hyped_at", { withTimezone: true }),
 });
 
 // 개인 차단 (0013). 보는 사람에게서만 상대의 쪽지·방명록·방 안 캐릭터를 가린다. 쓰기는 막지 않는다.
@@ -299,6 +301,13 @@ export const heapNotes = pgTable("heap_notes", {
   screenStatus: text("screen_status", { enum: SCREEN_STATUSES }).notNull().default("published"),
   screenedAt: timestamp("screened_at", { withTimezone: true }),
   normalizedHash: text("normalized_hash"),
+  // 0026. AI 스크리닝 사후 재판정 (none, pending, done, failed)
+  openaiStatus: text("openai_status"),
+  recheckStatus: text("recheck_status").notNull().default("none"),
+  recheckAttempts: integer("recheck_attempts").notNull().default(0),
+  recheckedAt: timestamp("rechecked_at", { withTimezone: true }),
+  // 0027. HYPE NOTE 를 받은 시각. null 이면 HYPE 없음
+  hypedAt: timestamp("hyped_at", { withTimezone: true }),
 });
 
 // 방 주인의 답장. 쪽지 하나에 답장 하나.
@@ -324,6 +333,38 @@ export const heapOpenCounts = pgTable("heap_open_counts", {
 });
 
 // 실패 시도 제한(DB 기반). key는 앱이 정하고, 창이 지나면 앱이 window_start와 count를 되돌린다.
+// 결제 (0027). 주문: 무엇을 샀나. 금액은 센트. user_id 는 계정을 지워도 남도록 null 이 될 수 있다
+export const paymentOrders = pgTable("payment_orders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id"),
+  product: text("product").notNull(),
+  roomId: uuid("room_id"),
+  targetId: uuid("target_id"),
+  assetId: text("asset_id"),
+  quantity: integer("quantity").notNull().default(1),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull().default("USD"),
+  status: text("status").notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+});
+
+// 결제 (0027). 거래: 결제사와 오간 돈 한 번 (charge, refund)
+export const paymentTransactions = pgTable("payment_transactions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orderId: uuid("order_id").notNull(),
+  kind: text("kind").notNull(),
+  provider: text("provider").notNull(),
+  providerRef: text("provider_ref"),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull(),
+  status: text("status").notNull().default("pending"),
+  reason: text("reason"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // 결제 (0027). 남은 횟수: EXTEND LIMIT 처럼 쓸 때마다 줄어드는 상품. (user_id, product) 가 한 줄
 export const paymentCredits = pgTable("payment_credits", {
   id: uuid("id").primaryKey().defaultRandom(),
