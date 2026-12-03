@@ -10,10 +10,13 @@
 //
 // 결제 흐름: idle -> paying -> done | error (error 에서 다시 pay() 하면 paying).
 //   onPay 가 실제 결제를 맡는다 (끝나면 resolve, 실패하면 throw). 결제 중에는 닫히지 않는다.
+//   onPay 가 없으면 보여 주기만 한다: 결제하기를 눌러도 아무 일이 없다 (아직 결제를 붙이지 않은 곳: 방의 쪽지 한도, 꾸미기의 유료 가구).
 // 닫기: 바깥(백드롭) 누르기, Esc, 닫기 단추. 네이티브 <dialog> 의 showModal 이라 포커스가 팝업 안에 갇힌다.
+// 방 위에 띄우므로 body 에 그린다 (방의 CSS 를 피한다). 열려 있는 동안의 키는 방 엔진(window keydown)에 넘기지 않는다.
 import "./checkout-leather.css";
 import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLanguage } from "@/lib/settings/prefs";
 
 export type CheckoutStatus = "idle" | "paying" | "done" | "error";
@@ -71,7 +74,7 @@ const TEXT = {
 export function CheckoutLeatherModal(props: {
   open: boolean;
   onClose: () => void;
-  onPay: () => Promise<void>;
+  onPay?: () => Promise<void>;
   // 기본 영수증에 쓰는 주문 (children 을 넘기면 쓰지 않는다)
   order?: CheckoutOrder;
   // 직접 만든 영수증. 없으면 기본 영수증
@@ -79,7 +82,7 @@ export function CheckoutLeatherModal(props: {
 }) {
   // 닫혀 있으면 그리지 않는다. 열 때마다 새로 그려 결제 상태가 idle 에서 시작한다
   if (!props.open) return null;
-  return <OpenModal {...props} />;
+  return createPortal(<OpenModal {...props} />, document.body);
 }
 
 function OpenModal({
@@ -89,7 +92,7 @@ function OpenModal({
   children,
 }: {
   onClose: () => void;
-  onPay: () => Promise<void>;
+  onPay?: () => Promise<void>;
   order?: CheckoutOrder;
   children?: ReactNode;
 }) {
@@ -107,7 +110,7 @@ function OpenModal({
   };
 
   const pay = async () => {
-    if (status === "paying" || status === "done") return;
+    if (!onPay || status === "paying" || status === "done") return;
     setStatus("paying");
     try {
       await onPay();
@@ -133,6 +136,8 @@ function OpenModal({
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
+        // 방 엔진은 window 에서 키를 받는다 (이동, Esc). 팝업 안의 키는 거기까지 가지 않게 한다 (Esc 로 닫기는 dialog 의 기본 동작이라 그대로다)
+        onKeyDown={(e) => e.stopPropagation()}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent p-3 text-ink backdrop:bg-black/55 open:flex sm:p-6"
       >
         {/* 위 여백 46px 은 젖힌 윗장 자리 */}

@@ -43,6 +43,7 @@ async function SimRoom({ searchParams }: Props) {
     notes: [],
     noteRevealAt: null,
     unreadNotes: 0,
+    notesToday: 0,
   };
   return (
     <div className={`${pretendard.variable}`}>

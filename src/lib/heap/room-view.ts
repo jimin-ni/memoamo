@@ -96,6 +96,7 @@ function toRoomData(
     })),
     noteRevealAt: snapshot.noteRevealAt ? snapshot.noteRevealAt.toISOString() : null,
     unreadNotes: snapshot.unreadNotes,
+    notesToday: snapshot.notesToday,
     creatorVisit: snapshot.room.creatorVisitedAt ? formatDay(snapshot.room.creatorVisitedAt) : null,
   };
 }

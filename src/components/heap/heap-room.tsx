@@ -48,6 +48,7 @@ import "./heap-room.css";
 import "../settings/clipboard.css";
 import "./paper-sheet.css";
 import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
+import { CheckoutLeatherModal } from "@/components/payment/checkout-leather-modal";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
 // 크리에이터 정보(creator.json)는 public/heap/rooms/ 아래의 정적 파일이다. 나머지 방 데이터는 서버가 DB에서 읽어 data로 넘긴다.
@@ -115,6 +116,8 @@ export type HeapRoomData = {
   notes: HeapNoteWire[];
   noteRevealAt: string | null;
   unreadNotes: number;
+  // 보는 사람이 오늘 이 방에 쓴 쪽지 수. 하루 제한(notesPerDay)을 다 쓴 방문자가 또 쓰려 하면 결제 팝업을 띄운다
+  notesToday: number;
 };
 
 // 방 주인에게만 넘기는 값 (page.tsx). 체크리스트와 꾸미기의 채널 탭이 읽는다. 주소(url)는 https 만, 아니면 null.
@@ -197,6 +200,9 @@ export function HeapRoom({
   // 책장에서 고른 앨범 (heap:album). 있으면 앨범 수첩을 띄운다
   const [album, setAlbum] = useState<Album | null>(null);
   const closeAlbum = useCallback(() => setAlbum(null), []);
+  // 쪽지 하루 한도를 다 쓴 방문자가 또 쓰려 할 때 띄우는 결제 팝업 (engine/tree-write.js 의 opts.openPayment). 아직 결제는 붙이지 않았다
+  const [notePayment, setNotePayment] = useState(false);
+  const closeNotePayment = useCallback(() => setNotePayment(false), []);
   const [editing, setEditing] = useState(false);
   // 임시 디버그 사이드바 (engine/debug-flags.js). ?debug=1 일 때만. 서버 렌더와 맞추려고 마운트 뒤에 켠다.
   const debugOn = useSyncExternalStore(noSubscribe, () => DEBUG_ON, () => false);
@@ -495,6 +501,8 @@ export function HeapRoom({
         noteRevealAt: mountData.noteRevealAt,
         isOwner: canEdit,
         unreadNotes: mountData.unreadNotes,
+        notesToday: mountData.notesToday,
+        openPayment: () => setNotePayment(true),
         recordVisit: () => recordVisitAction(data.roomUuid),
         addGuestbook: (name: string) => addGuestbookAction(data.roomUuid, name),
         // 쪽지 쓰기. addNote 는 서버 액션의 답을 그대로 주되 쪽지를 엔진 모양으로 바꿔 준다 (tree-ids.js). input = { body, tint, font, displayName, fontSize, ornament, ornamentColor, spot }
@@ -892,6 +900,11 @@ export function HeapRoom({
 
       {/* 앨범 수첩 (album-book.tsx). 엔진이 heap:album 을 보내면 연다. 수첩은 이 방의 CSS 를 피해 body 에 띄우고,
           #grid 는 수첩이 열려 있다는 표시로만 남긴다: 엔진과 둘러보기가 다른 창처럼 여긴다 (Esc 가 먼저 닫고, 방 키가 쉰다) */}
+      <CheckoutLeatherModal
+        open={notePayment}
+        onClose={closeNotePayment}
+        order={{ item: t("크리스마스 쪽지 1장", "1 Christmas letter"), quantity: 1, price: "$0.99" }}
+      />
       <div id="grid" hidden={!album} />
       {album &&
         createPortal(

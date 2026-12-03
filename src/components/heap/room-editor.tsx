@@ -18,6 +18,7 @@ import { PieceColour } from "./piece-colour";
 import { useLanguage, type Language } from "@/lib/settings/prefs";
 import { catalogueLabel } from "@/lib/heap/catalogue-label";
 import { useLocalize } from "@/lib/i18n/use-localize";
+import { CheckoutLeatherModal } from "@/components/payment/checkout-leather-modal";
 
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
 // B8: 방 이름 고치기(체크리스트의 방 이름 단추가 위 막대에 이름 칸을 연다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V, 왼쪽 판 VIEW 의 단추), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
@@ -73,6 +74,7 @@ type EditState = {
 };
 
 const HAND_PREFIX = "hand:";
+const byHand = (m: Model) => m.id.startsWith(HAND_PREFIX);
 const RECENT_KEY = "heap-editor-recent";
 const RECENT_MAX = 12;
 
@@ -405,6 +407,8 @@ export function RoomEditor({
   const [sub, setSub] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [armedId, setArmedId] = useState<string | null>(null);
+  // 유료 가구를 누르면 결제 팝업을 띄운다 (paidIds). 아직 결제는 붙이지 않아 보여 주기만 한다
+  const [paying, setPaying] = useState<Model | null>(null);
   // 열린 기능 말풍선 (가구 번호). 고른 가구가 바뀌면 닫힌다.
   const [bubbleFor, setBubbleFor] = useState<number | null>(null);
   // 올바르지 않아 아직 저장하지 않은 기능 값. base 는 그때의 가구 기능이다: 되돌리기 등으로 가구 쪽이 바뀌면 이 값은 버린다.
@@ -765,6 +769,11 @@ export function RoomEditor({
         ? allModels.filter(subObj.has)
         : [];
   const showDetails = !!q || cat === "recent" || !!subObj;
+  // 유료 가구: 작은 분류마다 목록의 두 번째, 네 번째, ... 칸 (절반). 찾기와 최근에서도 같은 가구가 유료다.
+  // 엔진이 만드는 방 소품(손 가구: 방명록, 사진 더미, 액자 …)은 방의 기능이 걸려 있어 늘 무료다.
+  const paidIds = new Set(
+    cats.flatMap((c) => c.subs.flatMap((s) => allModels.filter((m) => s.has(m) && !byHand(m)).filter((_, i) => i % 2 === 1).map((m) => m.id))),
+  );
   // 큰 분류를 누르면 그것만 남고 작은 분류가 열린다 (작은 분류가 하나면 바로 가구). 고른 것을 다시 누르면 모두 보인다
   const pickCat = (key: string) => {
     if (cat === key) {
@@ -1186,6 +1195,11 @@ export function RoomEditor({
           )}
         </div>
       )}
+      <CheckoutLeatherModal
+        open={paying !== null}
+        onClose={() => setPaying(null)}
+        order={paying ? { item: paying.label, quantity: 1, price: "$3.99" } : undefined}
+      />
       <div id="ed-why" className="ed-why" hidden />
       {/* 안내와 알림은 한 줄기로 쌓는다: 알림이 길어 줄이 바뀌어도 안내 위에 겹치지 않는다 */}
       <div className="ed-float">
@@ -1348,7 +1362,7 @@ export function RoomEditor({
                         pic={HAND_PIC[m.id] ?? thumb(m.id)}
                         pressed={armedId === m.id}
                         disabled={busy || (HEAP_IDS.has(m.id) && heapTaken)}
-                        onPick={() => arm(m)}
+                        onPick={() => (paidIds.has(m.id) ? setPaying(m) : arm(m))}
                       />
                     ))}
                   </div>
