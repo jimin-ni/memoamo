@@ -1,12 +1,185 @@
 # Memoamo
-A Creator's Room Filled Together with Fans
 
-## 기능 명세서 간략
+> A Creator's Room Filled Together with Fans
 
-| Feature ID | Feature Name | Feature Description |
+크리에이터의 지난 쇼츠를 폴라로이드 더미로 쌓아 둔 3D 방에서, 팬이 영상을 다시 찾아보고 쪽지와 방명록으로 흔적을 남기는 크리에이터 아카이브 공간입니다.
+
+- 서비스: https://memoamo.xyz
+- 데모 영상: (추가 예정)
+- 대상 크리에이터 파트너: (추가 예정)
+- Hack the Audience 해커톤 (Extriver Partners 주최) 출품작
+
+<!-- 화면 캡처 또는 GIF 2~3장: 방 전체, 사진 더미, 쪽지 트리 -->
+
+## 왜 만들었나
+
+| 대상 | 풀려는 문제 (가설) |
+|---|---|
+| 크리에이터 | 지난 콘텐츠가 플랫폼 피드에 묻히고, 팬의 반응이 흩어짐 |
+| 팬 | 예전에 본 쇼츠를 다시 찾기 어렵고, 내 흔적이 남지 않음 |
+
+## 주요 기능
+
+| 영역 | 내용 |
+|---|---|
+| 3D 방 | 폴라로이드 사진 더미, 영상 재생, 앨범 책장, 문으로 이동, 시간대 조명 |
+| 방 찾기 | 방 목록, 검색, 따라가는 방, 공유 |
+| 방 만들기와 꾸미기 | 로그인한 사용자당 1개, 가구와 색, 템플릿 3종, 저장과 되돌리기 |
+| 채널 연결 | 유튜브 채널 연결, 링크 추가, 영상 빼기와 되돌리기 |
+| 팬의 흔적 | 쪽지 트리(하루 5장, 답장, 공개일), 방명록, TODAY / TOTAL 방문 수 |
+| 버블 채팅 | 방 주인과 방문자의 대화, 답장, 5초 간격 갱신 |
+| 안전 | 금칙어 사전, 정규식, OpenAI Moderation 검사, 신고, 차단, 재검토 요청 |
+| 운영 화면 | 방 주인과 관리자의 검토 화면, 7일·30일 열람 통계, 오류 기록 |
+| 함께 있기 | 한 방에 방문자 최대 4명 (환경 변수가 없으면 꺼짐) |
+| 결제 | 안내 화면과 팝업만 있음. 실제 결제는 연결되지 않음 |
+
+## 동작 방식
+
+1. 방문자는 로그인 없이 방을 둘러보고 사진 더미에서 영상을 찾아 재생합니다.
+2. 쪽지, 방명록, 채팅처럼 흔적을 남길 때 로그인합니다.
+3. 남긴 글은 저장 전에 사전, 정규식, OpenAI Moderation 순으로 검사합니다.
+4. 방 주인은 방을 꾸미고, 채팅에 답하고, 검토 대기 글을 확인합니다.
+
+```mermaid
+flowchart LR
+  U[브라우저<br/>Next.js, three.js] -->|HTTPS| W[Render Web Service<br/>Next.js]
+  W -->|SQL| DB[(Render PostgreSQL)]
+  W -->|글 검사| O[OpenAI Moderation]
+  U -.입장 티켓 후 WebSocket.-> P[Cloudflare Durable Objects<br/>함께 있기]
+```
+
+## 기술 스택
+
+| 구분 | 사용 기술 |
+|---|---|
+| 프레임워크 | Next.js 16 (App Router), React 19, TypeScript |
+| 화면 | Tailwind CSS 4, three.js, anime.js |
+| 인증 | Better Auth (역할: admin / creator / public) |
+| 데이터 | PostgreSQL 16, Drizzle ORM, SQL 마이그레이션 |
+| 외부 API | OpenAI Moderation, YouTube Data API v3 |
+| 실시간 | 버블은 5초 폴링, 함께 있기는 Cloudflare Workers + Durable Objects |
+| 배포 | Render |
+| 테스트 | Vitest, ESLint |
+
+## Render 활용
+
+### 적용 상태
+
+| Render 기능 | 용도 | 상태 | 코드 위치 |
+|---|---|---|---|
+| Web Service (Free) | Next.js 화면과 서버 | 배포됨 | `main` |
+| PostgreSQL (Singapore) | 계정, 방, 글, 검토 기록 | 사용 중 | `main` |
+| Environment Variables | 비밀값을 저장소 밖에서 관리 | 사용 중 | 대시보드 |
+| Workflows (`memoamo-agent`) | AI 검사 실패 글의 재판정 | 로컬에서 동작 확인, `main` 미반영 | `jimins-claude/feature-render-workflows` |
+| Cron Job (`memoamo-sweep`) | 놓친 재판정을 10분마다 요청 | 일시 정지 (12-05 재개 예정) | 위와 같음 |
+| Cron Job (`claude-cron-youtube`) | 매일 04:00 KST 유튜브 영상 점검 | 첫 배포 (12-03), `main` 미반영 | `yoon-claude/daily-cron` |
+| Cron Job (`claude-cron-review-alert`) | 10분마다 검토 대기 알림 메일 | 첫 배포 (12-03), `main` 미반영 | 위와 같음 |
+| Workflows task `errorLog.analyze` | 오류를 묶어 원인과 제안 작성 | 코드 작성됨, `main` 미반영 | `yoon-claude/error-log-agent` |
+
+### 연결 구조
+
+```mermaid
+flowchart TD
+  U[작성자] -->|글 전송| W[Web Service]
+  W -->|저장| DB[(PostgreSQL)]
+  W -->|검사 실패 시 startTask| R[Workflow<br/>moderation.recheck]
+  C[Cron Job<br/>memoamo-sweep] -->|10분마다 startTask| S[Workflow<br/>moderation.sweep]
+  S -->|밀린 글마다 실행| R
+  R -->|재판정| O[OpenAI Moderation]
+  R -->|위반이면 숨김과 기록| DB
+  DB -->|다음 폴링에 반영| V[방문자 화면]
+  C1[Cron Job<br/>youtube] --> DB
+  C2[Cron Job<br/>review-alert] --> DB
+  C2 --> M[관리자 메일<br/>Google Apps Script]
+  C1 --> M
+```
+
+### 왜 필요했나
+
+**Workflows: 검사에 실패한 글을 뒤에서 다시 판정**
+
+- 문제: 사전과 정규식을 통과한 글은 OpenAI 호출이 실패해도 공개됩니다. 장애가 길어지면 AI 검사를 거치지 않은 글이 쌓입니다.
+- 해결: 글에 `pending` 표시를 남기고, 전송 응답이 끝난 뒤(`after()`) `moderation.recheck`를 시작합니다. 작성자는 재판정을 기다리지 않습니다.
+- 재시도: 실행당 60초 제한과 최대 3회 재시도, 누적 5회 실패하면 `failed`로 남깁니다.
+- 중복 방지: `idempotencyKey`(글 단위)와 상태 조건부 UPDATE를 사용합니다.
+- 권한 분리: 전용 DB 계정 `moderation_worker`에 필요한 테이블과 열만 허용합니다.
+- 규칙 일치: 웹 서비스와 같은 판정 코드(`src/lib/moderation`)를 사용합니다.
+
+**Cron Job: 놓친 작업 회수와 정기 작업**
+
+- Workflows에는 예약 실행 기능이 없어 Cron Job이 task 시작을 요청합니다.
+- `memoamo-sweep`: 시작 요청이 누락된 글을 찾아 한 번에 최대 50개(동시 10개)를 처리합니다.
+- 유튜브 점검: 제목과 조회수 갱신, 볼 수 없는 영상 정리, 새 영상 추가를 자동으로 합니다.
+- 검토 알림: 새 검토 거리가 있을 때만 건수를 메일로 보냅니다. 글 원문은 보내지 않습니다.
+
+**Web Service와 PostgreSQL**
+
+- 화면과 서버를 한 서비스로 배포해 2인 팀의 운영 부담을 줄입니다.
+- 웹, Workflow, Cron Job이 같은 DB를 보므로 재판정 결과가 화면에 바로 이어집니다.
+
+### 측정 결과 (2026-12-02, 로컬에서 검사 실패를 일부러 만든 조건)
+
+| 경로 | 위반 글이 숨겨지기까지 |
+|---|---|
+| 저장 직후 `recheck` 시작 | 6.5초 |
+| 시작 누락 후 `sweep`이 회수 | 8분 35초 (주기상 최대 약 11분) |
+
+## 실행 방법
+
+필요 환경: Node.js 24 (개발 확인 버전 24.6.0), PostgreSQL 16
+
+```bash
+git clone https://github.com/jimin-ni/memoamo.git
+cd memoamo
+npm install
+cp .env.example .env.local   # 값 채우기
+npm run auth:migrate         # 인증 테이블 생성
+npm run db:bubble            # db/migrations 적용
+npm run dev                  # http://localhost:3000
+```
+
+| 환경 변수 | 필수 | 용도 |
 |---|---|---|
+| `DATABASE_URL` | 필수 | PostgreSQL 연결 |
+| `BETTER_AUTH_SECRET` | 필수 | 세션 서명 |
+| `BETTER_AUTH_URL` | 필수 | 서비스 주소 |
+| `OPENAI_API_KEY` | 선택 | AI 검사 (없으면 사전과 정규식만) |
+| `MODERATION_EMAIL_HMAC_KEY` | 선택 | 탈퇴 후 재가입 확인 |
+| `YOUTUBE_API_KEY` | 선택 | 채널 가져오기 |
+| `PRESENCE_TICKET_SECRET`, `NEXT_PUBLIC_PRESENCE_URL` | 선택 | 함께 있기 |
+| `TYPESAFE_API_KEY` | 선택 | AI 반응 미리보기 (현재 꺼진 기능) |
 
+검사
 
-## 브렌치
-- 브랜치 접두사는 `작업자이름-/`를 사용합니다.
-- 중요한 사항의 머지는 가급적 커밋을 확인한 뒤 사람이 직접 합니다.
+```bash
+npm test
+npm run lint
+npx tsc --noEmit
+```
+
+## 폴더 구조
+
+```
+src/app          화면과 API
+src/components   화면 구성 요소
+src/lib          기능별 로직 (heap, bubble, moderation, qa 등)
+db/migrations    SQL 마이그레이션
+scripts          DB와 데이터 관리 스크립트
+workers/presence 함께 있기 워커 (Cloudflare)
+public           정적 파일과 3D 모델
+blender          3D 소품 제작 스크립트
+docs             기획 문서와 개발 메모
+```
+
+## 팀
+
+| 이름 | 담당 |
+|---|---|
+| Jimin | (확인 필요) |
+| Yoon | (확인 필요) |
+
+## 라이선스와 출처
+
+- 프로젝트 라이선스: (결정 필요)
+- 3D 모델 일부: Kenney (`public/heap/models/*/License.txt`)
+- 금칙어 후보 목록: [ProfanityBench](https://huggingface.co/datasets/BibbyResearch/ProfanityBench) (MIT)
