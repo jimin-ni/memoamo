@@ -373,9 +373,12 @@
 }
 
 /* 7. 로그인 팝업 */
+/* 로그인·함께 있기 팝업. 방 안의 모든 창보다 위에 둔다: 방 안의 단추(최대 30), 채팅 창(40), 방명록 같은 클립보드 창(45),
+   메뉴 단추(46), 스노우 글로브 출처 창(60) 위. 불러오는 화면(80)보다는 아래다. */
 .oc-modal {
   position: absolute;
   inset: 0;
+  z-index: 70;
   display: flex;
   align-items: center;
   justify-content: center;
