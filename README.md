@@ -4,7 +4,7 @@
 
 > A Creator's Room Filled Together with Fans
 
-크리에이터 Love Soo의 30-50대 팬들이 그녀의 추억을 공유하고 덕질하며 소속감을 나눌 수 있는 문화를 만들고자 본 웹 프로덕트 Memoamo를 개발했습니다.
+크리에이터 Love Soo의 30-50대 팬들이 그녀의 추억을 공유하고 소속감을 나눌 수 있는 문화를 만들고자 본 웹 프로덕트 Memoamo를 개발했습니다.
 
 Empathy, Belonging, Simplicity 세 가지 키워드를 중심으로 누구나 좋아하는 순간에 공감하고, 함께 쌓아가는 공간 안에서 소속감을 느끼며, 복잡한 사용법 없이 자연스럽게 교류할 수 있는 경험을 만들고자 했습니다.
 26-27년도 디자인 트렌드인 Low Fidelity, Collage, Retro 에 영감을 받아 본 프로덕트에 반영했습니다.
