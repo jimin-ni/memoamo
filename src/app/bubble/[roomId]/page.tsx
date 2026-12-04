@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { T } from "@/components/t";
 import { redirect } from "next/navigation";
 import { BUBBLE_POLICY, maxCharsFor } from "@/lib/bubble/policy";
 import { FEATURE_ON } from "@/lib/features";
@@ -20,7 +21,7 @@ import { getWriteBlock } from "@/lib/moderation/repo";
 export default function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <Suspense fallback={<p className="text-sm text-ash">불러오는 중...</p>}>
+      <Suspense fallback={<p className="text-sm text-ash"><T ko="불러오는 중..." en="Loading…" /></p>}>
         <RoomContent params={params} />
       </Suspense>
     </main>
@@ -49,20 +50,22 @@ async function RoomContent({ params }: { params: Promise<{ roomId: string }> }) 
   return (
     <div className="flex h-[calc(100vh-9rem)] min-h-[28rem] flex-col overflow-hidden rounded-sm border border-ink bg-cream">
       <header className="flex items-center gap-3 border-b border-ink bg-white px-4 py-3">
-        <Link href="/bubble" aria-label="버블 목록으로" className="text-xl text-ink">
-          ‹
+        <Link href="/bubble" className="text-xl text-ink">
+          ‹<span className="sr-only"><T ko="버블 목록으로" en="Back to Bubble list" /></span>
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-medium text-ink">
             {room.title}
             {viewer.role === "admin" && (
-              <span className="ml-2 text-xs font-normal text-ash">(관리자 보기)</span>
+              <span className="ml-2 text-xs font-normal text-ash">
+                <T ko="(관리자 보기)" en="(admin view)" />
+              </span>
             )}
           </h1>
           <p className="truncate text-xs text-ink">
             {seesAllMessages(room, viewer)
-              ? `참여 ${room.member_count}명 · 모든 구독자의 메시지가 보여요`
-              : `${room.creator_name} · 내 메시지는 크리에이터에게만 보여요`}
+              ? <T ko={`참여 ${room.member_count}명 · 모든 구독자의 메시지가 보여요`} en={`${room.member_count} members · you see every subscriber’s messages`} />
+              : <T ko={`${room.creator_name} · 내 메시지는 크리에이터에게만 보여요`} en={`${room.creator_name} · only the creator sees your messages`} />}
           </p>
         </div>
         {canClose && <CloseRoomButton roomId={room.id} />}
@@ -82,9 +85,9 @@ async function RoomContent({ params }: { params: Promise<{ roomId: string }> }) 
         memberCount={seesAllMessages(room, viewer) ? room.member_count : null}
         canSend={canSendInRoom(room, viewer)}
         moderation={{ roomOwnerId: room.creator_id, moderator, writeBlock }}
-        maxChars={maxCharsFor(viewer.role)}
+        maxChars={maxCharsFor(viewer.id === room.creator_id)}
         previewRoomId={
-          FEATURE_ON.aiPreview && viewer.role === "public" && viewer.id !== room.creator_id
+          FEATURE_ON.aiPreview && viewer.role !== "admin" && viewer.id !== room.creator_id
             ? room.id
             : null
         }

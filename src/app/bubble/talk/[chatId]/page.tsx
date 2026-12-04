@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { L, T } from "@/components/t";
 import { redirect } from "next/navigation";
 import { BUBBLE_POLICY } from "@/lib/bubble/policy";
 import { dbNowMs } from "@/lib/bubble/repo";
@@ -11,7 +12,7 @@ import { RoomChat } from "@/components/bubble/room-chat";
 export default function CreatorChatPage({ params }: { params: Promise<{ chatId: string }> }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <Suspense fallback={<p className="text-sm text-ash">불러오는 중...</p>}>
+      <Suspense fallback={<p className="text-sm text-ash"><T ko="불러오는 중..." en="Loading…" /></p>}>
         <CreatorChatContent params={params} />
       </Suspense>
     </main>
@@ -33,13 +34,16 @@ async function CreatorChatContent({ params }: { params: Promise<{ chatId: string
   return (
     <div className="flex h-[calc(100vh-9rem)] min-h-[28rem] flex-col overflow-hidden rounded-sm border border-ink bg-cream">
       <header className="flex items-center gap-3 border-b border-ink bg-white px-4 py-3">
-        <Link href="/bubble/talk" aria-label="크리에이터 톡 목록으로" className="text-xl text-ink">
-          ‹
+        <Link href="/bubble/talk" className="text-xl text-ink">
+          ‹<span className="sr-only"><T ko="크리에이터 톡 목록으로" en="Back to Creator Talk" /></span>
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-medium text-ink">{chatDisplayName(chat)}</h1>
+          <h1 className="truncate font-medium text-ink">
+            <L text={chatDisplayName(chat)} />
+          </h1>
           <p className="truncate text-xs text-ink">
-            크리에이터 톡 · {chat.member_count > 2 ? `${chat.member_count}명` : "1:1"} · 크리에이터만 볼 수 있어요
+            <T ko="크리에이터 톡" en="Creator Talk" /> · {chat.member_count > 2 ? <T ko={`${chat.member_count}명`} en={`${chat.member_count} people`} /> : "1:1"} ·{" "}
+            <T ko="크리에이터만 볼 수 있어요" en="Only creators can see this" />
           </p>
         </div>
       </header>

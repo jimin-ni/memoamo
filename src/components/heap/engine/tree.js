@@ -26,6 +26,7 @@
 //
 // ctx 에 올리는 것: openTree(it, group, slot)  enterTree()  exitTree()  treeEscape()  nearTree()  setTreeNotes(list)  mergeTreeNotes(upserts, removedIds, revealAt)  treeStep(t, dt)  treeSpot { toLocal, fromLocal, fromWorld, isFree, hung }
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { mulberry32, disposeScene } from './util.js';
 import {
   buildPacket, applyNote, noteTimes, writeText, eraseText, createBackCache, disposeBackCache, SHEET, N_FLY, C as NOTE_C,
@@ -237,7 +238,7 @@ export function setupTree(ctx) {
     const r = {
       slot, g, pivot, hold, surface, deco, star, lights, tipY: tip.y, build: ctx.build,
       notes: new Map(), queue: [], spots: new Map(), centres: new Map(), fillRnd: mulberry32(11), cache: createBackCache(),
-      aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()), stringMat: new THREE.MeshStandardMaterial({ color: NOTE_C.clay, roughness: 0.9 }),
+      aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()), stringMat: new THREE.MeshStandardMaterial({ color: NOTE_C.clay, roughness: 0.9, flatShading: true }), // 1 px 도 안 되는 굵기라 각진 재질로 두어 셰이더를 나눠 쓴다
       turn: 0, settled: false, view: null, countN: -1, dirty: false,
     };
     r.visible = makeVisible(surface);
@@ -323,7 +324,7 @@ export function setupTree(ctx) {
     g.beginPath(); g.moveTo(k + 44, k); g.arcTo(W - k, k, W - k, H - k, 44); g.arcTo(W - k, H - k, k, H - k, 44); g.arcTo(k, H - k, k, k, 44); g.arcTo(k, k, W - k, k, 44); g.closePath(); g.fill();
     g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '600 46px "IBM Plex Sans KR", system-ui, sans-serif';
-    g.fillText(`새 쪽지 ${n}`, W / 2, H / 2 + 3);
+    g.fillText(tr(`새 쪽지 ${n}`, `New ${n}`), W / 2, H / 2 + 3);
     r.count.tex.needsUpdate = true;
   }
 
@@ -336,7 +337,8 @@ export function setupTree(ctx) {
     const times = noteTimes(pk); n.offset = times.offset; n.total = times.total;
     n.orn = buildOrnament(n.kind, n.colors); root.add(n.orn.group);
     n.marks = buildMarks(r, d); root.add(n.marks); // 열린 동안은 숨긴다 (openNote, finishClose)
-    root.traverse(o => { o.userData.note = n; });
+    // 열거되지 않게 둔다: Object3D.clone 은 userData 를 JSON 으로 복사하는데, n 은 이 메시들을 다시 가리켜 순환이 된다 (꾸미기 윤곽 복제가 멈췄다)
+    root.traverse(o => { Object.defineProperty(o.userData, 'note', { value: n, enumerable: false, configurable: true, writable: true }); });
     n.pivot.add(root);
     applyNote(n, 0);
     return n;
@@ -610,7 +612,7 @@ export function setupTree(ctx) {
     if (W?.move(e) || R?.active()) return;
     if (press && press.id === e.pointerId && !busy()) {
       const dx = e.clientX - press.x;
-      if (!press.turning && Math.hypot(dx, e.clientY - press.y) > 6) { press.turning = true; setHover(null); }
+      if (!press.turning && Math.hypot(dx, e.clientY - press.y) > 6) { press.turning = true; setHover(null); ctx.doneGuide?.('tree'); }
       if (press.turning) { rig.turn = press.turn + dx * TURN_PER_PX; rig.pivot.rotation.y = rig.turn; setCursor(); return; }
     }
     if (!press && e.pointerType === 'mouse' && !busy() && !W?.active()) { const h = pick(e); setHover(h?.note ?? null, !!h?.box && !h.note); }
@@ -626,11 +628,12 @@ export function setupTree(ctx) {
     // 쪽지가 나와 있는 동안 종이 밖을 누르면 접어 넣는다
     if (opened) { if (!(hit?.packet && hit.note === opened)) closeNote(); return; }
     if (busy()) return;
-    if (hit?.box && !hit.note) { B?.open(); return; } // 쪽지함 상자
-    if (!hit?.note) return;
+    if (!hit) { exitTree(); return; } // 트리와 쪽지함 밖(배경)을 누르면 물러난다
+    if (hit.box && !hit.note) { B?.open(); return; } // 쪽지함 상자
+    if (!hit.note) return;
     if (hit.note.data.sealed) { // 봉인: 열지 않고 날짜만 알려 준다
       const day = revealAt ? revealDay(revealAt) : '';
-      toast(day ? `${day}에 열려요` : '아직 열 수 없어요');
+      toast(day ? tr(`${day}에 열려요`, `Opens on ${day}`) : tr('아직 열 수 없어요', 'Can’t open yet'));
       return;
     }
     openNote(hit.note);
@@ -642,7 +645,6 @@ export function setupTree(ctx) {
   });
   on($('tree-prev'), 'click', () => step(-1));
   on($('tree-next'), 'click', () => step(1));
-  on($('treeexit'), 'click', () => treeEscape());
 
   // ----- 들어가고 나가기 -----
   // 시점은 트리에서 방 가운데 쪽으로 둔다. 트리가 벽을 보고 서 있어도 카메라가 벽 밖으로 나가지 않게 하고, 방 안에 가둔다.
@@ -671,13 +673,14 @@ export function setupTree(ctx) {
   function enterTree() {
     if (ctx.mode !== 'room') return;
     syncRig();
-    if (!rig) { toast(treeSlot() ? '트리를 불러오는 중이에요' : '이 방에는 트리가 없어요'); return; }
+    if (!rig) { toast(treeSlot() ? tr('트리를 불러오는 중이에요', 'Loading the tree…') : tr('이 방에는 트리가 없어요', 'This room has no tree')); return; }
     if (ctx.perch) ctx.unperch();
     ctx.mode = 'tree'; ctx.walkTo = null; ctx.arrive = null; ctx.waypoints = []; ctx.hovered = null;
     ctx.me.visible = false; // 1인칭이다: 걷는 사람이 시야를 가리지 않는다
     rig.settled = false; rig.view = viewOf(rig);
     rig.turn = rig.view.yaw; rig.pivot.rotation.y = rig.turn;
     setHint('tree'); ctx.goTo({ pos: rig.view.pos.clone(), target: rig.view.target.clone() }); syncUI(); syncNav();
+    ctx.showGuide?.('tree');
   }
   // 방 주인이 안 읽은 쪽지를 열면 그 쪽지만 읽은 것으로 한다 (L9: 점은 주인이 쪽지를 열기 전까지 보여야 한다). 다 펼쳐진 뒤에 부른다.
   // 봉인 중이면 서버가 표시하지 않는다 (marked 0). 실패하면 점이 남아 다음에 열 때 다시 한다. 안 읽은 수(HUD)는 ctx.unreadNotes 와 ctx.renderMeta 로 맞춘다.
@@ -699,7 +702,7 @@ export function setupTree(ctx) {
     ctx.mode = 'room'; ctx.camGoal = null; ctx.me.visible = true;
     setCursor(); setHint('room'); syncUI(); syncNav();
   }
-  // Esc 와 물러나기 단추: 나온 쪽지가 있으면 접고, 없으면 트리 모드에서 나간다
+  // Esc: 나온 쪽지가 있으면 접고, 없으면 트리 모드에서 나간다
   function treeEscape() {
     if (W?.escape()) return; // 쓰기 판, 확인창, 끌던 쪽지
     if (R?.escape() || B?.escape()) return; // 답장 판, 쪽지함 목록

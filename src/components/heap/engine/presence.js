@@ -3,6 +3,7 @@
 // 내 쪽 코드(walk.js, modes.js)는 건드리지 않고, 프레임마다 내 상태를 읽어 바뀐 것만 보낸다.
 // 다른 사람 캐릭터는 입력 레이캐스트 목록에 없으므로 왼쪽 클릭은 뒤의 바닥이나 가구로 간다. 캐릭터끼리는 부딪히지 않는다.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { flat } from './draw.js';
 import { makeFigure, seatLegs, stepGait, turnToward, wrapAngle, poseSettle, SETTLE_TIME, SIT_DROP, HEAP_SIT_Y, WALK_SPEED } from './figure.js';
 import { disposeScene } from './util.js';
@@ -54,7 +55,7 @@ export function setupPresence(ctx) {
     // 방 주인 표시: 서버가 서명된 티켓으로 정한 사람에게만. 이름은 누구나 지을 수 있으므로 이것이 진짜 주인을 가린다
     if (owner === true) {
       const badge = document.createElement('span');
-      badge.textContent = '방 주인';
+      badge.textContent = tr('방 주인', 'Owner');
       badge.style.cssText = 'margin-left:6px;padding:0 6px;border-radius:999px;background:#A6613C;color:#fbf6ec;font-size:10px';
       tag.appendChild(badge);
     }
@@ -148,9 +149,9 @@ export function setupPresence(ctx) {
   for (const p of client.peers()) addPeer(p);
   // 정원 초과, 다른 탭이 대체: 엔진이 뜨기 전에 일어났어도 한 번 알린다
   const notify = s => {
-    if (s === 'full') ctx.toast('방이 가득 찼어요. 혼자 둘러볼 수 있어요');
-    else if (s === 'replaced') ctx.toast('다른 탭에서 이 방을 열었어요');
-    else if (s === 'kicked') ctx.toast('한동안 움직임이 없어 다른 방문자에게 자리를 내줬어요');
+    if (s === 'full') ctx.toast(tr('방이 가득 찼어요. 혼자 둘러볼 수 있어요', 'The room is full. You can still look around on your own'));
+    else if (s === 'replaced') ctx.toast(tr('다른 탭에서 이 방을 열었어요', 'This room was opened in another tab'));
+    else if (s === 'kicked') ctx.toast(tr('한동안 움직임이 없어 다른 방문자에게 자리를 내줬어요', 'You were idle for a while, so your spot went to another visitor'));
   };
   notify(client.status());
   ctx.onDispose(client.onStatus(notify));

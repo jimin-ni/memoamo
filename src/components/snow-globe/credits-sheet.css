@@ -1,0 +1,100 @@
+/* 스노우 글로브의 출처 표기 창 (credits-sheet.tsx). 글 크기는 설정 클립보드(settings/clipboard.css)와 같은 --u 단위를 쓴다.
+   --u 는 클립보드 글 칸과 같게 방 위에 띄운 클립보드의 단위에 1.05 를 곱한다. */
+.cr-root {
+  --base: min(calc(100vw / 1000), calc(100dvh / 1800));
+  --u: calc(var(--base) * 1.05);
+  --ink: #1d1b19;
+  --rule: #2b2a28;
+  --soft-rule: #b9917a;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(12 10 8 / 0.25);
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+@media (min-width: 1000px) {
+  .cr-root {
+    --base: min(calc(100vw / 1600), calc(100dvh / 1800));
+  }
+}
+
+.cr-sheet {
+  position: relative;
+  width: min(calc(919 * var(--base)), 100%);
+  max-height: min(calc(1234 * var(--base)), 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(48 * var(--base)) calc(56 * var(--base));
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 calc(10 * var(--base)) calc(40 * var(--base)) rgb(0 0 0 / 0.25);
+  animation: cr-in 0.3s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+}
+@keyframes cr-in {
+  from {
+    transform: translateY(4%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-sheet {
+    animation: none;
+  }
+}
+
+.cr-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cr-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(12 * var(--u));
+  padding: calc(8 * var(--u)) 0;
+  border-bottom: calc(1.5 * var(--u)) solid var(--soft-rule);
+  font-family: var(--font-oc-body), var(--font-text);
+  font-size: calc(26 * var(--u));
+  line-height: calc(34 * var(--u));
+}
+.cr-item:last-child {
+  border-bottom: 0;
+}
+.cr-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cr-name a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.cr-by {
+  color: #6b625b;
+}
+.cr-lic {
+  flex: none;
+  padding: 0 calc(10 * var(--u));
+  border: calc(2 * var(--u)) solid #2a2422;
+  border-radius: calc(5 * var(--u));
+  font-family: var(--font-nunito), var(--font-oc-body), sans-serif;
+  font-weight: 700;
+  font-size: calc(19 * var(--u));
+  line-height: calc(32 * var(--u));
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #4a1606;
+  white-space: nowrap;
+}
+.cr-note {
+  flex-basis: 100%;
+  font-size: calc(22 * var(--u));
+  line-height: calc(28 * var(--u));
+  color: #6b625b;
+}

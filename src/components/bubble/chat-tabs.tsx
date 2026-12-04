@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { T } from "@/components/t";
 
 // 크리에이터의 채팅 화면 탭: 구독자와의 대화방 / 크리에이터끼리의 대화.
 export function ChatTabs({ active }: { active: "subscribers" | "creators" }) {
   const tabs = [
-    { key: "subscribers", href: "/bubble", label: "구독자" },
-    { key: "creators", href: "/bubble/talk", label: "크리에이터 톡" },
+    { key: "subscribers", href: "/bubble", label: <T ko="구독자" en="Subscribers" /> },
+    { key: "creators", href: "/bubble/talk", label: <T ko="크리에이터 톡" en="Creator Talk" /> },
   ] as const;
 
   return (

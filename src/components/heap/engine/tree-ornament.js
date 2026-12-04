@@ -3,6 +3,7 @@
 // buildOrnament(kind, { main, accent }) -> { group, kind, mats, top, colors, dim, setOpen(f), setDim(k), setColors(c), dispose() }
 // 모든 종류는 가장 긴 변이 ORN이 되도록 맞춘다. 한 세트가 한 크기로 읽힌다.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 
 // 트리 위 Kenney 방울을 1.8 m 트리 크기로 쟀다: 0.140 x 0.140 x 0.121 m.
 export const KENNEY_BAUBLE = [0.140, 0.140, 0.121];
@@ -10,11 +11,12 @@ export const KENNEY_BAUBLES = [[0.145, 0.657, 0.272], [0.193, 1.130, 0.108], [-0
   [-0.274, 0.555, 0.155], [0.057, 0.994, 0.239], [0.157, 0.297, 0.381]].map(a => new THREE.Vector3(...a));
 export const ORN = 0.088; // v1.2의 0.11의 80%, Kenney 방울의 약 63%
 export const KINDS = ['bauble', 'gift', 'mitten'];
-export const KIND_KO = { bauble: '방울', gift: '선물상자', mitten: '장갑' };
+const KIND_NAME = { bauble: ['방울', 'Bauble'], gift: ['선물상자', 'Gift box'], mitten: ['장갑', 'Mitten'] };
+export const kindLabel = kind => (KIND_NAME[kind] ? tr(...KIND_NAME[kind]) : kind);
 // 방(종이 벽, 나무 바닥, 클레이 끈)과 어울리고 초록 트리 위에서 읽히는 네 색
-export const MAIN_SWATCHES = [['베리', '#b8394a'], ['크림', '#efe4cf'], ['머스터드', '#d4a537'], ['클레이', '#a6613c']];
+// [이름 [한국어, 영어], 색]
+export const MAIN_SWATCHES = [[['베리', 'Berry'], '#b8394a'], [['크림', 'Cream'], '#efe4cf'], [['머스터드', 'Mustard'], '#d4a537'], [['클레이', 'Clay'], '#a6613c']];
 export const ACCENTS = { gold: '#d9a441', silver: '#c9ccd1', cream: '#f3e9d6' };
-export const ACCENT_KO = { gold: '금', silver: '은', cream: '크림' };
 
 export function ornMats() {
   const main = new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true, side: THREE.DoubleSide, emissive: 0xffc070, emissiveIntensity: 0 });

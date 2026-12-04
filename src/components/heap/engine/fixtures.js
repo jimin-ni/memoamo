@@ -6,6 +6,7 @@ import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark } from './palette.js';
 import { makeChip } from './chip.js';
 import { buildSnowGlobe, GLOBE_HEIGHT } from '../../snow-globe/model.js';
+import { buildLowTable, buildRug, RUG_DEFAULT } from './low-table.js';
 
 export function setupFixtures(ctx) {
   const { BUILD, C, box } = ctx;
@@ -21,30 +22,23 @@ export function setupFixtures(ctx) {
   ctx.posterTex = [];
   ctx.posterTexAt = k => (ctx.posterTex[k] ??= canvasTexture(makeCanvas(202, 360))); // 202 x 360 은 가까운 단계 그림의 크기
 
-  // 좌식 탁자: 윗판 2.6 x 1.8, 높이 0.56. 러그(rug: { w, d }, 없으면 3.8 x 2.9), 앞쪽 방석, 머그를 함께 둔다.
-  // 이 탁자 위의 사진 더미는 방석에 앉아 본다 (props.js)
-  const T = { w: 2.6, d: 1.8, top: 0.56 };
-  // 탁자, 러그, 방석은 Kenney 모델(tableCoffee, rugRectangle, pillow)을 예전 치수의 상자에 맞춘 것이다 (furniture.js 의 fitModel).
-  // 치수가 같아서 더미와 방석 자리(props.js)는 그대로다
-  BUILD.lowTable = (g, it, build) => {
-    // 러그는 예전처럼 종이 색 바탕에 포인트 색 테두리다: 바닥 널(나무색)과 구별된다
-    ctx.fitModel(g, build, 'rugRectangle', { z: 0.15, y: 0.004, w: it.rug?.w ?? 3.8, h: 0.02, d: it.rug?.d ?? 2.9, rug: true, as: { carpet: 'carpetWhite', carpetDarker: 'carpet' } });
-    ctx.fitModel(g, build, 'tableCoffee', { w: T.w, h: T.top, d: T.d });
-    ctx.fitModel(g, build, 'pillow', { z: T.d / 2 + 0.5, w: 0.75, h: 0.1, d: 0.75, lay: true });
-    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.12, 8), tone(C, 'paper')); mug.position.set(1.05, T.top + 0.06, 0.6); mug.castShadow = true; g.add(mug);
-    const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.052, 8), flat('#4a2f1e')); coffee.rotation.x = -Math.PI / 2; coffee.position.set(1.05, T.top + 0.115, 0.6); g.add(coffee);
-    return { hw: T.w / 2 + 0.25, hd: T.d / 2 + 0.25 };
-  };
+  // 좌식 탁자: 틀 짠 커피 탁자 2.0 x 1.0, 높이 0.42 (low-table.js). 러그와 앞 방석을 함께 둔다. 이 탁자 위의 사진 더미는 방석에 앉아 본다 (props.js)
+  BUILD.lowTable = (g, it, build) => buildLowTable(ctx, g, it, build);
+  // 러그: 탁자의 러그와 같은 네모 러그를 따로 깐다. 크기는 it.rug { w, d } (없으면 RUG_DEFAULT), 색은 it.colors { pale: 바탕, fabric: 테두리 }.
+  // 밟고 지나가므로 장애물이 없다 (빈 바닥 크기를 돌려준다)
+  BUILD.rug = (g, it, build) => { buildRug(ctx, g, build, { w: it.rug?.w ?? RUG_DEFAULT.w, d: it.rug?.d ?? RUG_DEFAULT.d }, it); return {}; };
 
   // 스노우 글로브: 따로 옮기는 소품. 높이 0.36 (세로 사진 0.3 보다 20% 크다), 집 앞(지역 +z)이 가구의 앞이다.
   // 누르면 글로브가 떠올라 화면 가운데로 오고 출처 목록이 뜬다 (panels.js 의 openSlot → globe.js, heap-room.tsx).
   // 글로브 모드는 방에 하나만 다룬다: 방에 글로브가 여럿이면 처음 지은 것을 쓰고, 나머지는 꾸밈만이다 (꾸미기는 하나까지만 놓게 한다)
   const GLOBE_SIZE = 0.36;
   BUILD.globe = (g, it, build) => {
-    const unit = GLOBE_SIZE / GLOBE_HEIGHT, globe = buildSnowGlobe({ unit });
+    // 점광원은 방의 몫에서 빌린다 (furniture.js 의 POOL): 글로브가 생기고 없어져도 점광원 수가 같아 셰이더를 다시 짓지 않는다.
+    // 둘째 글로브부터는 꾸밈이라 빛을 쓰지 않으므로 스스로 만든 점광원을 떼어 낸다 (점광원 수가 늘지 않게)
+    const unit = GLOBE_SIZE / GLOBE_HEIGHT, globe = buildSnowGlobe({ unit, lamp: build.globe ? null : ctx.lendLight(build) });
     globe.root.scale.setScalar(unit);
     g.add(globe.root);
-    if (build.globe) return { hw: 0.17, hd: 0.17 };
+    if (build.globe) { globe.root.children.find(o => o.isPointLight)?.removeFromParent(); return { hw: 0.17, hd: 0.17 }; }
     build.globe = { ...globe, unit, anchor: g }; // anchor: 글로브가 붙는 소품 묶음 (globe.js 가 띄웠다가 돌려 붙인다)
     tap(build, it, 'globe', globe.hitMeshes);
     return { hw: 0.17, hd: 0.17 };

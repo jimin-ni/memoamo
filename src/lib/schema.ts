@@ -75,6 +75,8 @@ export const bubbleMessages = pgTable("bubble_messages", {
   recheckStatus: text("recheck_status", { enum: RECHECK_STATUSES }).notNull().default("none"),
   recheckAttempts: integer("recheck_attempts").notNull().default(0),
   recheckedAt: timestamp("rechecked_at", { withTimezone: true }),
+  // 인용 답장 (0015). 가리키는 메시지가 없으면 null.
+  replyToId: uuid("reply_to_id"),
 });
 
 export const creatorProfiles = pgTable("creator_profiles", {
@@ -150,6 +152,41 @@ export const heapRooms = pgTable("heap_rooms", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// 방 사진 한 장 (0017). 방 이동 창의 방 카드 위쪽 그림. 방 주인이 꾸미기를 저장하면 저녁 빛으로 다시 찍는다.
+export const heapRoomShots = pgTable("heap_room_shots", {
+  roomId: uuid("room_id").primaryKey(),
+  image: bytea("image").notNull(),
+  mime: text("mime").notNull().default("image/webp"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// 방 이동 창의 폴라로이드에 보이는 쇼츠 한 편 (0018). 한 달에 한 번 다시 고른다 (month = 한국 시간 'YYYY-MM').
+export const heapRoomFeaturedShort = pgTable("heap_room_featured_short", {
+  roomId: uuid("room_id").primaryKey(),
+  externalId: text("external_id").notNull(),
+  title: text("title").notNull().default(""),
+  thumbnailUrl: text("thumbnail_url"),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  viewCount: bigint("view_count", { mode: "number" }),
+  month: text("month").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// 사용자에게 보인 오류 (db/migrations/0019_app_errors.sql). 앱은 쓰기만 하고, 분석은 errorLog.analyze 가 한다.
+export const appErrors = pgTable("app_errors", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  source: text("source", { enum: ["client", "server"] }).notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  digest: text("digest"),
+  name: text("name"),
+  message: text("message").notNull(),
+  stack: text("stack"),
+  path: text("path"),
+  routeType: text("route_type"),
+  userId: text("user_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // 더미에 쌓이는 크리에이터의 영상. (room_id, platform, external_id)가 유니크다.
 export const heapReels = pgTable("heap_reels", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -164,6 +201,8 @@ export const heapReels = pgTable("heap_reels", {
   wide: boolean("wide"),
   viewCount: bigint("view_count", { mode: "number" }),
   publishedAt: timestamp("published_at", { withTimezone: true }),
+  // 플랫폼이 알려 준 업로더 채널 이름 (0012). 모르면 null.
+  uploaderName: text("uploader_name"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -188,6 +227,9 @@ export const heapBlocks = pgTable("heap_blocks", {
   blockerId: text("blocker_id").notNull(),
   blockedId: text("blocked_id").notNull(),
   label: text("label").notNull(),
+  // 차단한 자리와 그때 글 (0016). 0016 전 행은 null
+  surface: text("surface", { enum: ["note", "guestbook"] }),
+  excerpt: text("excerpt"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -331,6 +373,9 @@ export const sanctions = pgTable("sanctions", {
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   revokedBy: text("revoked_by"),
+  // 차단한 자리와 그때 글 (0016). 자동 차단과 0016 전 행은 null
+  surface: text("surface", { enum: ["chat", "note", "guestbook"] }),
+  excerpt: text("excerpt"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

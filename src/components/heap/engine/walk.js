@@ -1,5 +1,6 @@
 // 걷는 사람: 모양, 이동, 앉기, 걸음 움직임.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { makeFigure, seatLegs, stepGait, turnToward, poseSettle, SETTLE_TIME, SIT_DROP, WALK_SPEED } from './figure.js';
 
 export function setupWalk(ctx) {
@@ -65,7 +66,7 @@ export function setupWalk(ctx) {
   ctx.on(ctx.root, 'heap:hint', e => { hintSpots = Array.isArray(e.detail) ? e.detail : []; refreshHints(); });
   // 걸을 점들을 정하고 표시를 띄운다. 길이 없으면 false
   function followPath(path, action, meshes) {
-    if (!path?.length) { toast('거기까지 갈 길이 없어요'); return false; }
+    if (!path?.length) { toast(tr('거기까지 갈 길이 없어요', 'There’s no way to get there')); return false; }
     ctx.waypoints = path.slice(); ctx.walkTo = ctx.waypoints.shift(); ctx.arrive = action;
     showMarker(path[path.length - 1]); light(meshes ?? []);
     return true;
@@ -89,7 +90,7 @@ export function setupWalk(ctx) {
 
   function sitOn(seats, point) { // 이 가구에서 클릭한 자리에 가장 가까운 자리
     const s = seats.reduce((a, b) => (Math.hypot(a.pos.x - point.x, a.pos.z - point.z) <= Math.hypot(b.pos.x - point.x, b.pos.z - point.z) ? a : b));
-    if (!ctx.seatUsable(s)) { toast('여기에는 앉을 수 없어요'); return; }
+    if (!ctx.seatUsable(s)) { toast(tr('여기에는 앉을 수 없어요', 'You can’t sit here')); return; }
     const from = (ctx.perch ? ctx.perchFrom : ctx.sitMove ? ctx.sitMove.stand : me.position).clone().setY(0); // 앉아 있거나 내려서는 중이면 내려설 바닥에서
     if (ctx.perch) unperch();
     // 들어서는 쪽: stands 는 앞, 뒤, 왼쪽, 오른쪽 순서다 (furniture.js addSeats). 소파는 등받이 뒤에서 넘어 앉지 않고,
@@ -104,7 +105,7 @@ export function setupWalk(ctx) {
       let len = add, prev = from; for (const p of path) { len += prev.distanceTo(p); prev = p; }
       if (!best || len < best.len) best = { st, path, len };
     });
-    if (!best) { toast('거기까지 갈 길이 없어요'); return; }
+    if (!best) { toast(tr('거기까지 갈 길이 없어요', 'There’s no way to get there')); return; }
     ctx.seatTarget = s; ctx.seatFrom = best.st;
     followPath(best.path, 'seat', ctx.build.seatMeshes.filter(m => m.userData.seats === seats));
   }
@@ -189,7 +190,10 @@ export function setupWalk(ctx) {
       }
       turnToward(fig, mv.x, mv.z, dt);
     }
+    // 발소리: 다리가 반 박자(π) 돌 때마다 한 발이 땅에 닿는다. 걷기 시작한 프레임이 첫 발(0)이다 (sfx.js)
+    const prevStep = fig.phase > 0 ? Math.floor(fig.phase / Math.PI) : -1;
     stepGait(fig, moving, dt);
+    if (moving) { const n = Math.floor(fig.phase / Math.PI); if (n !== prevStep) ctx.footstep?.(n); }
     setHint(nearTable() ? 'near' : nearShelf() ? 'nearShelf' : nearDoor() ? 'nearDoor' : ctx.nearTree?.() ? 'nearTree' : 'room');
   }
 

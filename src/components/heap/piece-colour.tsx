@@ -5,7 +5,9 @@
 // 칸 위에 올리거나 직접 고르는 동안은 방에 미리 칠하고(parthover, 걸음이 아니다), 누르거나 고르기를 마치면 한 걸음으로 칠한다(part).
 // 칠하지 않은 부분은 방 팔레트를 따른다. Kenney 모델만 부분을 갖는다: 손으로 만드는 가구와 크리스마스 키트는 이 단추가 없다.
 import { useEffect, useRef } from "react";
-import { PART_KEYS, PART_LABEL, type PartKey } from "@/lib/heap/parts";
+import { PART_KEYS, PART_LABEL, PART_LABEL_EN, type PartKey } from "@/lib/heap/parts";
+import { useLanguage } from "@/lib/settings/prefs";
+import { useTx } from "@/lib/i18n/use-localize";
 import { effectivePalette, swatches } from "./palettes";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -21,6 +23,7 @@ function paletteChoices(palette: Record<string, unknown> | null): string[] {
 
 // 직접 고르기: 고르는 동안(input)은 미리 칠하고, 마치면(change) 칠한다
 function Picker({ value, label, onPreview, onCommit }: { value: string; label: string; onPreview: (v: string) => void; onCommit: (v: string) => void }) {
+  const tx = useTx();
   const ref = useRef<HTMLInputElement>(null);
   const cb = useRef({ onPreview, onCommit });
   useEffect(() => {
@@ -39,7 +42,7 @@ function Picker({ value, label, onPreview, onCommit }: { value: string; label: s
     };
   }, []);
   // 값은 바깥(지금 보이는 색)을 따른다. 고르는 동안 브라우저가 바꾸는 값은 그대로 둔다 (defaultValue + key)
-  return <input ref={ref} key={value} type="color" defaultValue={HEX.test(value) ? value.toLowerCase() : "#888888"} aria-label={label} title="직접 고르기" />;
+  return <input ref={ref} key={value} type="color" defaultValue={HEX.test(value) ? value.toLowerCase() : "#888888"} aria-label={label} title={tx("직접 고르기", "Pick a colour")} />;
 }
 
 export function PieceColour({
@@ -60,6 +63,9 @@ export function PieceColour({
   brand: string[] | null;
   cmd: (detail: Record<string, unknown>) => void;
 }) {
+  const lang = useLanguage();
+  const tx = useTx();
+  const PART_NAME = lang === "en" ? PART_LABEL_EN : PART_LABEL;
   const keys = PART_KEYS.filter((k) => parts.includes(k));
   const pal = paletteChoices(palette);
   const mine = (brand ?? []).filter((c) => HEX.test(c) && !pal.some((p) => same(p, c)));
@@ -91,7 +97,7 @@ export function PieceColour({
       style={{ background: c }}
       aria-pressed={same(own, c)}
       title={c.toUpperCase()}
-      aria-label={`${PART_LABEL[part]}을(를) ${c.toUpperCase()}(으)로`}
+      aria-label={tx(`${PART_NAME[part]}을(를) ${c.toUpperCase()}(으)로`, `${PART_NAME[part]} to ${c.toUpperCase()}`)}
       onPointerEnter={() => preview(part, c.toUpperCase())}
       onPointerLeave={() => preview(part, null)}
       onFocus={() => preview(part, c.toUpperCase())}
@@ -101,7 +107,7 @@ export function PieceColour({
   );
 
   return (
-    <div ref={box} className="ed-paint" role="dialog" aria-label="이 가구의 색">
+    <div ref={box} className="ed-paint" role="dialog" aria-label={tx("이 가구의 색", "This piece’s colours")}>
       {keys.map((part) => {
         const own = colors?.[part];
         const now = own ?? shown?.[part] ?? "";
@@ -109,23 +115,23 @@ export function PieceColour({
           <div key={part} className="ed-prow">
             <span className="ed-plbl">
               <i style={{ background: now || "transparent" }} aria-hidden="true" />
-              {PART_LABEL[part]}
+              {PART_NAME[part]}
             </span>
-            <span className="ed-pdots" role="group" aria-label={`${PART_LABEL[part]}: 방 팔레트의 색`}>
+            <span className="ed-pdots" role="group" aria-label={`${PART_NAME[part]}: ${tx("방 팔레트의 색", "room palette colours")}`}>
               {pal.map((c) => dot(part, c, own))}
             </span>
             {mine.length > 0 && (
-              <span className="ed-pdots mine" role="group" aria-label={`${PART_LABEL[part]}: 내 색`}>
+              <span className="ed-pdots mine" role="group" aria-label={`${PART_NAME[part]}: ${tx("내 색", "my colours")}`}>
                 {mine.map((c) => dot(part, c, own))}
               </span>
             )}
-            <Picker value={now} label={`${PART_LABEL[part]} 직접 고르기`} onPreview={(v) => preview(part, v.toUpperCase())} onCommit={(v) => commit(part, v.toUpperCase())} />
+            <Picker value={now} label={tx(`${PART_NAME[part]} 직접 고르기`, `Pick ${PART_NAME[part]} colour`)} onPreview={(v) => preview(part, v.toUpperCase())} onCommit={(v) => commit(part, v.toUpperCase())} />
             {own ? (
-              <button type="button" className="ed-preset" onClick={() => commit(part, null)} title="이 부분을 방 팔레트의 색으로 되돌려요">
-                팔레트 색
+              <button type="button" className="ed-preset" onClick={() => commit(part, null)} title={tx("이 부분을 방 팔레트의 색으로 되돌려요", "Reset this part to the room palette colour")}>
+                {tx("팔레트 색", "Palette colour")}
               </button>
             ) : (
-              <span className="ed-pnote">팔레트</span>
+              <span className="ed-pnote">{tx("팔레트", "Palette")}</span>
             )}
           </div>
         );

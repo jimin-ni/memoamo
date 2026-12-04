@@ -5,7 +5,8 @@ import { getViewer } from "@/lib/session";
 import { getRoomBySlug } from "@/lib/heap/repo";
 import { loadRoomView } from "@/lib/heap/room-view";
 import { VisitRoom } from "@/components/onboarding-c/visit-room";
-import { moneygraphyPixel, moneygraphyRounded, pretendard } from "@/app/fonts/onboarding";
+import { LoadingScreen } from "@/components/onboarding-c/loading-screen";
+import { pretendard } from "@/app/fonts/onboarding";
 
 type RoomPageProps = {
   params: Promise<{ roomId: string }>;
@@ -24,7 +25,7 @@ async function RoomContent({ params }: RoomPageProps) {
   // key: 다른 방으로 옮기면 꾸미기 패널과 둘러보기(내비게이션 바)의 상태도 새로 시작한다.
   // 온보딩이 끝난 방(/home)과 같은 메모 모양 내비게이션 바를 얹는다 (visit-room.tsx).
   return (
-    <div className={`${moneygraphyPixel.variable} ${moneygraphyRounded.variable} ${pretendard.variable}`}>
+    <div className={`${pretendard.variable}`}>
       <VisitRoom
         key={roomId}
         roomId={roomId}
@@ -57,7 +58,8 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
 
 export default function RoomPage({ params }: RoomPageProps) {
   return (
-    <Suspense fallback={<div className="flex-1 bg-[#565344]" />}>
+    // 방을 읽는 동안 첫 화면과 같은 대기 화면(MEMOAMO와 넘어가는 책)을 띄운다. 방이 뜰 때까지는 VisitRoom 이 같은 화면을 이어서 덮는다.
+    <Suspense fallback={<LoadingScreen />}>
       <RoomContent params={params} />
     </Suspense>
   );

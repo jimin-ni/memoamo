@@ -6,7 +6,7 @@ export function setupLoop(ctx) {
   const {
     Yv, camera, WALL_H, RX, RZ, HOST, canvas, renderer, scene, on,
     onDispose, stepCharacter, controls, me, legL, legR, $,
-    tickClock, stepMotes, cards, inPile, supportAt, restPose, stepAnim,
+    tickClock, stepMotes, cards, restPose, stepAnim,
   } = ctx;
 
   // 카메라 구도: 방(room), 사진 더미 보기(sit)
@@ -26,19 +26,45 @@ export function setupLoop(ctx) {
     return D;
   }
   const roomFit = aspect => needDist(RX, RZ, aspect) / needDist(4, 4, aspect);
-  // 더미 보기: 더미(HOST)의 윗면 높이를 보고, 퍼진 넓이에 맞춰 다가간다. 원래 탁자(2.6 x 1.8)는 전과 같은 (0, 2.0, 2.1) 이고,
+  // 더미 보기: 더미(HOST)의 윗면 높이를 보고, 퍼진 넓이에 맞춰 다가간다. 2.6 x 1.8 받침이면 (0, 2.0, 2.1) 이고,
   // 상자나 작은 탁자는 더 가까이 (최소 0.55 배). 바닥에 둔 더미는 서서 내려다보는 높이다
   // 더미가 없는 방은 SIT_CAM 이 null 이다 (modes.js 의 sit 이 막는다)
-  let SIT_CAM = null;
-  if (HOST) {
-    const heapCentre = new THREE.Vector3(HOST.x, HOST.top, HOST.z);
-    const spanW = HOST.box ? HOST.boxW + 0.6 : HOST.w, spanD = HOST.box ? HOST.boxD + 0.45 : HOST.d; // 상자는 벽까지 담기게 조금 넉넉히
+  // 꾸미기가 더미를 옮기면 heap.js 의 rehostHeap 이 rehostSitCam 으로 같은 객체를 고친다 (modes.js 가 마운트 때 받아 둔다)
+  const SIT_CAM = HOST ? { pos: new THREE.Vector3(), target: new THREE.Vector3() } : null;
+  function rehostSitCam() {
+    if (!SIT_CAM) return;
+    // 상자는 둘레의 탁자까지 담는다: 상자에서 꺼낸 카드를 탁자에 놓는다 (heap.js 의 clampPlace)
+    const spanW = HOST.box ? Math.min(HOST.w, HOST.boxW + 0.9) : HOST.w, spanD = HOST.box ? Math.min(HOST.d, HOST.boxD + 0.6) : HOST.d;
     const heapK = THREE.MathUtils.clamp(Math.max(spanW / 2.6, spanD / 1.8), 0.55, 1);
-    SIT_CAM = { pos: heapCentre.clone().add(new THREE.Vector3(0, 2.0 * heapK, 2.1 * heapK)), target: heapCentre.clone() };
+    SIT_CAM.target.set(HOST.x, HOST.top, HOST.z + (HOST.box ? 0.2 : 0)); // 상자: 앞쪽 탁자가 화면 아래에 잘리지 않게 조금 앞을 본다
+    SIT_CAM.pos.copy(SIT_CAM.target).add(new THREE.Vector3(0, 2.0 * heapK, 2.1 * heapK));
+    // 방석에 앉는 더미 (좌식 탁자): 방석이 더미에 가까워 위 규칙의 카메라는 앉은 머리 뒤로 온다. 방석 0.3 뒤, 윗판 1.55 위 (어깨 너머)에서 내려다본다.
+    // 앉은 동안 내 캐릭터는 흐려진다 (아래 fadeMe)
+    // 물러나는 쪽은 탁자의 방향이다 (더미가 윗판 가운데에 있지 않아도 카메라가 탁자를 바로 본다)
+    if (ctx.cushion && ctx.SEAT && ctx.seatBack) SIT_CAM.pos.copy(ctx.SEAT).addScaledVector(ctx.seatBack, 0.3).setY(HOST.top + 1.55);
+  }
+  rehostSitCam();
+
+  // 앉은 동안 내 캐릭터를 흐리게 (Yoon, 2026-12-03): 어깨 너머 카메라라 머리가 화면 아래를 가린다. 0.35 초에 걸쳐 사라지고, 일어서면 돌아온다.
+  // 재질은 이 캐릭터만의 것이다 (figure.js 의 makeFigure 가 캐릭터마다 새로 만든다). 다 사라지면 그리지도 않는다
+  let meFade = 1, meMats = null;
+  function fadeMe(dt) {
+    const fig = ctx.fig; if (!fig) return;
+    const want = (ctx.mode === 'sit' || ctx.globeFrom === 'sit') ? 0 : 1;
+    if (meFade === want) return;
+    meFade = want ? Math.min(1, meFade + dt / 0.35) : Math.max(0, meFade - dt / 0.35);
+    if (!meMats) { meMats = new Map(); fig.group.traverse(o => { if (o.isMesh && !meMats.has(o.material)) meMats.set(o.material, { opacity: o.material.opacity, transparent: o.material.transparent, depthWrite: o.material.depthWrite }); }); }
+    for (const [m, base] of meMats) {
+      m.opacity = base.opacity * meFade;
+      m.transparent = base.transparent || meFade < 1;
+      m.depthWrite = base.depthWrite && meFade === 1;
+    }
+    fig.group.visible = meFade > 0;
   }
 
   // 한 장 그리기. 방 효과(fx.js, ?debug=1)가 있으면 그 체인으로, 없으면 장면을 바로 그린다
-  const draw = () => (ctx.draw ? ctx.draw() : renderer.render(scene, camera));
+  // 그리기 전에 빌려준 점광원을 램프 자리로 옮긴다 (furniture.js 의 syncLights: 점광원 수를 늘 같게)
+  const draw = () => { ctx.syncLights?.(); return ctx.draw ? ctx.draw() : renderer.render(scene, camera); };
 
   // 프레임 루프
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,8 +105,21 @@ export function setupLoop(ctx) {
     camera.lookAt(controls.target);
   }
 
+  // 한 단계가 던져도 방은 계속 돈다: 다음 프레임은 늘 건다. 같은 오류는 한 번만 적는다 (매 프레임 던지는 오류가 콘솔을 덮지 않게)
+  const seenErrors = new Set();
+  function report(where, e) {
+    const key = `${where}:${e?.message ?? e}`;
+    if (seenErrors.has(key)) return;
+    seenErrors.add(key);
+    console.error(`[heap-room] frame ${where}`, e);
+  }
   function frame() {
     if (ctx.disposed) return;
+    try { stepFrame(); } catch (e) { report('step', e); }
+    try { draw(); } catch (e) { report('draw', e); }
+    ctx.raf = requestAnimationFrame(frame);
+  }
+  function stepFrame() {
     const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), t = clock.elapsedTime, a = reduced ? 1 : 1 - Math.exp(-dt * 7);
     ctx.globeStep?.(Math.min(rawDt, 0.1)); // 스노우 글로브의 떠오르기, 눈, 반짝임, 글로브 모드의 어둠과 창문 불빛 (globe.js)
     ctx.treeStep?.(t, rawDt); // 쪽지 트리 (tree.js): 트리 모드의 fov, 쪽지 움직임, 불빛. 카메라 분기보다 먼저 돈다
@@ -103,8 +142,8 @@ export function setupLoop(ctx) {
         if (camera.position.distanceTo(ctx.camGoal.pos) < 0.02 || reduced) { ctx.camGoal = null; controls.enabled = ctx.mode === 'sit' && !ctx.held && !ctx.dragging; }
       } else if (ctx.mode === 'sit') controls.update();
     }
+    fadeMe(Math.min(rawDt, 0.2));
     ctx.presenceStep?.(Math.min(rawDt, 0.2)); // 함께 있는 다른 사람 캐릭터와 내 움직임 알리기 (presence.js). 모든 모드에서 돈다
-    ctx.sfxStep?.(Math.min(rawDt, 0.2)); // 걷는 발소리, 러그 위에서는 먹먹하게 (sfx.js)
     ctx.stepCue?.(Math.min(rawDt, 0.2)); // 가는 곳의 바닥 고리와 누른 물건의 빛 (walk.js). 더미 보기로 넘어가도 고리가 끝까지 사라지게 모드와 상관없이 돈다
     ctx.sparkleStep?.(Math.min(rawDt, 0.2)); // 누를 수 있는 물건 위의 반짝임 (sparkle.js)
     if (ctx.toastTimer > 0 && (ctx.toastTimer -= rawDt) <= 0) $('toast').textContent = '';
@@ -130,10 +169,14 @@ export function setupLoop(ctx) {
         wantQ.multiply(turnQ.setFromAxisAngle(Yv, c.userData.turnNow));
         heldArrived = c.position.distanceTo(want) < d.h * 0.03 && c.quaternion.angleTo(wantQ) < 0.03 && Math.abs(goal - c.userData.turnNow) < 0.03;
       } else if (c === ctx.dragging) {
-        const p = c.userData.place, below = cards.filter(o => o !== c && inPile(o));
-        want.set(p.x, supportAt(p.x, p.z, below) + 0.05, p.z);
+        // 끄는 카드는 밑에서 가장 높은 곳(카드 전체, 상자 벽 포함) 위로 뜬다. 가려는 자리와 지금 자리 둘 다 본다:
+        // 상자에서 꺼내면 벽 위로 올라 넘어간 뒤 탁자로 내려온다. 높이는 옆으로 가는 것보다 빨리 따라가 모서리를 깎지 않는다
+        const p = c.userData.place;
+        const top = Math.max(ctx.hoverTop(p.x, p.z, p.yaw, d), ctx.hoverTop(c.position.x, c.position.z, p.yaw, d));
+        want.set(p.x, top + 0.05, p.z);
         wantQ.copy(restPose(c, []).quat);
-        c.position.lerp(want, Math.min(1, a * 2.2)); c.quaternion.slerp(wantQ, a);
+        const ya = Math.min(1, a * 6), y = c.position.y + (want.y - c.position.y) * ya;
+        c.position.lerp(want, Math.min(1, a * 2.2)); c.position.y = Math.max(y, top + 0.01); c.quaternion.slerp(wantQ, a);
         continue;
       } else {
         if (c.userData.anim) { stepAnim(c, animDt); continue; }
@@ -143,8 +186,6 @@ export function setupLoop(ctx) {
       c.position.lerp(want, a); c.quaternion.slerp(wantQ, a);
     }
     ctx.stepCardView(heldArrived);
-    draw();
-    ctx.raf = requestAnimationFrame(frame);
   }
 
   // 공유(heap-room.tsx): 지금 구도를 한 장 그려 2D 캔버스에 옮겨 cb 에 준다. 화면 위 글자와 단추는 DOM 이라 들어가지 않는다.
@@ -162,5 +203,25 @@ export function setupLoop(ctx) {
     e.detail(out);
   });
 
-  Object.assign(ctx, { SIT_CAM, resize, ROOM_CAM, frame });
+  // 방 사진(heap-room.tsx, 방 이동 창의 방 카드 그림): detail { time, width, cb }.
+  // 방 모드에서 지금 구도를 time 시간대 빛으로 한 장 그려, 가로 width px 로 줄인 2D 캔버스를 cb 에 준다. 방 모드가 아니면 cb(null).
+  // 같은 틱 안에서 그리고 되돌리므로 화면에는 그 시간대가 보이지 않는다 (다음 frame() 이 지금 빛으로 다시 그린다).
+  on(ctx.root, 'heap:shot', e => {
+    const { time, width, cb } = e.detail ?? {};
+    if (typeof cb !== 'function') return;
+    let out = null;
+    try {
+      if (!ctx.disposed && ctx.mode === 'room' && !ctx.camGoal && canvas.width && canvas.height) {
+        const w = Math.min(canvas.width, Math.max(64, width | 0 || 720)), h = Math.round(canvas.height * w / canvas.width);
+        out = document.createElement('canvas'); out.width = w; out.height = h;
+        const g = out.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        const paint = () => { draw(); g.drawImage(canvas, 0, 0, w, h); };
+        if (ctx.withTime) ctx.withTime(time, paint); else paint();
+      }
+    } catch (err) { console.warn('[heap-room] shot', err); out = null; }
+    cb(out);
+  });
+
+  Object.assign(ctx, { SIT_CAM, rehostSitCam, resize, ROOM_CAM, frame });
 }

@@ -1,5 +1,5 @@
-// 방 효과(셰이더 팩) 시험 값. ?debug=1 일 때만 디버그 사이드바(heap-room.tsx)에 뜨고, 그때만 이 값으로 그린다.
-// 디버그가 아니면 모든 효과가 꺼진 채라 방은 지금과 똑같이 그려진다 (fx.js 의 draw 가 renderer.render 를 그대로 부른다).
+// 방 효과(셰이더 팩) 값. ?debug=1 이면 디버그 사이드바(heap-room.tsx)의 값(localStorage)으로 그린다.
+// 디버그가 아니면 모두 꺼진 채로 시작하고, 보는 사람이 설정에서 고른 묶음(FX_PRESETS)을 heap:fxpreset 으로 받아 켠다 (index.js).
 // three 를 불러오지 않는다: React 사이드바가 이 파일의 표(FX_GROUPS)로 토글과 슬라이더를 그린다.
 //
 // 기본값의 근거는 docs/dev/room-fx.md 에 적는다. 측정은 dev.js 의 'fxprobe' 명령이 한다.
@@ -92,6 +92,22 @@ else {
       for (const p of g.params) if (typeof s[p.key] === 'number' && s[p.key] >= p.min && s[p.key] <= p.max) FX[g.key][p.key] = s[p.key];
     }
   } catch { /* 막힌 저장소나 깨진 값: 기본값 */ }
+}
+
+// 보는 사람의 설정(src/lib/settings/prefs.ts 의 fx)에서 고르는 묶음. 켠 묶음의 값은 FX_GROUPS 의 기본값이다.
+// 설정의 그래픽 켬/끔. 켜면 AO 와 부드러운 그림자가 켜진다.
+// 환경광(ibl)과 블룸은 2026-12-01 에 뺐다: 셰이더 예산(방이 뜰 때 20~30 개) 때문이다. 블룸은 셰이더 6 개(세기 0.2), 환경광은 환경 지도 굽기와
+// 재질 변형으로 5 개를 더했다. 둘 다 로우폴리 손질에서 다시 정한다 (구운 그늘·팔레트로 바꾸면 빠질 후보). 디버그 사이드바에서는 여전히 켤 수 있다.
+// 피사계 심도, 색 보정, 그레인·비네트는 아직 시험 중이라 넣지 않는다.
+export const FX_PRESETS = { off: [], on: ['ao', 'shadow'] };
+
+// 묶음을 FX 에 넣는다. 모르는 이름이면 아무것도 바꾸지 않고 false
+export function applyFxPreset(name) {
+  const on = FX_PRESETS[name];
+  if (!on) return false;
+  const d = fxDefaults();
+  for (const g of FX_GROUPS) { FX[g.key] = d[g.key]; FX[g.key].on = on.includes(g.key); }
+  return true;
 }
 
 export function saveFx() {

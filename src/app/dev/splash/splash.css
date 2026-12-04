@@ -1,0 +1,214 @@
+/* 대기 화면 시안 (/dev/splash). 배경과 색은 지금 대기 화면(loading-screen.css)과 같다. 11번(지금 대기 화면)은 brand/logo-stream.css */
+.sp-page {
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+  background: #0c0a08;
+  color: #f3eadb;
+}
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.sp-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(243, 234, 219, 0.12);
+  border-radius: 12px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+}
+.sp-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 260px;
+}
+.sp-caption {
+  padding: 10px 14px 14px;
+  font-size: 14px;
+  border-top: 1px solid rgba(243, 234, 219, 0.08);
+}
+.sp-caption small {
+  display: block;
+  margin-top: 2px;
+  color: rgba(243, 234, 219, 0.55);
+}
+.sp-full {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0c0a08;
+  color: #f3eadb;
+}
+.sp-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.sp-nav a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: rgba(243, 234, 219, 0.7);
+  border: 1px solid rgba(243, 234, 219, 0.18);
+  text-decoration: none;
+}
+.sp-nav a[aria-current="page"] {
+  color: #0c0a08;
+  background: #f3eadb;
+}
+
+/* 로고 크기: 카드 안과 전체 화면 모두 가로 기준 */
+.sp-logo {
+  display: block;
+  width: min(56vw, 220px);
+  height: auto;
+  overflow: visible;
+}
+.sp-full .sp-logo { width: min(64vw, 360px); }
+.sp-logo.sp-wide { width: min(80vw, 300px); }
+.sp-full .sp-logo.sp-wide { width: min(90vw, 560px); }
+
+.sp-solid { fill: currentColor; }
+.sp-dim { fill: rgba(243, 234, 219, 0.14); }
+
+/* 1. 차오르는 물 */
+.sp-tide-level { animation: sp-tide-level 5s ease-in-out infinite; }
+.sp-tide-back {
+  fill: #c0744a;
+  animation: sp-tide-flow 2.6s linear infinite;
+}
+.sp-tide-front {
+  fill: #f3eadb;
+  animation: sp-tide-flow-r 1.9s linear infinite;
+}
+@keyframes sp-tide-level {
+  0%, 100% { transform: translateY(26px); }
+  50% { transform: translateY(5px); }
+}
+@keyframes sp-tide-flow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-42px); }
+}
+@keyframes sp-tide-flow-r {
+  from { transform: translateX(-56px); }
+  to { transform: translateX(0); }
+}
+
+/* 2. 동심 파동 */
+.sp-ripple {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sp-ripple 2.7s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+.sp-ripple-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sp-ripple-core 2.7s ease-in-out infinite;
+}
+@keyframes sp-ripple {
+  0% { transform: scale(1); opacity: 0.7; stroke-width: 1.4; }
+  100% { transform: scale(1.9); opacity: 0; stroke-width: 0.4; }
+}
+@keyframes sp-ripple-core {
+  0%, 100% { transform: scale(1); }
+  12% { transform: scale(0.94); }
+  30% { transform: scale(1.02); }
+}
+
+/* 3. 출렁이는 띠 */
+.sp-swell { animation: sp-swell 1.8s ease-in-out infinite; }
+@keyframes sp-swell {
+  0%, 100% { transform: translateY(2.6px); }
+  50% { transform: translateY(-2.6px); }
+}
+
+/* 5. 수면 반사 */
+.sp-float { animation: sp-float 3.2s ease-in-out infinite; }
+.sp-float-mirror { animation: sp-float-mirror 3.2s ease-in-out infinite; }
+.sp-ripple-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.35;
+  animation: sp-line 3s linear infinite;
+}
+@keyframes sp-float {
+  50% { transform: translateY(-1.6px); }
+}
+@keyframes sp-float-mirror {
+  50% { transform: translateY(1.6px); }
+}
+@keyframes sp-line {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--shift)); }
+}
+
+/* 6~10: 로고 획의 가운데 선(FLOW)을 따라 흐른다. pathLength 1 기준으로 그렸다 지운다 */
+.sp-channel,
+.sp-ink {
+  fill: none;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: sp-flow 3.6s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+.sp-channel {
+  stroke: #f3eadb;
+  stroke-width: 9.5;
+  /* 6: 처음 3.6초에서 50% 느리게 */
+  animation-duration: 5.4s;
+}
+/* 9: 테두리 두 줄과 물감 모두 일정한 속도(linear)로 흐른다. 물감은 줄보다 0.25초 늦게 따라간다 */
+.sp-ink {
+  stroke-width: 9.5;
+  animation: sp-edge 4.8s linear 0.25s infinite;
+}
+.sp-edge {
+  fill: none;
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: sp-edge 4.8s linear infinite;
+}
+@keyframes sp-edge {
+  0% { stroke-dashoffset: 1; }
+  45%, 55% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+@keyframes sp-flow {
+  0% { stroke-dashoffset: 1; }
+  48%, 56% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+.sp-pulse {
+  fill: none;
+  stroke-width: 9.5;
+}
+.sp-drop-trail {
+  fill: none;
+  stroke: #e3b48f;
+  stroke-width: 9.5;
+  opacity: 0.55;
+}
+.sp-drop { fill: #f3eadb; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-page *, .sp-full * { animation: none !important; }
+  .sp-tide-level { transform: translateY(12px); }
+}

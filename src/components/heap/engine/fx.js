@@ -308,6 +308,7 @@ export function setupFx(ctx) {
   };
   ctx.fxResize = (w, h) => { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); };
   ctx.fxApply = apply;
+  ctx.fxSync = () => syncMaterials(false); // 새로 지은 재질에만 define 을 넣는다 (index.js 가 미리 짓기 전에 부른다)
   ctx.fx = { composer, gtao, bloom, bokeh, output, grade, FX };
 
   on(root, 'heap:fx', apply);

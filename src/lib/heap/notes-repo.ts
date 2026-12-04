@@ -79,7 +79,8 @@ export type HeapNote = {
   screen?: "removed" | "blocked" | "held";
 };
 
-export type HeapNotesState = { notes: HeapNote[]; noteRevealAt: Date | null; unreadNotes: number };
+// notesToday: 보는 사람이 오늘(한국 시간) 이 방에 쓴 쪽지 수 (하루 제한 notesPerDay 를 센 값. 로그인하지 않았으면 0)
+export type HeapNotesState = { notes: HeapNote[]; noteRevealAt: Date | null; unreadNotes: number; notesToday: number };
 
 export type HeapNoteSpot = { y: number; angle: number };
 export type HeapNoteInput = {
@@ -342,6 +343,16 @@ export async function countUnreadNotes(roomId: string, viewerId: string | null):
   );
 }
 
+// 보는 사람이 오늘(한국 시간) 이 방에 쓴 쪽지 수. addNote 가 올리는 하루 제한 카운터(heap_attempts)를 그대로 읽는다.
+export async function countNotesToday(roomId: string, viewerId: string | null): Promise<number> {
+  if (viewerId === null || !isUuid(roomId)) return 0;
+  const rows = await db
+    .select({ count: heapAttempts.count })
+    .from(heapAttempts)
+    .where(eq(heapAttempts.key, sql`${`note-day:${roomId}:${viewerId}:`} || ${seoulDayKey}`));
+  return rows[0]?.count ?? 0;
+}
+
 // 방의 쪽지 전부 (만든 순서). 숨긴 쪽지는 작성자와 방 주인에게만, 봉인 중이면 작성자 말고는 sealed 표시만.
 export async function listNotes(roomId: string, viewerId: string | null): Promise<HeapNote[]> {
   if (!isUuid(roomId)) return [];
@@ -361,13 +372,14 @@ export async function listNotes(roomId: string, viewerId: string | null): Promis
 
 // 방 화면의 첫 읽기용 묶음.
 export async function getNotesState(roomId: string, viewerId: string | null): Promise<HeapNotesState> {
-  if (!isUuid(roomId)) return { notes: [], noteRevealAt: null, unreadNotes: 0 };
-  const [notes, ctx, unreadNotes] = await Promise.all([
+  if (!isUuid(roomId)) return { notes: [], noteRevealAt: null, unreadNotes: 0, notesToday: 0 };
+  const [notes, ctx, unreadNotes, notesToday] = await Promise.all([
     listNotes(roomId, viewerId),
     noteContext(db, roomId),
     countUnreadNotes(roomId, viewerId),
+    countNotesToday(roomId, viewerId),
   ]);
-  return { notes, noteRevealAt: ctx?.noteRevealAt ?? null, unreadNotes };
+  return { notes, noteRevealAt: ctx?.noteRevealAt ?? null, unreadNotes, notesToday };
 }
 
 // 실시간 읽기용. (updated_at, id)가 from보다 큰 쪽지를 limit개까지. 지금 보이지 않는 것(남이 숨긴 쪽지)은 removedNoteIds로 돌려준다.

@@ -25,8 +25,10 @@ export const BUBBLE_POLICY = {
   talkDirectoryLimit: 50,
 } as const;
 
-export function maxCharsFor(role: "admin" | "creator" | "public"): number {
-  return role === "public" ? BUBBLE_POLICY.subscriberMaxChars : BUBBLE_POLICY.creatorMaxChars;
+// 글자 수 한도는 역할이 아니라 자기 방인지로 나눈다. 방 주인은 creatorMaxChars,
+// 그 밖(다른 크리에이터의 방에 간 크리에이터 포함)은 subscriberMaxChars.
+export function maxCharsFor(isRoomOwner: boolean): number {
+  return isRoomOwner ? BUBBLE_POLICY.creatorMaxChars : BUBBLE_POLICY.subscriberMaxChars;
 }
 
 export function validateBody(

@@ -6,7 +6,7 @@
 // - 좁은 화면(700px 이하)은 한 쪽씩 본다: 장을 넘기며 왼쪽 쪽으로 옮겨 가고, 다음 걸음에 오른쪽 쪽으로 옮겨 간다.
 // - 마우스 휠 한 번, ‹ › 단추, ← → 키로 한 걸음씩 넘긴다. 터치로 스크롤(한 걸음 = 화면 높이의 STEP 배)하면 멈춘 뒤 가까운 걸음에 맞춘다.
 // - 지금 보이지 않는 쪽은 inert 라서 Tab 이 들어가지 않는다.
-// - 수첩 바깥(책상)을 누르거나 Esc, 닫기 단추를 누르면 홈(/home)으로 간다.
+// - 수첩 바깥(책상)을 누르거나 Esc, 닫기 단추를 누르면 닫는다: onClose 가 있으면 그것을 부르고, 없으면 홈(/home)으로 간다.
 import "../onboarding-c/onboarding-c.css";
 import "../onboarding-b/onboarding-b.css";
 import "./settings-book.css";
@@ -14,6 +14,7 @@ import { Children, useCallback, useEffect, useRef, useState, useSyncExternalStor
 import { useRouter } from "next/navigation";
 import { PaperFilters } from "../onboarding-c/paper";
 import { PixelIcon } from "../onboarding-c/icons";
+import { useLanguage } from "@/lib/settings/prefs";
 
 const HOME_HREF = "/home";
 // 한 걸음의 스크롤 거리 (화면 높이에 곱한다). settings-book.css 의 --step 과 맞춘다
@@ -37,14 +38,32 @@ function subscribeNarrow(onChange: () => void) {
 const getNarrow = () => window.matchMedia(NARROW_QUERY).matches;
 const getNarrowServer = () => false;
 
+const TEXT = {
+  ko: { hint: "스크롤해서 넘기기", pages: "쪽 넘기기", prev: "앞 쪽", next: "다음 쪽" },
+  en: { hint: "scroll to turn", pages: "Pages", prev: "Previous page", next: "Next page" },
+};
+
 // heading: 위 막대의 제목. closeLabel: 닫기 단추의 읽어 주는 이름. children: BookPage 들 (쪽 순서대로)
-export function Book({ heading, closeLabel, children }: { heading: string; closeLabel: string; children: ReactNode }) {
+// onClose: 닫을 때 부른다 (방 안의 앨범처럼 화면 위에 띄운 수첩). 없으면 홈으로 간다
+export function Book({
+  heading,
+  closeLabel,
+  onClose,
+  children,
+}: {
+  heading: string;
+  closeLabel: string;
+  onClose?: () => void;
+  children: ReactNode;
+}) {
   const router = useRouter();
+  const close = useCallback(() => (onClose ? onClose() : router.push(HOME_HREF)), [onClose, router]);
   const rootRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
   const leafRefs = useRef<(HTMLDivElement | null)[]>([]);
   const narrow = useSyncExternalStore(subscribeNarrow, getNarrow, getNarrowServer);
+  const t = TEXT[useLanguage()];
 
   // 조건부로 빠진 쪽(null, false)은 세지 않는다
   const pages = Children.toArray(children);
@@ -152,7 +171,7 @@ export function Book({ heading, closeLabel, children }: { heading: string; close
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        router.push(HOME_HREF);
+        close();
         return;
       }
       // 고르기 칸과 막대는 화살표를 스스로 쓴다
@@ -163,11 +182,11 @@ export function Book({ heading, closeLabel, children }: { heading: string; close
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router, goTo]);
+  }, [close, goTo]);
 
   const onStageClick = (event: React.MouseEvent) => {
     if ((event.target as HTMLElement).closest(".nb-book, .sb-top, .nb-pager")) return;
-    router.push(HOME_HREF);
+    close();
   };
 
   // 지금 보이는 쪽 (0부터). 넓은 화면의 걸음 k: 왼쪽 2k-1, 오른쪽 2k. 좁은 화면의 걸음 j: j
@@ -196,9 +215,9 @@ export function Book({ heading, closeLabel, children }: { heading: string; close
             <h1 className="ob-pixel">{heading}</h1>
             <div ref={hintRef} className="sb-hint" aria-hidden="true">
               <PixelIcon name="mouse" size={20} />
-              <span>scroll to turn</span>
+              <span>{t.hint}</span>
             </div>
-            <button type="button" className="sb-close" onClick={() => router.push(HOME_HREF)} aria-label={closeLabel}>
+            <button type="button" className="sb-close" onClick={close} aria-label={closeLabel}>
               <span aria-hidden="true">×</span>
             </button>
           </header>
@@ -230,14 +249,14 @@ export function Book({ heading, closeLabel, children }: { heading: string; close
             </div>
           </div>
 
-          <nav className="nb-pager" aria-label="쪽 넘기기">
-            <button type="button" onClick={() => goTo(at - 1)} disabled={at <= 0} aria-label="앞 쪽">
+          <nav className="nb-pager" aria-label={t.pages}>
+            <button type="button" onClick={() => goTo(at - 1)} disabled={at <= 0} aria-label={t.prev}>
               ‹
             </button>
             <span className="ob-pixel" aria-live="polite">
               p.{pageLabel} / {String(pageCount).padStart(2, "0")}
             </span>
-            <button type="button" onClick={() => goTo(at + 1)} disabled={at >= steps} aria-label="다음 쪽">
+            <button type="button" onClick={() => goTo(at + 1)} disabled={at >= steps} aria-label={t.next}>
               ›
             </button>
           </nav>

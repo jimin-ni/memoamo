@@ -1,6 +1,6 @@
 // 가구 모델: 카탈로그, GLB 읽기, 방 색으로 물들이기.
 import * as THREE from 'three';
-import { disposeScene } from './util.js';
+import { disposeScene, isFaceted } from './util.js';
 import { tintOf } from './palette.js';
 
 export function setupModels(ctx) {
@@ -38,6 +38,10 @@ export function setupModels(ctx) {
       if (ctx.disposed) { disposeScene(root); return null; } // 읽는 동안 dispose() 가 돌았다
       modelRoots.push(root);
       root.traverse(o => { if (o.isMesh) { KEPT.add(o.geometry); for (const m of [].concat(o.material)) KEPT.add(m); } });
+      // 키트의 모델은 면마다 꼭짓점을 따로 가진 각진 모양이다. 재질도 각진 재질로 두어 방의 다른 각진 가구와 셰이더 하나를 나눠 쓴다 (화면은 같다)
+      const smooth = new Set();
+      root.traverse(o => { if (o.isMesh && !isFaceted(o.geometry)) for (const m of [].concat(o.material)) smooth.add(m); });
+      root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && !smooth.has(m)) m.flatShading = true; });
       const bb = new THREE.Box3().setFromObject(root, true), mid = bb.getCenter(new THREE.Vector3());
       root.position.set(-mid.x, -bb.min.y, -mid.z); // 파일의 노드 변환은 그대로 두고 모델 전체를 옮긴다
       const size = bb.getSize(new THREE.Vector3()).multiplyScalar(scaleOf(entry));

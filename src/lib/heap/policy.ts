@@ -6,6 +6,15 @@ export const HEAP_POLICY = {
   guestbookNameMaxChars: 12,
   pieceNoteMaxChars: 60,
 
+  // 방 사진 (방 이동 창의 방 카드 그림, 0017). 꾸미기를 저장하고 방으로 돌아오면 이 시간대 빛으로 찍는다.
+  roomShotTime: "dusk", // 저녁 (설정 화면의 Evening)
+  // 찍은 그림의 가로 px 과 한 장의 최대 바이트. 방 공유 카드(1200x630)가 방을 1.24배 키워 잘라 쓰므로 그보다 넉넉히 찍는다.
+  // 최대 바이트는 서버 액션 본문 한도(1MB)에 base64(1.33배)로 들어가야 한다.
+  roomShotWidth: 1440,
+  roomShotMaxBytes: 600_000,
+  // 꾸미기를 닫고 방으로 돌아온 뒤 찍기까지 (가구와 썸네일이 자리 잡을 시간)
+  roomShotDelayMs: 1800,
+
   // 조각이 더미에 안착하는 투표 수. 방마다 크리에이터가 바꿀 수 있다.
   defaultVoteThreshold: 3,
   voteThresholdMin: 1,
@@ -119,8 +128,8 @@ export const HEAP_FUNNEL_POLICY = {
   roomsSearchQueryMaxChars: 40,
 
   // 영상 가져오기 상한. 크리에이터 한 명이 방에 둘 수 있는 영상 수다 (채널이 여럿이어도 합산).
-  // 쇼츠는 모든 채널(틱톡 포함), 롱폼은 모든 채널, 인스타그램은 따로 센다. 안 쓴 몫은 다른 쪽으로 넘어간다 (caps.ts).
-  importCaps: { shorts: 150, long: 100, instagram: 50 },
+  // 쇼츠와 롱폼을 따로 센다. 안 쓴 몫과 합계 상한의 나머지 50은 더 원하는 쪽으로 넘어간다 (caps.ts).
+  importCaps: { shorts: 150, long: 100 },
   importTotalMax: 300,
   // 가져오기는 크리에이터당 이 간격마다 한 번. 실패한 시도도 채널을 찾은 뒤에는 간격에 든다.
   importMinIntervalMs: 10 * 60 * 1000,
@@ -130,18 +139,21 @@ export const HEAP_FUNNEL_POLICY = {
   importMaxPages: 8,
   // 크리에이터 한 명이 연결할 수 있는 유튜브 채널 수
   importChannelsMax: 5,
-  // 영상 길이가 이 초 이하면 쇼츠로 본다 (가로 여부는 wide = false). 쇼츠는 2024년 10월부터 3분까지 올릴 수 있다.
-  // 길이로 짐작하는 값이다. Data API에는 쇼츠 표시가 없어서 3분 이하의 가로 영상이 쇼츠로 잘못 분류될 수 있다.
-  shortMaxSeconds: 180,
   // 방 layout의 excludedReels(힙에서 뺀 영상 목록) 상한
   excludedReelsMax: 600,
 
-  // 게시물 링크 붙여넣기 (채널 탭, 판정 J12). 가져오기와 달리 네트워크를 쓰지 않아 간격 제한은 없고 줄 수와 횟수만 막는다.
+  // 유튜브 영상 링크 붙여넣기 (채널 탭). 줄마다 영상 하나다. 정보는 고르기처럼 서버가 API로 다시 읽는다 (50개당 1유닛).
   pasteLinksMax: 30,
   pasteTextMaxChars: 8000,
   pasteAttemptsPer10Min: 20,
-  // 붙여 넣은 제목("<주소> | <제목>")의 길이. 0007의 check(300자)보다 좁다.
-  pasteTitleMaxChars: 100,
+
+  // 유튜브 영상 고르기 (채널 탭): 영상 주소, 재생목록, 아무 채널의 영상을 골라 넣는다. 연결한 채널의 가져오기와 달리 간격 제한이 없다.
+  // 찾기 한 번: 채널 1 + 재생목록 쪽당 1 + 영상 정보 50개당 1 (+ 재생목록 제목 1). 쪽 4개면 많아야 9유닛.
+  browseMaxPages: 4,
+  browseAttemptsPer10Min: 10,
+  // 넣기 한 번에 고를 수 있는 영상 수. 서버가 영상 정보를 다시 읽는다 (50개당 1유닛).
+  picksMax: 50,
+  pickAttemptsPer10Min: 20,
 } as const;
 
 // 쪽지 색과 글꼴 목록. DB에는 id(^[a-z0-9-]{1,24}$)만 저장하고 화면 값은 엔진(tree-note.js)이 가진다.

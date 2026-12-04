@@ -1,7 +1,7 @@
 // 렌더러, 카메라, 기본 조명, 방 크기와 벽 좌표.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { chamferBox } from './chamfer.js';
 import { disposeScene } from './util.js';
 import { tone } from './palette.js';
 import { makeCanvas, canvasTexture } from './draw.js';
@@ -41,8 +41,9 @@ export function setupScene(ctx) {
   // 모서리를 비스듬히 깎은 상자. 손으로 짓는 가구가 Kenney 모델처럼 보이게 쓴다 (모서리 한 단, 면마다 평평한 그늘).
   // r: 깎는 폭. 가장 얇은 변의 0.4 를 넘지 않는다
   function bevel(w, h, d, mat, x, y, z, { r = 0.015, cast = true, receive = true, parent = scene } = {}) {
-    const k = Math.min(r, Math.min(w, h, d) * 0.4);
-    const geo = new RoundedBoxGeometry(w, h, d, 1, k).toNonIndexed(); geo.computeVertexNormals();
+    // 깎는 다리는 r 의 0.6 배: 예전 둥근 상자(RoundedBox 한 단, 두 면으로 꺾임)의 가운데 점과 같은 깊이로 모서리를 지난다
+    const k = Math.min(r, Math.min(w, h, d) * 0.4) * 0.6;
+    const geo = chamferBox(w, h, d, k);
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = receive; parent.add(m); return m;
   }

@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { disposeScene } from './util.js';
 import { ANIM_TEST } from './debug-flags.js';
+import { tr, msg } from './lang.js';
 
 export const C = { olive: 0x565344, clay: 0xA6613C, paper: 0xf3e9d6 };
 export const TREE_H = 1.8;
@@ -302,15 +303,16 @@ function frontTexture(data, anisotropy) {
   const g = cv.getContext('2d'); drawPaper(g, cw, ch, tintFor(data), { ruled: true, knot: true });
   const font = fontFor(data), s = FONT_SCALE[font] ?? 1;
   const { x, boxW, top, boxH } = frontTextBox();
-  const fit = fitText(g, data.msg, font, boxW, boxH, Math.round(290 * s), Math.round(62 * s), data.fontSize);
+  // 내려간 쪽지의 글은 삭제 안내(서버 원문)라 고른 언어로 바꾼다. 사람이 쓴 글은 그대로다
+  const fit = fitText(g, data.screen === 'removed' ? msg(data.msg) : data.msg, font, boxW, boxH, Math.round(290 * s), Math.round(62 * s), data.fontSize);
   drawBlock(g, fit, font, x, top, boxW, boxH, '#2e2a24', fit.lines.length === 1);
   // 이름과 날짜는 왼쪽 아래
-  const nm = fitLine(g, '- ' + (data.name ?? '익명'), `"${font}"`, Math.round(84 * s), Math.round(40 * s), boxW);
+  const nm = fitLine(g, '- ' + (data.name ?? tr('익명', 'Anonymous')), `"${font}"`, Math.round(84 * s), Math.round(40 * s), boxW);
   g.font = `${nm.px}px "${font}"`; g.fillStyle = '#4a4034'; g.fillText(nm.text, x, ch * 0.875);
   const dt = fitLine(g, String(data.date ?? ''), 'system-ui, sans-serif', 40, 24, boxW);
   g.font = `${dt.px}px system-ui, sans-serif`; g.fillStyle = 'rgba(80,70,55,.7)'; g.fillText(dt.text, x, ch * 0.875 + 62);
   // 오른쪽 위의 작은 딱지: 방 주인이 숨김, 또는 판정에 걸려 작성자에게만 보이는 쪽지 (0013)
-  const tag = data.hidden ? '숨겨짐' : data.screen === 'blocked' ? '게시 안 됨' : data.screen === 'held' ? '검토 중' : null;
+  const tag = data.hidden ? tr('숨겨짐', 'Hidden') : data.screen === 'blocked' ? tr('게시 안 됨', 'Not posted') : data.screen === 'held' ? tr('검토 중', 'Under review') : null;
   if (tag) {
     g.font = '600 44px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
     const tw = g.measureText(tag).width, px = 22, rx = cw - 70 - tw - px * 2, ry = 52, rh = 64;
@@ -339,7 +341,7 @@ export function replySizeRange(g, text, font = REPLY_FONT) {
 function replyTexture(data, anisotropy) {
   const [cw, ch] = REPLY_PX, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d'); drawPaper(g, cw, ch, REPLY_TINT, { ruled: false, knot: false });
-  const hd = fitLine(g, '크리에이터의 답장', 'system-ui, sans-serif', 54, 32, cw - 160, '600 ');
+  const hd = fitLine(g, tr('크리에이터의 답장', 'Reply from the creator'), 'system-ui, sans-serif', 54, 32, cw - 160, '600 ');
   g.font = `600 ${hd.px}px system-ui, sans-serif`; g.fillStyle = '#a6613c'; g.textBaseline = 'alphabetic';
   g.fillText(hd.text, 80, 120);
   const font = replyFontFor(data), { x, top, boxW, boxH } = replyTextBox();
@@ -401,7 +403,8 @@ export function buildPacket(data, opts = {}) {
   s0 -= REST;
   p.segs = segs; p.total = s0;
   applyPose(p, 0);
-  root.traverse(o => { o.userData.packet = p; });
+  // 열거되지 않게 둔다: p.root 가 이 메시들을 다시 가리켜, Object3D.clone 의 userData JSON 복사가 순환으로 멈춘다 (tree.js 의 userData.note 와 같다)
+  root.traverse(o => { Object.defineProperty(o.userData, 'packet', { value: p, enumerable: false, configurable: true, writable: true }); });
 
   // 글씨체가 실제로 불러와지면 열려 있는 쪽지를 다시 그린다
   const loads = [{ font: fontFor(data), text: data.msg + (data.name ?? '익명') + '- ' }];

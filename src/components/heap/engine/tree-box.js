@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { C } from './tree-note.js';
 import { revealDay } from './tree-ids.js';
+import { tr } from './lang.js';
 
 /** 트리 옆 바닥에 놓는 작은 나무 상자. 방 안의 다른 장식처럼 납작한 면과 클레이 색이다. group 의 원점은 바닥 가운데, 앞은 +z. */
 export function buildBox() {
@@ -46,11 +47,11 @@ export function setupTreeBox(ctx, T) {
   function row(d) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tb-row'; b.dataset.id = d.id;
     const meta = document.createElement('span'); meta.className = 'tb-meta';
-    meta.textContent = `${d.name ?? '익명'} · ${d.date}${d.mine ? ' · 내 쪽지' : ''}${d.hidden ? ' · 숨김' : ''}`;
+    meta.textContent = `${d.name ?? tr('익명', 'Anonymous')} · ${d.date}${d.mine ? ` · ${tr('내 쪽지', 'Mine')}` : ''}${d.hidden ? ` · ${tr('숨김', 'Hidden')}` : ''}`;
     const text = document.createElement('span'); text.className = 'tb-text';
     if (d.sealed) {
       const day = T.revealAt() ? revealDay(T.revealAt()) : '';
-      text.textContent = day ? `${day}에 열려요` : '아직 열 수 없어요';
+      text.textContent = day ? tr(`${day}에 열려요`, `Opens on ${day}`) : tr('아직 열 수 없어요', 'Can’t open yet');
       b.setAttribute('aria-disabled', 'true');
     } else text.textContent = d.msg.split('\n')[0] || ' ';
     b.append(meta, text);
@@ -58,7 +59,7 @@ export function setupTreeBox(ctx, T) {
   }
   function render() {
     const items = T.boxedList();
-    countEl.textContent = `쪽지함 ${items.length}장`;
+    countEl.textContent = tr(`쪽지함 ${items.length}장`, `Letter box · ${items.length}`);
     listEl.replaceChildren(...items.map(row));
     if (!items.length) close();
   }
@@ -78,7 +79,7 @@ export function setupTreeBox(ctx, T) {
     if (!d) return;
     if (d.sealed) {
       const day = T.revealAt() ? revealDay(T.revealAt()) : '';
-      toast(day ? `${day}에 열려요` : '아직 열 수 없어요');
+      toast(day ? tr(`${day}에 열려요`, `Opens on ${day}`) : tr('아직 열 수 없어요', 'Can’t open yet'));
       return;
     }
     close();

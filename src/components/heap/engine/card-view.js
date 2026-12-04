@@ -1,19 +1,21 @@
 // 집어 든 카드를 HTML 로 보여 준다. 더미의 카드는 작은 텍스처(card-art.js 의 LOW)로 두고,
 // 집어 든 카드가 눈앞에 다 오면 그 자리에 같은 모양의 HTML 카드를 겹치고 3D 카드는 숨긴다.
-// 앞면은 사진과 글자(제목, 날짜, 조회수), 뒷면은 뒷면 그림 위에 원본으로 가는 링크다. 앞면 양옆 20% 나 뒷면을 누르면 뒤집히고, 앞면 가운데 60% 를 두 번 누르면 재생한다 (modes.js 의 flipAt).
+// 앞면은 사진과 플랫폼 표시, 글자(제목, 날짜, 조회수), 뒷면은 뒷면 그림 위에 원본으로 가는 링크다. 앞면 양옆 20% 나 뒷면을 누르면 뒤집히고, 앞면 가운데 60% 를 두 번 누르면 재생한다 (modes.js 의 flipAt).
 // 팬 작품은 3D 카드 그대로 둔다. 카드를 내려놓거나 영사기에 넣으면(ctx.held 가 바뀌면) HTML 카드를 내리고 3D 카드를 다시 보인다.
 import * as THREE from 'three';
+import { tr } from './lang.js';
 import { hasThumb, srcUrl, PLATFORM_NAME, platformOf } from './format.js';
 import { thumbUrl } from './util.js';
-import { makeCanvas } from './draw.js';
+import { makeCanvas, drawFit } from './draw.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const HI = 2; // HTML 카드 안의 캔버스(뒷면, 붙여 넣은 게시물의 사진 자리)를 시안 px 의 몇 배로 그릴지
 
 export function setupCardView(ctx) {
-  const { $, on, camera, canvas, CARD_FONT: F, cardIcon: ICON, INK, BACK_SVG, frontSpec, backLink, drawLinkFace, drawBack } = ctx;
+  const { $, on, camera, canvas, CARD_FONT: F, cardIcon: ICON, INK, BACK_SVG, YT_MARK, frontSpec, backLink, drawMark, drawLinkFace, drawBack } = ctx;
   const host = $('cardview');
-  let shown = null, inner = null, size = null; // 지금 띄운 카드 · 뒤집히는 상자 · 시안 px 크기 { W, H }
+  let shown = null, inner = null, size = null; // 지금 띄운 카드 · 뒤집히는 상자 · 시안 px 크기 { W, H, photo }
+  let at = null; // 마지막 프레임에 놓은 자리 { x, y, k } (방 px, 배율)
 
   const el = (tag, cls, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) Object.assign(e.style, style); return e; };
   const px = v => `${v}px`;
@@ -26,59 +28,78 @@ export function setupCardView(ctx) {
     s.appendChild(p);
     return s;
   }
+  // 플랫폼 표시: 유튜브는 시안의 그림, 다른 플랫폼은 텍스처와 같은 선 그림이다
+  function markEl(reel, m) {
+    const box = { left: px(m.x), top: px(m.y), width: px(m.w), height: px(m.h) };
+    if (platformOf(reel) === 'youtube') { const img = el('img', null, box); img.alt = ''; img.src = YT_MARK; return img; }
+    const c = makeCanvas(Math.round(m.w * HI), Math.round(m.h * HI)), g = c.getContext('2d');
+    g.scale(HI, HI); g.translate(-m.x, -m.y); drawMark(g, reel, m);
+    Object.assign(c.style, box); return c;
+  }
   // 줄 글자: 캔버스의 textBaseline 'middle' 처럼 cy 가 글줄의 가운데다
   const textEl = (text, x, cy, font) => { const e = el('div', 'cv-text', { left: px(x), top: px(cy), font }); e.textContent = text; return e; };
 
   // 사진 자리: 유튜브는 가장 큰 썸네일부터 받아 본다 (없는 썸네일은 120px 자리 표시 그림이 와서 그다음 것으로 넘어간다).
   // crossOrigin 은 thumbs.js 의 요청과 같게 둬서 이미 받은 그림을 다시 받지 않는다.
-  function photoEl(reel, ph) {
+  // have: 3D 카드가 이미 가진 그림 (thumbs.js 의 img). 큰 그림이 오기 전까지 그 자리에 깔아 둔다: 사진 자리가 비지 않는다
+  function photoEl(reel, ph, have) {
     const box = { left: px(ph.x), top: px(ph.y), width: px(ph.w), height: px(ph.h) };
     if (!hasThumb(reel)) {
       const c = makeCanvas(Math.round(ph.w * HI), Math.round(ph.h * HI)), g = c.getContext('2d');
       g.scale(HI, HI); drawLinkFace(g, reel, 0, 0, ph.w, ph.h);
       Object.assign(c.style, box); return c;
     }
+    const out = document.createDocumentFragment();
+    if (have) {
+      const c = makeCanvas(Math.round(ph.w * HI), Math.round(ph.h * HI));
+      drawFit(c.getContext('2d'), have, 0, 0, c.width, c.height, true);
+      Object.assign(c.style, box); out.appendChild(c);
+    }
     const img = el('img', 'cv-photo', box);
+    out.appendChild(img);
     img.alt = ''; img.crossOrigin = 'anonymous'; img.decoding = 'async';
     const files = reel.wide ? ['hq720', 'hqdefault'] : ['oardefault', 'hqdefault'];
     let i = 0;
     const next = () => { if (++i < files.length) img.src = thumbUrl(reel, files[i]); };
-    img.onload = () => { if (img.naturalWidth <= 120) next(); };
+    img.style.visibility = 'hidden'; // 쓸 수 있는 그림이 올 때까지 숨긴다 (밑에 깐 그림이나 자리 표시 그림이 보인다)
+    img.onload = () => { if (img.naturalWidth <= 120) next(); else img.style.visibility = ''; };
     img.onerror = next;
     img.src = thumbUrl(reel, files[0]);
-    return img;
+    return out;
   }
 
   function build(card) {
     const reel = card.userData.reel, sp = frontSpec(reel), { W, H } = sp;
-    size = { W, H };
+    size = { W, H, photo: sp.photo };
     host.innerHTML = '';
     inner = el('div', 'cv-card', { width: px(W), height: px(H) });
 
     const front = el('div', 'cv-face', { background: sp.paper });
-    front.appendChild(photoEl(reel, sp.photo));
-    if (sp.tint) front.appendChild(el('div', null, { left: px(sp.photo.x), top: px(sp.photo.y), width: px(sp.photo.w), height: px(sp.photo.h), background: `rgba(214, 170, 120, ${sp.tint})` }));
+    front.appendChild(photoEl(reel, sp.photo, card.userData.img));
     front.appendChild(textEl(sp.title.text, sp.title.x, sp.title.cy, `${sp.title.size}px ${F.pixel}`));
-    for (const row of sp.rows) { front.appendChild(iconEl(row.k, row.ix, row.cy)); front.appendChild(textEl(row.text, row.tx, row.cy + 0.5, `500 13px ${F.body}`)); }
+    for (const row of sp.rows) { front.appendChild(iconEl(row.k, row.ix, row.icy)); front.appendChild(textEl(row.text, row.tx, row.cy, sp.rowFont)); }
+    front.appendChild(markEl(reel, sp.mark));
 
     const back = el('div', 'cv-face cv-back', { background: sp.paper });
     const svg = BACK_SVG[reel.wide ? 'wide' : 'tall'];
     let art;
-    if (svg) { art = el('img', null, { left: 0, top: 0, width: px(W), height: px(H) }); art.alt = ''; art.src = svg; }
+    // 시안의 뒷면 SVG 는 흰 바탕이다: 종이 색(sp.paper) 위에 곱해(multiply) 그려 더미의 뒷면(card-art.js 의 drawBack)과 같은 크림색이 된다
+    if (svg) { art = el('img', null, { left: 0, top: 0, width: px(W), height: px(H), mixBlendMode: 'multiply' }); art.alt = ''; art.src = svg; }
     else { art = drawBack(reel, HI); Object.assign(art.style, { left: 0, top: 0, width: px(W), height: px(H) }); }
     back.appendChild(art);
-    const ln = backLink(W, H), pad = 6, a = el('a', 'cv-link', { left: px(ln.x - pad), top: px(ln.cy - ln.size / 2 - pad), width: px(ln.size + pad * 2), height: px(ln.size + pad * 2) });
+    const ln = backLink(reel.wide), pad = 6, a = el('a', 'cv-link', { left: px(ln.x - pad), top: px(ln.cy - ln.size / 2 - pad), width: px(ln.size + pad * 2), height: px(ln.size + pad * 2) });
     a.href = srcUrl(reel); a.target = '_blank'; a.rel = 'noopener';
-    a.setAttribute('aria-label', `${PLATFORM_NAME[platformOf(reel)]}에서 보기`);
+    a.setAttribute('aria-label', tr(`${PLATFORM_NAME[platformOf(reel)]}에서 보기`, `View on ${PLATFORM_NAME[platformOf(reel)]}`));
     back.appendChild(a);
 
     inner.append(front, back);
     host.appendChild(inner);
-    host.setAttribute('aria-label', reel.title || '사진');
+    host.setAttribute('aria-label', reel.title || tr('사진', 'Photo'));
   }
   function hide() {
+    if (ctx.playerFitted?.()) ctx.closePlayer(); // 카드에 맞춘 플레이어는 카드와 함께 내려간다
     if (shown) shown.visible = true;
-    shown = inner = size = null;
+    shown = inner = size = at = null;
     host.hidden = true; host.innerHTML = '';
   }
   ctx.onDispose(hide);
@@ -99,8 +120,15 @@ export function setupCardView(ctx) {
     const fx = fxOf(ev);
     if (fx < 0.2 || fx > 0.8) return;
     const reel = ctx.held.userData.reel;
-    if (reel && reel.kind !== 'fan') ctx.openPlayer(reel);
+    if (reel && reel.kind !== 'fan') ctx.openPlayer(reel, photoRect());
   });
+
+  // 사진 자리의 방 px 상자와 카드의 위·오른쪽 가장자리 (players.js 의 fitPlayer 가 받는 모양)
+  function photoRect() {
+    if (!at) return null;
+    const { x, y, k } = at, ph = size.photo;
+    return { x: x + ph.x * k, y: y + ph.y * k, w: ph.w * k, h: ph.h * k, cardTop: y, cardRight: x + size.W * k };
+  }
 
   // loop.js 가 매 프레임 부른다. arrived: 집어 든 카드가 눈앞 자리에 다 왔다.
   const _c = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -110,6 +138,7 @@ export function setupCardView(ctx) {
     if (!c || c.userData.reel.kind === 'fan') return;
     if (!shown) {
       if (!arrived) return;
+      // 방의 빛(필터)은 걸지 않는다: 유튜브 정책상 썸네일은 바꾸지 않고 보인다 ("The video thumbnail must not be altered", Developer Policies guide)
       build(c); shown = c; c.visible = false; host.hidden = false;
     }
     // 3D 카드의 가운데와 위 가장자리를 화면에 비춰 자리와 배율을 정한다. 카드는 카메라를 똑바로 보고 있다.
@@ -119,6 +148,7 @@ export function setupCardView(ctx) {
     const k = Math.abs(_t.y - _c.y) * ch / size.H;
     const x = (_c.x + 1) / 2 * cw - size.W * k / 2, y = (1 - _c.y) / 2 * ch - size.H * k / 2;
     host.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    at = { x, y, k }; ctx.fitPlayer?.(photoRect()); // 카드에 맞춘 플레이어가 열려 있으면 카드를 따라간다
     inner.style.transform = `rotateY(${(ctx.heldTurn || 0) * 180}deg)`; // 돈 만큼 쌓인 각도: 누른 쪽으로 돈다
   }
 

@@ -7,6 +7,7 @@ import {
   heapPieceVotes,
   heapPieces,
   heapReels,
+  heapRoomShots,
   heapRooms,
   heapVisits,
   user,
@@ -15,7 +16,6 @@ import { HEAP_FUNNEL_POLICY, HEAP_POLICY } from "@/lib/heap/policy";
 import type {
   HeapChannelPlatform,
   HeapPiecePlatform,
-  HeapStorableLinkPlatform,
   ParsedPiece,
 } from "@/lib/heap/platform";
 import { allocateCaps, classifyReel, REEL_CLASSES, type ReelClass, type ReelCounts } from "@/lib/heap/caps";
@@ -65,6 +65,8 @@ export type HeapReel = {
   // 연결된 채널의 이름과 주소. 채널을 모르면 null.
   channelTitle: string | null;
   channelUrl: string | null;
+  // 플랫폼이 알려 준 업로더 채널 이름. 연결하지 않은 채널의 영상에 쓴다. 모르면 null.
+  uploaderName: string | null;
 };
 
 export type HeapPieceStatus = "pending" | "rejected" | "voting" | "landed" | "lifted";
@@ -128,6 +130,8 @@ export type HeapRoomSnapshot = {
   noteRevealAt: Date | null;
   // 방 주인에게만 0이 아니다. 아직 읽지 않은 쪽지 수.
   unreadNotes: number;
+  // 보는 사람이 오늘 이 방에 쓴 쪽지 수 (notes-repo.ts countNotesToday)
+  notesToday: number;
 };
 
 export type HeapRoomChanges = {
@@ -264,6 +268,51 @@ export async function listRooms(): Promise<HeapRoomLink[]> {
     .orderBy(asc(heapRooms.createdAt), asc(heapRooms.slug));
 }
 
+// 방 사진 (0017 heap_room_shots). 방 slug -> 마지막으로 찍은 시각(ms). 사진 주소의 ?v= 에 붙여 바뀌면 새로 받게 한다.
+// 마이그레이션 전의 DB(표 없음)에서도 방 목록이 떠야 하므로, 읽지 못하면 빈 목록을 돌려준다 (처음 일괄 촬영본을 쓴다).
+export async function listRoomShotTimes(): Promise<Map<string, number>> {
+  try {
+    const rows = await db
+      .select({ slug: heapRooms.slug, updatedAt: heapRoomShots.updatedAt })
+      .from(heapRoomShots)
+      .innerJoin(heapRooms, eq(heapRooms.id, heapRoomShots.roomId));
+    return new Map(rows.map((row) => [row.slug, row.updatedAt.getTime()]));
+  } catch {
+    return new Map();
+  }
+}
+
+// 방 사진 한 장 (slug 로). 없으면 null
+export async function getRoomShot(slug: string): Promise<{ image: Buffer; mime: string; updatedAt: Date } | null> {
+  try {
+    const rows = await db
+      .select({ image: heapRoomShots.image, mime: heapRoomShots.mime, updatedAt: heapRoomShots.updatedAt })
+      .from(heapRoomShots)
+      .innerJoin(heapRooms, eq(heapRooms.id, heapRoomShots.roomId))
+      .where(eq(heapRooms.slug, slug))
+      .limit(1);
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// 방 사진 저장 (방 주인만). 방마다 한 장이라 덮어쓴다
+export async function saveRoomShot(
+  roomId: string,
+  creatorId: string,
+  image: Buffer,
+  mime: string,
+): Promise<{ ok: true } | Fail<"not-found" | "not-owner">> {
+  const ownership = await roomOwnership(db, roomId, creatorId);
+  if (ownership !== "ok") return fail(ownership);
+  await db
+    .insert(heapRoomShots)
+    .values({ roomId, image, mime })
+    .onConflictDoUpdate({ target: heapRoomShots.roomId, set: { image, mime, updatedAt: sql`now()` } });
+  return { ok: true };
+}
+
 // 문에 붙은 방 목록에 찍는 점: 이 사람의 마지막 방문(heap_visits의 가장 늦은 visit_day) 뒤에 바뀐 방의 slug.
 // 바뀐 것 = 방 꾸미기 저장(heap_rooms.updated_at), 새로 들어온 영상(heap_reels.created_at), 안착한 팬 조각(heap_pieces.landed_at).
 // 방문 기록이 하루 단위(한국 시간)라서 방문한 날 안에 생긴 변화는 점이 되지 않고, 그 다음 날 한국 시간 0시부터의 변화가 점이 된다.
@@ -317,6 +366,7 @@ export async function listReels(
       publishedAt: heapReels.publishedAt,
       channelTitle: heapCreatorChannels.title,
       channelUrl: heapCreatorChannels.channelUrl,
+      uploaderName: heapReels.uploaderName,
     })
     .from(heapReels)
     .leftJoin(heapCreatorChannels, eq(heapCreatorChannels.id, heapReels.channelId))
@@ -1168,11 +1218,18 @@ export async function withImportLock<T>(
 }
 
 // 이 크리에이터의 마지막 가져오기 시각. 채널을 연결할 때 channels 행의 updated_at이 갱신되므로 그 최댓값이다. 없으면 null.
-export async function getLastImportAt(creatorId: string): Promise<Date | null> {
+// 가져오기 간격은 채널마다 센다: 유튜브 계정이 둘이면 둘째를 바로 연결할 수 있다.
+export async function getLastImportAt(creatorId: string, platform: HeapChannelPlatform, externalId: string): Promise<Date | null> {
   const rows = await db
     .select({ at: sql<string | null>`max(${heapCreatorChannels.updatedAt})` })
     .from(heapCreatorChannels)
-    .where(eq(heapCreatorChannels.creatorId, creatorId));
+    .where(
+      and(
+        eq(heapCreatorChannels.creatorId, creatorId),
+        eq(heapCreatorChannels.platform, platform),
+        eq(heapCreatorChannels.externalId, externalId),
+      ),
+    );
   const at = rows[0]?.at;
   return at ? new Date(at) : null;
 }
@@ -1239,6 +1296,35 @@ export async function claimCreatorChannel(
   });
 }
 
+// 방 주인이 연결한 채널 하나를 끊는다. 가져온 영상은 힙에 남는다 (0007: 채널 연결을 지워도 영상의 출처와 링크는 남긴다).
+// 영상의 channel_id는 FK(on delete set null)가 비운다. 카드 뒷면의 업로더가 방 주인 이름으로 바뀌지 않게,
+// 비어 있는 uploader_name에 채널 이름을 먼저 적어 둔다. 채널 행이 지워지면 다른 크리에이터가 이 채널을 연결할 수 있다.
+export async function removeCreatorChannel(
+  creatorId: string,
+  channelId: string,
+): Promise<{ ok: true; keptReels: number } | Fail<"no-room" | "channel-not-found">> {
+  if (!isUuid(channelId)) return fail("channel-not-found");
+  return db.transaction(async (tx) => {
+    const roomRows = await tx.select({ id: heapRooms.id }).from(heapRooms).where(eq(heapRooms.creatorId, creatorId)).for("update");
+    const room = roomRows[0];
+    if (!room) return fail("no-room");
+    const owned = await tx
+      .select({ id: heapCreatorChannels.id, title: heapCreatorChannels.title })
+      .from(heapCreatorChannels)
+      .where(and(eq(heapCreatorChannels.id, channelId), eq(heapCreatorChannels.creatorId, creatorId)));
+    if (!owned[0]) return fail("channel-not-found");
+    // uploader_name 은 1~100자다. 채널 이름이 비었으면 null 그대로 둔다.
+    const name = owned[0].title.trim().slice(0, 100) || null;
+    const kept = await tx
+      .update(heapReels)
+      .set({ uploaderName: sql`coalesce(${heapReels.uploaderName}, ${name})` })
+      .where(eq(heapReels.channelId, channelId))
+      .returning({ id: heapReels.id });
+    await tx.delete(heapCreatorChannels).where(and(eq(heapCreatorChannels.id, channelId), eq(heapCreatorChannels.creatorId, creatorId)));
+    return { ok: true as const, keptReels: kept.length };
+  });
+}
+
 export type ImportReelsResult = {
   added: Record<"shorts" | "long", number>;
   refreshed: number;
@@ -1277,13 +1363,13 @@ export async function importReels(input: {
     const existingKeys = new Set(existing.map((reel) => `${reel.platform}:${reel.externalId}`));
 
     // 지금 힙에 보이는 영상의 갈래별 수 (뺀 영상은 세지 않는다)
-    const have: ReelCounts = { shorts: 0, long: 0, instagram: 0 };
+    const have: ReelCounts = { shorts: 0, long: 0 };
     for (const reel of existing) {
       if (!excluded.has(`${reel.platform}:${reel.externalId}`)) have[classifyReel(reel)] += 1;
     }
 
     let skippedExcluded = 0;
-    const fresh: Record<ReelClass, ImportCandidate[]> = { shorts: [], long: [], instagram: [] };
+    const fresh: Record<ReelClass, ImportCandidate[]> = { shorts: [], long: [] };
     const refresh: ImportCandidate[] = [];
     for (const candidate of input.candidates) {
       const key = `youtube:${candidate.externalId}`;
@@ -1295,18 +1381,17 @@ export async function importReels(input: {
     const available: ReelCounts = {
       shorts: have.shorts + fresh.shorts.length,
       long: have.long + fresh.long.length,
-      instagram: have.instagram + fresh.instagram.length,
     };
     const allocation = allocateCaps(available);
     const chosen: ImportCandidate[] = [];
-    const added = { shorts: 0, long: 0 };
+    const added: ReelCounts = { shorts: 0, long: 0 };
     let skippedByCap = 0;
     for (const cls of REEL_CLASSES) {
       const slots = Math.max(0, allocation[cls] - have[cls]);
       const take = fresh[cls].slice(0, slots);
       skippedByCap += fresh[cls].length - take.length;
       chosen.push(...take);
-      if (cls !== "instagram") added[cls] = take.length;
+      added[cls] = take.length;
     }
 
     const rows = [...chosen, ...refresh].map((candidate) => ({
@@ -1319,6 +1404,7 @@ export async function importReels(input: {
       wide: candidate.wide,
       viewCount: candidate.viewCount,
       publishedAt: candidate.publishedAt,
+      uploaderName: candidate.channelTitle || null,
     }));
     for (let i = 0; i < rows.length; i += 100) {
       await tx
@@ -1332,12 +1418,14 @@ export async function importReels(input: {
             viewCount: sql`excluded.view_count`,
             channelId: sql`excluded.channel_id`,
             publishedAt: sql`coalesce(${heapReels.publishedAt}, excluded.published_at)`,
+            uploaderName: sql`coalesce(excluded.uploader_name, ${heapReels.uploaderName})`,
             updatedAt: sql`now()`,
           },
           setWhere: sql`${heapReels.title} is distinct from excluded.title
             or ${heapReels.viewCount} is distinct from excluded.view_count
             or ${heapReels.channelId} is distinct from excluded.channel_id
-            or ${heapReels.publishedAt} is null`,
+            or ${heapReels.publishedAt} is null
+            or ${heapReels.uploaderName} is null`,
         });
     }
 
@@ -1348,16 +1436,9 @@ export async function importReels(input: {
   });
 }
 
-// ---------- 붙여 넣은 게시물 링크 ----------
+// ---------- 골라 넣은 유튜브 영상 (영상 찾기, 링크 붙여넣기) ----------
 
-export type PastedReelInput = {
-  platform: HeapStorableLinkPlatform;
-  externalId: string;
-  sourceUrl: string;
-  title: string;
-};
-
-// 링크 하나의 결과. added = 새로 넣음, duplicate = 이미 방에 있음, excluded = 힙에서 빼 둔 링크, cap = 상한이 차서 못 넣음.
+// 영상 하나의 결과. added = 새로 넣음, duplicate = 이미 방에 있음, excluded = 힙에서 빼 둔 링크, cap = 상한이 차서 못 넣음.
 export type PastedReelStatus = "added" | "duplicate" | "excluded" | "cap";
 
 export type AddPastedReelsResult = {
@@ -1368,14 +1449,72 @@ export type AddPastedReelsResult = {
   visible: ReelCounts;
 };
 
-// 크리에이터가 붙여 넣은 게시물 링크를 방에 넣는다. 한 트랜잭션에서 방 행을 잠그고 importReels와 같은 순서로 한다.
-// 1) 힙에서 뺀 링크는 건너뛴다 2) 이미 있는 링크는 그대로 둔다 (제목을 덮어쓰지 않는다: 창작자가 적은 제목을 지우지 않기 위해서다)
-// 3) 남은 것만 갈래별 상한(allocateCaps)이 허락하는 만큼 붙여 넣은 순서대로 넣는다.
-// 채널(channel_id)은 없다. 가져오기가 아니라 링크 하나하나라서 연결된 채널에 속하지 않는다.
-export async function addPastedReels(input: {
+
+// 방 주인이 고른 유튜브 영상(영상 주소, 재생목록, 아무 채널에서 고른 것). 정보는 서버가 API로 다시 읽은 값이다.
+// channelId: 방 주인이 연결한 채널의 영상이면 그 채널 행의 id, 아니면 null.
+export type PickedReelInput = {
+  externalId: string;
+  sourceUrl: string;
+  title: string;
+  wide: boolean;
+  viewCount: number | null;
+  publishedAt: Date | null;
+  channelId: string | null;
+  // 업로더 채널 이름 (API가 알려 준 값)
+  uploaderName: string | null;
+};
+
+// 고른 영상을 방에 넣는다. 규칙은 addReelsCapped와 같다: 이미 있는 영상은 건드리지 않는다
+// (연결한 채널로 가져온 영상의 channel_id를 null로 덮지 않는다).
+export async function addPickedReels(input: {
   roomId: string;
   creatorId: string;
-  links: PastedReelInput[];
+  picks: PickedReelInput[];
+}): Promise<AddPastedReelsResult | Fail<"no-room">> {
+  return addReelsCapped({
+    roomId: input.roomId,
+    creatorId: input.creatorId,
+    reels: input.picks.map((pick) => ({ ...pick, platform: "youtube" as const })),
+  });
+}
+
+// 방 주인의 방에 이미 있는 영상 키와 힙에서 뺀 영상 키 ("<platform>:<external_id>"). 고르기 화면이 후보에 표시를 붙이는 데 쓴다.
+export async function getOwnerReelKeys(
+  creatorId: string,
+): Promise<{ roomId: string; existing: Set<string>; excluded: Set<string> } | null> {
+  const room = await db
+    .select({ id: heapRooms.id, layout: heapRooms.layout })
+    .from(heapRooms)
+    .where(eq(heapRooms.creatorId, creatorId))
+    .limit(1);
+  if (!room[0]) return null;
+  const rows = await db.select({ key: reelKeySql }).from(heapReels).where(eq(heapReels.roomId, room[0].id));
+  return {
+    roomId: room[0].id,
+    existing: new Set(rows.map((row) => row.key)),
+    excluded: new Set(excludedReelKeys(room[0].layout)),
+  };
+}
+
+type NewReelRow = {
+  platform: HeapChannelPlatform;
+  externalId: string;
+  sourceUrl: string;
+  title: string;
+  wide: boolean;
+  viewCount?: number | null;
+  publishedAt?: Date | null;
+  channelId: string | null;
+  uploaderName?: string | null;
+};
+
+// 영상 여러 개를 방에 새로 넣는다. 한 트랜잭션에서 방 행을 잠그고 importReels와 같은 순서로 한다.
+// 1) 힙에서 뺀 영상은 건너뛴다 2) 이미 있는 영상은 그대로 둔다 (제목을 덮어쓰지 않는다: 창작자가 적은 제목을 지우지 않기 위해서다)
+// 3) 남은 것만 갈래별 상한(allocateCaps)과 합계 상한이 허락하는 만큼 받은 순서대로 넣는다.
+async function addReelsCapped(input: {
+  roomId: string;
+  creatorId: string;
+  reels: NewReelRow[];
 }): Promise<AddPastedReelsResult | Fail<"no-room">> {
   return db.transaction(async (tx) => {
     const roomRows = await tx
@@ -1393,35 +1532,34 @@ export async function addPastedReels(input: {
       .where(eq(heapReels.roomId, room.id));
     const existingKeys = new Set(existing.map((reel) => `${reel.platform}:${reel.externalId}`));
 
-    const have: ReelCounts = { shorts: 0, long: 0, instagram: 0 };
+    const have: ReelCounts = { shorts: 0, long: 0 };
     for (const reel of existing) {
       if (!excluded.has(`${reel.platform}:${reel.externalId}`)) have[classifyReel(reel)] += 1;
     }
 
     const outcome: Record<string, PastedReelStatus> = {};
-    const fresh: Record<ReelClass, PastedReelInput[]> = { shorts: [], long: [], instagram: [] };
-    // 한 번의 붙여넣기 안에 같은 게시물이 두 줄로 와도 한 줄만 넣는다 (뒤의 줄은 결과를 받지 않는다: 부르는 쪽이 중복으로 센다).
+    const fresh: Record<ReelClass, NewReelRow[]> = { shorts: [], long: [] };
+    // 한 번에 같은 영상이 두 번 와도 한 줄만 넣는다 (뒤의 것은 결과를 받지 않는다: 부르는 쪽이 중복으로 센다).
     const seen = new Set<string>();
-    for (const link of input.links) {
+    for (const link of input.reels) {
       const key = `${link.platform}:${link.externalId}`;
       if (seen.has(key)) continue;
       seen.add(key);
       if (excluded.has(key)) outcome[key] = "excluded";
       else if (existingKeys.has(key)) outcome[key] = "duplicate";
-      else fresh[classifyReel({ platform: link.platform, wide: false })].push(link);
+      else fresh[classifyReel(link)].push(link);
     }
 
     const available: ReelCounts = {
       shorts: have.shorts + fresh.shorts.length,
       long: have.long + fresh.long.length,
-      instagram: have.instagram + fresh.instagram.length,
     };
     const allocation = allocateCaps(available);
-    const chosen: PastedReelInput[] = [];
+    const chosen: NewReelRow[] = [];
     const visible: ReelCounts = { ...have };
     // 갈래 몫과 별도로 합계 상한도 지킨다. 한 갈래가 이미 몫을 넘긴 방에서는 allocateCaps가 그 갈래를 줄이지 못해
     // 남은 몫을 다른 갈래에 내주기 때문에, 방이 이미 300줄이어도 다른 갈래가 더 들어갈 수 있다.
-    let spare = Math.max(0, HEAP_FUNNEL_POLICY.importTotalMax - (have.shorts + have.long + have.instagram));
+    let spare = Math.max(0, HEAP_FUNNEL_POLICY.importTotalMax - (have.shorts + have.long));
     for (const cls of REEL_CLASSES) {
       const slots = Math.min(Math.max(0, allocation[cls] - have[cls]), spare);
       fresh[cls].forEach((link, i) => {
@@ -1439,16 +1577,18 @@ export async function addPastedReels(input: {
         .values(
           chosen.map((link) => ({
             roomId: room.id,
-            channelId: null,
+            channelId: link.channelId,
             platform: link.platform,
             externalId: link.externalId,
             sourceUrl: link.sourceUrl,
             title: link.title,
-            // 게시물 카드는 세로로 그린다.
-            wide: false,
+            wide: link.wide,
+            viewCount: link.viewCount ?? null,
+            publishedAt: link.publishedAt ?? null,
+            uploaderName: link.uploaderName || null,
           })),
         )
-        // 같은 크리에이터가 두 곳에서 동시에 붙여 넣어도 한 줄만 남는다.
+        // 같은 크리에이터가 두 곳에서 동시에 넣어도 한 줄만 남는다.
         .onConflictDoNothing({ target: [heapReels.roomId, heapReels.platform, heapReels.externalId] });
     }
     return { outcome, added: chosen.length, visible };
