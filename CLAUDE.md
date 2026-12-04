@@ -63,7 +63,7 @@ Claude Code가 이 저장소에서 작업할 때 따를 규칙입니다. 답변�
 - 타입 검사: `npx tsc --noEmit`
 - 린트: `npx eslint src scripts`
 - 빌드: `npm run build` (스키마 경고가 나올 수 있으며, DB 연결 문제가 아니면 무시 가능)
-- 현재 CI(GitHub Actions)는 없습니다. 위 검사는 로컬에서 직접 돌립니다.
+- CI(`.github/workflows/ci.yml`)가 PR과 main에서 타입 검사, 린트, 테스트, workflows 타입 검사를 돌립니다. 빌드는 CI에 없으니 로컬에서 확인합니다.
 
 ## 기획 문서 작업
 - 결정 사항이 생기면 `docs/planning/04-roadmap-and-team.md`의 결정 로그에 기록합니다.
