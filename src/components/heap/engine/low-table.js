@@ -11,8 +11,6 @@ export const LOW_TABLE = { w: 2.0, d: 1.75, top: 0.42 };
 export const LOW_TABLE_SEAT = LOW_TABLE.d / 2 + 0.45;
 /** 러그의 기본 크기: 탁자보다 1.3 x 1.4 크다. 서버의 HAND_FOOTPRINT.rug (layout.ts) 와 같다 */
 export const RUG_DEFAULT = { w: LOW_TABLE.w + 1.3, d: LOW_TABLE.d + 1.4 };
-/** 탁자의 러그는 탁자 가운데에서 지역 +z 로 이만큼 나와 있다 (convert-rugs.mjs 가 같은 값으로 따로 선 러그를 둔다) */
-export const TABLE_RUG_Z = 0.2;
 
 /**
  * g 에 네모 러그를 깐다: 종이 색 바탕에 포인트 색 테두리 (바닥 널의 나무색과 구별된다).
@@ -23,13 +21,11 @@ export function buildRug(ctx, g, build, { z = 0, w = RUG_DEFAULT.w, d = RUG_DEFA
   ctx.fitModel(g, build, 'rugRectangle', { z, y: 0.004, w, h: 0.02, d, rug: true, as: { carpet: 'carpetWhite', carpetDarker: 'carpet' }, item });
 }
 
-/** g 에 좌식 탁자를 짓는다. 러그(it.rug 또는 RUG_DEFAULT, it.rug 가 false 면 없다)와 앞 방석도 둔다 */
+/** g 에 좌식 탁자를 짓는다. 앞 방석도 둔다. 러그는 탁자에 딸리지 않는다: 따로 선 러그 가구(type "rug")다 */
 export function buildLowTable(ctx, g, it, build) {
   const { C } = ctx, { w, d, top } = LOW_TABLE;
   const wood = tone(C, 'woodB'), dark = tone(C, 'woodDark');
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  // rug false: 러그를 따로 선 러그 가구(type "rug")로 옮긴 탁자
-  if (it.rug !== false) buildRug(ctx, g, build, { z: TABLE_RUG_Z, w: it.rug?.w ?? RUG_DEFAULT.w, d: it.rug?.d ?? RUG_DEFAULT.d });
   ctx.fitModel(g, build, 'pillow', { z: LOW_TABLE_SEAT, w: 0.6, h: 0.09, d: 0.6, lay: true });
   // 짙은 틀(폭 0.08)과 다리. 다리는 틀 안쪽에서 바깥으로 조금 벌어진다
   const t = 0.04, f = 0.08, legH = top - t, ix = w / 2 - 0.22, iz = d / 2 - 0.15, splay = 0.13, frame = [];

@@ -19,13 +19,13 @@ type Room = { w: number; d: number; h?: number };
 // 엔진 BUILD가 직접 만드는 가구. 나머지는 type "model" + 카탈로그 id.
 // frame은 벽에 거는 액자다 (기념품 기능을 달 수 있다). calendar는 책상 위 달력이다 (달력 기능을 단다).
 // 방 v2 (docs/dev/heap-room-v2.md): 예전의 고정 소품도 가구다.
-//   heap 사진 더미(방에 하나까지, style "box" 면 신발상자) · lowTable 좌식 탁자(러그, 방석째, rug 로 러그 크기)
+//   heap 사진 더미(방에 하나까지, style "box" 면 신발상자) · lowTable 좌식 탁자(방석째. 러그는 따로 선 rug)
 //   phone 휴대폰 · guestbook 방명록 공책(style "stand" 면 나무 받침째) · screen 벽 스크린 · poster 벽 포스터 · window 창(w, h)
 //   projector 영사기 (꾸밈만, 하는 일은 없다. 렌즈가 지역 -z 를 본다)
 //   glow 작은 빛: 보이지 않고 빛만 낸다. 늘 켜져 있고 level(1..5, 없으면 3)이 세기다 (engine/furniture.js)
 //   globe 스노우 글로브 (방에 하나까지). 누르면 떠올라 출처 목록을 보인다 (engine/fixtures.js, globe.js)
 //   rug 따로 선 러그: 크기 rug { w, d } (없으면 HAND_FOOTPRINT.rug), 색 colors { pale: 바탕, fabric: 테두리 }. 밟고 지나가는 바닥 깔개다
-//   lowTable 의 rug 가 false 면 탁자는 러그 없이 선다 (러그를 따로 선 rug 로 옮긴 탁자)
+//   lowTable 의 rug false 는 러그를 따로 선 rug 로 옮긴 표시다. 탁자는 러그를 짓지 않는다
 const HAND_TYPES = new Set([
   "bed", "shelf", "plant", "snake", "lamp", "books", "frame", "calendar",
   "heap", "lowTable", "phone", "guestbook", "screen", "poster", "window", "projector", "glow", "globe", "rug",
@@ -125,13 +125,13 @@ function checkItem(raw: unknown, index: number): Fail | { item: Obj } {
   const item: Obj = { type, x, z };
   if (plant === false) item.plant = false;
   if (style !== undefined) item.style = style;
-  // rug: 좌식 탁자(lowTable)와 따로 선 러그(rug)의 러그 크기 { w, d }. 없으면 엔진의 3.3 x 3.15 (탁자보다 1.3 x 1.4 크다).
-  // 좌식 탁자는 false 도 받는다: 러그 없이 선다
+  // rug: 따로 선 러그(rug)의 크기 { w, d }. 없으면 엔진의 3.3 x 3.15 (탁자보다 1.3 x 1.4 크다).
+  // 좌식 탁자(lowTable)는 false 만 받는다: 탁자의 러그를 따로 선 러그로 옮긴 표시로 저장된 레이아웃에 남아 있다 (2026-12-04 변환). 탁자는 러그를 짓지 않는다
   if (rug !== undefined) {
     const { layoutRugMin: lo, layoutRugMax: hi } = HEAP_POLICY;
     if (type === "lowTable" && rug === false) item.rug = false;
-    else if ((type !== "lowTable" && type !== "rug") || !isObj(rug) || unknownKey(rug, ["w", "d"]) || !num(rug.w, lo, hi) || !num(rug.d, lo, hi)) {
-      return { error: at + ": rug는 lowTable과 rug에만 { w, d }로 써요 (lowTable은 false도)." };
+    else if (type !== "rug" || !isObj(rug) || unknownKey(rug, ["w", "d"]) || !num(rug.w, lo, hi) || !num(rug.d, lo, hi)) {
+      return { error: at + ": rug는 rug에만 { w, d }로 써요 (lowTable은 false만)." };
     } else item.rug = { w: rug.w, d: rug.d };
   }
   // w, h: 창(window)의 폭과 높이. 창에는 둘 다 있어야 한다 (엔진이 벽에 구멍을 낸다)
