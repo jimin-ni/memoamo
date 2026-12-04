@@ -146,11 +146,11 @@ flowchart LR
 | Web Service (Free) | Next.js 화면과 서버 | 배포됨 | `main` |
 | PostgreSQL (Singapore) | 계정, 방, 글, 검토 기록 | 사용 중 | `main` |
 | Environment Variables | 비밀값을 저장소 밖에서 관리 | 사용 중 | 대시보드 |
-| Workflows (`memoamo-agent`) | AI 검사 실패 글의 재판정 |- | `jimins-claude/feature-render-workflows` |
-| Cron Job (`memoamo-sweep`) | 놓친 재판정을 10분마다 요청 | 일시 정지 (12-05 재개 예정) |  `jimins-claude/feature-render-workflows` |
-| Cron Job (`claude-cron-youtube`) | 매일 04:00 KST 유튜브 영상 점검 | 첫 배포 (12-03), `main` 미반영 | `yoon-claude/daily-cron` |
-| Cron Job (`claude-cron-review-alert`) | 10분마다 검토 대기 알림 메일 | 첫 배포 (12-03), `main` 미반영 | 위와 같음 |
-| Workflows task `errorLog.analyze` | 오류를 묶어 원인과 제안 작성 | 코드 작성됨, 표(0019~0021) 적용됨, Render 미실행. 오류 기록 자체는 `main`에서 동작 | `yoon-claude/error-log-agent` |
+| Workflows (`memoamo-agent`) | AI 검사 실패 글의 재판정 | 배포됨 | `main` |
+| Cron Job (`memoamo-sweep`) | 놓친 재판정을 10분마다 요청 | 사용 중 | `main` |
+| Cron Job (`claude-cron-youtube`) | 매일 04:00 KST 유튜브 영상 점검 | 배포됨 (12-05), 실행 확인 전 | `main` |
+| Cron Job (`claude-cron-review-alert`) | 10분마다 검토 대기 알림 메일 | 사용 중 | `main` |
+| Workflows task `errorLog.analyze` | 오류를 묶어 원인과 제안 작성 | 표(0019~0021) 적용됨, Render 실행 확인 전. 오류 기록 자체는 동작 | `main` |
 
 ### 연결 구조
 

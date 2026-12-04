@@ -1,7 +1,8 @@
 # 정기 작업 (Render Cron Job)과 관리자 알림 메일
 
 - 담당: 윤 (Yoon)
-- 상태: 2026-12-03 첫 배포. 브랜치 `yoon-claude/daily-cron`. main에 머지하면 크론의 Branch를 main으로 바꾼다.
+- 상태: 2026-12-03 첫 배포. 2026-12-05 `main`에 병합(#200)하고 두 크론의 Branch를 `main`으로 바꿨다. Render 프로젝트 `creators-mini-rooms` 안에 둔다.
+- 실행 확인 (2026-12-05): 검토 대기 알림은 실행 로그 정상. 유튜브 하루 점검은 `main` 배포까지 확인했고 실행 로그는 확인 전.
 
 ## 1. 유튜브 하루 점검 `claude-cron-youtube`
 
@@ -57,4 +58,5 @@ Google Apps Script 웹 앱이 윤의 Gmail로 보낸다. SMTP 계정이나 비�
 
 ## 4. 남은 일
 
-- main 머지 뒤 두 크론의 Branch를 main으로 바꾸기.
+- `main` 기준 유튜브 하루 점검의 첫 실행 로그 확인.
+- 두 크론의 정상 실행을 확인한 뒤 `yoon-claude/daily-cron` 정리 여부 결정.
