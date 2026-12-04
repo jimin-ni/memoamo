@@ -363,6 +363,10 @@
 .oc-menu-btn:hover {
   color: #ffffff;
 }
+/* 함께 있기 단추: 다른 사람이 보이지 않게 설정했으면 흐리게 (room-tour.tsx) */
+.oc-menu-btn.oc-menu-dim {
+  opacity: 0.4;
+}
 .oc-menu-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
