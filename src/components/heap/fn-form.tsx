@@ -29,7 +29,7 @@ export type Item = {
   colors?: Record<string, string>;
   // 모양: 앨범 책장 "low" | "tall", 사진 더미 "box", 방명록 "stand" (layout.ts)
   style?: string;
-  // 좌식 탁자(lowTable)와 따로 선 러그(rug)의 러그 크기 (탁자는 false 면 러그가 없다) · 창(window)의 폭과 높이 (방 v2, docs/dev/heap-room-v2.md)
+  // 따로 선 러그(rug)의 크기 (좌식 탁자의 false 는 옮긴 표시) · 창(window)의 폭과 높이 (방 v2, docs/dev/heap-room-v2.md)
   rug?: { w: number; d: number } | false;
   w?: number;
   h?: number;
