@@ -145,13 +145,18 @@ flowchart LR
 | Render 기능 | 용도 | 상태 | 코드 위치 |
 |---|---|---|---|
 | Web Service (Free) | Next.js 화면과 서버 | 배포됨 | `main` |
-| PostgreSQL (Singapore) | 계정, 방, 글, 검토 기록 | 사용 중 | `main` |
+| PostgreSQL (Singapore, 유료 인스턴스) | 계정, 방, 글, 검토 기록 | 사용 중 | `main` |
 | Environment Variables | 비밀값을 저장소 밖에서 관리 | 사용 중 | 대시보드 |
+| Auto-Deploy (`After CI Checks Pass`) | CI를 통과한 `main` 커밋만 배포 | 사용 중 | `.github/workflows/ci.yml` |
+| Health Check (`/favicon.ico`) | 서버 응답 확인 | 사용 중 | 대시보드 |
+| Notifications | 빌드, 배포, 크론 실패를 메일로 알림 | 사용 중 | 대시보드 |
 | Workflows (`memoamo-agent`) | AI 검사 실패 글의 재판정 | 배포됨 | `main` |
 | Cron Job (`memoamo-sweep`) | 놓친 재판정을 10분마다 요청 | 사용 중 | `main` |
 | Cron Job (`claude-cron-youtube`) | 매일 04:00 KST 유튜브 영상 점검 | 사용 중 | `main` |
 | Cron Job (`claude-cron-review-alert`) | 10분마다 검토 대기 알림 메일 | 사용 중 | `main` |
 | Workflows task `errorLog.analyze` | 오류를 묶어 원인과 제안 작성 | 표(0019~0021) 적용됨, Render 실행 확인 전. 오류 기록 자체는 동작 | `main` |
+
+운영 구성(배포, 모니터링, 복원력, 유지보수, 확장 계획)은 [17. Render 활용과 운영](docs/planning/17-render-devops.md)에 있습니다.
 
 ### 연결 구조
 

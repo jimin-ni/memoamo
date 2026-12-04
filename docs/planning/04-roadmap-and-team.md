@@ -178,6 +178,7 @@
 | 2026-12-05 | Render 서비스 `main` 전환 | Workflow `memoamo-agent`, Cron Job `memoamo-sweep`·`claude-cron-review-alert`·`claude-cron-youtube`의 Branch를 `main`으로 통일. 검토 알림·유튜브 크론은 Render 프로젝트 `creators-mini-rooms`로 옮김 (#198, #200, #201) |
 | 2026-12-05 | Render 운영 설정 | 워크스페이스 Pro, DB 유료 인스턴스(월 $6), 웹 서비스는 Free. HTTP 헬스 체크 경로 `/favicon.ico` 설정, Auto-Deploy `On Commit`과 실패 알림 메일 확인. 파비콘을 memoamo 로고로 교체. 장애 대응 담당자는 Jimin (17 문서) |
 | 2026-12-05 | CI 추가 | GitHub Actions에서 PR과 `main`마다 타입 검사, 린트, 테스트를 실행 (#205). 파비콘은 글자 없는 물결 로고로 확정 (#206) |
+| 2026-12-05 | CI 통과 후 배포 | 웹 서비스 Auto-Deploy를 `On Commit`에서 `After CI Checks Pass`로 변경. 검사를 통과한 커밋만 배포 (17 문서 2장) |
 
 ## 5. 미결 사항
 
