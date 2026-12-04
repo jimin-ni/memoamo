@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { tr } from './lang.js';
 import { mulberry32 } from './util.js';
-import { paper, drawFit, NO_PHOTO, wrap, crayon, ring, makeCanvas } from './draw.js';
+import { paper, cardPaper, drawFit, NO_PHOTO, wrap, crayon, ring, makeCanvas } from './draw.js';
 import { hasThumb, platformOf, PLATFORM_NAME } from './format.js';
 import { MEMOAMO_MARK, MEMOAMO_WORD } from './memoamo-mark.js';
 
@@ -71,10 +71,10 @@ export function setupCardArt(ctx) {
   const kindOf = reel => (reel.wide ? 'wide' : 'tall');
   // 카드 앞면의 조회수 글자
   const viewsText = reel => (svgRoom && Number.isFinite(reel.viewCount) ? reel.viewCount.toLocaleString('en-US') : reel.views);
-  // 카드 바탕. 시안 방은 흰 종이, 다른 방은 낡은 종이다.
-  const paperColour = age => (svgRoom ? '#ffffff' : `hsl(40, ${30 + age * 22}%, ${93 - age * 8}%)`);
+  // 카드 바탕: 크림색 종이 (draw.js 의 cardPaper). 시안 방은 얼룩도 오래됨도 없는 한 색, 다른 방은 오래될수록 누런 낡은 종이다.
+  const paperColour = age => cardPaper(svgRoom ? 0 : age);
   function ground(g, W, H, r, age) {
-    if (svgRoom) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); } else paper(g, W, H, r, age);
+    if (svgRoom) { g.fillStyle = cardPaper(0); g.fillRect(0, 0, W, H); } else paper(g, W, H, r, age, cardPaper(age));
   }
   // 픽셀 아이콘 (Pixelarticons 모양). path 는 시안 SVG 의 것을 그대로 옮겼고, o 는 그 path 의 왼쪽 위, w·h 는 크기다.
   const ICON = {
@@ -158,8 +158,12 @@ export function setupCardArt(ctx) {
     const g = c.getContext('2d');
     g.setTransform(k, 0, 0, k, 0, 0);
     const svg = backImg[kindOf(reel)];
-    if (svg) { ground(g, W, H, r, 0); g.drawImage(svg, 0, 0, W, H); return c; }
-    paper(g, W, H, r, reel.age * 0.6);
+    if (svg) { // 시안의 뒷면 SVG 는 흰 바탕이다: 종이 색을 곱해(multiply) 흰 곳만 크림색이 되고 검은 글씨는 그대로다. 뒷면에는 사진이 없다
+      ground(g, W, H, r, 0); g.drawImage(svg, 0, 0, W, H);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = cardPaper(0); g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+      return c;
+    }
+    paper(g, W, H, r, reel.age * 0.6, cardPaper(reel.age * 0.6));
     const dx = reel.wide ? 13 : 0, dy = reel.wide ? -26 : 0, tx = 168.5 + dx, maxW = W - tx - 31 - dx;
     g.save();
     g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
@@ -184,7 +188,7 @@ export function setupCardArt(ctx) {
     const W = Math.round(d.CW * PX), H = Math.round(d.CH * PX);
     const c = makeCanvas(W, H);
     const g = c.getContext('2d');
-    paper(g, W, H, r, 0);
+    paper(g, W, H, r, 0, cardPaper(0));
     const x0 = d.B * PX, y0 = d.B * PX, w = d.PW * PX, h = d.PH * PX, cx = x0 + w / 2, cy = y0 + h * 0.42, s = w * 0.36;
     g.fillStyle = '#fbf5e8'; g.fillRect(x0, y0, w, h);
     for (let i = 0; i < 18; i++) crayon(g, [[x0 + r() * w, y0 + h * 0.85 + r() * h * 0.12], [x0 + r() * w, y0 + h * 0.85 + r() * h * 0.12]], '#9fbf7a', 6, r);
@@ -227,7 +231,7 @@ export function setupCardArt(ctx) {
     const W = Math.round(d.CW * PXB), H = Math.round(d.CH * PXB);
     const c = makeCanvas(W, H);
     const g = c.getContext('2d');
-    paper(g, W, H, r, 0);
+    paper(g, W, H, r, 0, cardPaper(0));
     const pad = W * 0.09; g.textBaseline = 'top';
     g.fillStyle = C.accent; g.font = `${Math.round(PXB * 0.1)}px "Nanum Pen Script", cursive`; g.fillText(tr('팬 작품', 'Fan work'), pad, pad);
     g.fillStyle = 'rgba(86, 83, 68, 0.95)'; g.font = `${Math.round(PXB * 0.095)}px "Nanum Pen Script", cursive`;

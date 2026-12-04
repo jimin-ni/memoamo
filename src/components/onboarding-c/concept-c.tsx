@@ -25,6 +25,8 @@ const TURN: [number, number] = [-0.4, 0.12];
 const ZOOM_MS = 2800;
 // 스크롤이 이만큼(ms) 멈춰 있으면 스크롤 안내를 띄운다
 const HINT_IDLE_MS = 2000;
+// 방에 들어오고 이만큼(ms) 뒤에 함께 있기를 연결한다. 방을 볼 시간을 준 뒤 다른 방문자가 걸어 들어온다 (이슈 #190).
+const PRESENCE_DELAY_MS = 3000;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -67,6 +69,8 @@ export function ConceptC({
   const [ready, setReady] = useState(false);
   // Esc 로 온보딩을 건너뛰었는지. 둘러보기를 모두 채운다.
   const [skipped, setSkipped] = useState(startInRoom);
+  // 함께 있기 연결을 시작했는지. 스크롤 연출 동안에는 연결하지 않는다.
+  const [presenceLive, setPresenceLive] = useState(false);
   const itemSteps = useMemo(() => stepOfItems(data.layout.items), [data.layout.items]);
 
   // 매 프레임: 스크롤을 부드럽게 따라가고, 엔진에 연출 값을 보내고, 글의 투명도를 바꾼다 (React 는 다시 그리지 않는다)
@@ -209,7 +213,18 @@ export function ConceptC({
     return () => roomEl.removeEventListener("heap:ready", onReady);
   }, []);
 
-  const rootClass = phase === "scroll" && ready ? "oc-root" : "oc-root oc-locked";
+  // 방 안에 들어오면 (확대가 끝나거나 Esc) 여기는 진짜 방이다.
+  // 주소만 /room/lovesoo 로 바꾼다: 새로 고치거나 공유하면 진짜 방이 열린다. Next 이동이 아니라서 방은 다시 뜨지 않는다.
+  // /home 은 처음부터 방 안이고 홈 주소를 그대로 둔다.
+  // 그리고 PRESENCE_DELAY_MS 뒤에 함께 있기를 연결한다.
+  useEffect(() => {
+    if (phase !== "room" || !ready) return;
+    if (!startInRoom) window.history.replaceState(null, "", `/room/${ONBOARDING_ROOM_ID}`);
+    const timer = window.setTimeout(() => setPresenceLive(true), PRESENCE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, ready, startInRoom]);
+
+  const rootClass =phase === "scroll" && ready ? "oc-root" : "oc-root oc-locked";
 
   return (
     <div ref={rootRef} className={rootClass}>
@@ -226,6 +241,8 @@ export function ConceptC({
               canEdit={canEdit}
               owner={owner}
               signInHere
+              presence
+              presenceLive={presenceLive}
               chatDock
             />
           </div>
@@ -237,7 +254,6 @@ export function ConceptC({
             <h1>
               <Logo className="oc-intro-logo" />
             </h1>
-            <p className="oc-rounded">a room full of the moments you loved</p>
           </div>
 
           {/* 스크롤 안내: 스크롤이 2초 멈추면 화면 아래 가운데에 뜬다 */}
@@ -282,6 +298,8 @@ export function ConceptC({
             viewerName={viewerName}
             signedIn={signedIn}
             chatRoom={ONBOARDING_ROOM_ID}
+            together={signedIn && !!process.env.NEXT_PUBLIC_PRESENCE_URL}
+            isOwner={canEdit}
           />
         </div>
       </div>

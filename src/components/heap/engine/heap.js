@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { viewsNum, hasThumb } from './format.js';
 import { drawFit, NO_PHOTO, canvasTexture } from './draw.js';
 import { tone } from './palette.js';
+import { LOW_TABLE } from './low-table.js';
 
 export function setupHeap(ctx) {
   const {
@@ -27,17 +28,17 @@ export function setupHeap(ctx) {
   function fit(items) {
     EXCL.length = 0;
     if (ctx.HOST) for (const o of items) {
-      if (o === HOST.item || o.type === 'heap' || Math.abs((o.y || 0) - HOST.top) > 0.03 || Math.abs(o.x - HOST.x) > HOST.w / 2 + 0.3 || Math.abs(o.z - HOST.z) > HOST.d / 2 + 0.3) continue;
+      if (o === HOST.item || o.type === 'heap' || o.type === 'rug' || Math.abs((o.y || 0) - HOST.top) > 0.03 || Math.abs(o.x - HOST.x) > HOST.w / 2 + 0.3 || Math.abs(o.z - HOST.z) > HOST.d / 2 + 0.3) continue;
       const e = ctx.opts.itemHalfExtents?.(o); if (e) EXCL.push({ x: o.x, z: o.z, r: Math.max(e.hx, e.hz) + 0.08 });
     }
-    const lowT = ctx.HOST && items.find(o => o.type === 'lowTable' && Math.abs(o.x - HOST.x) < 1.3 && Math.abs(o.z - HOST.z) < 0.9 && Math.abs(HOST.top - 0.56) < 0.03);
-    if (lowT) { const a = THREE.MathUtils.degToRad(lowT.rot || 0); EXCL.push({ x: lowT.x + Math.cos(a) * 1.05 + Math.sin(a) * 0.6, z: lowT.z - Math.sin(a) * 1.05 + Math.cos(a) * 0.6, r: 0.18 });
-    } // 머그 (fixtures.js)
+    const lowT = ctx.HOST && items.find(o => o.type === 'lowTable' && Math.abs(o.x - HOST.x) < LOW_TABLE.w / 2 && Math.abs(o.z - HOST.z) < LOW_TABLE.d / 2 && Math.abs(HOST.top - LOW_TABLE.top) < 0.03);
     BOX = HOST.box ? { x: HOST.x, z: HOST.z, ...BOX_IN, w: HOST.boxW, d: HOST.boxD, floor: HOST.top + BOX_IN.base } : null;
     BASE = BOX ? BOX.floor : HOST.top;
     // 퍼짐은 카드 수에 따라 줄어든다: 300장이면 그대로, 적을수록 √(n/300) 배 (0.4 배 아래로는 줄이지 않는다). 적은 더미는 가운데에 모인다
     const spread = THREE.MathUtils.clamp(Math.sqrt(((reels?.length ?? 0) + (fanReels?.length ?? 0)) / 300), 0.4, 1);
     PM = Math.min(0.18, HOST.w * 0.15, HOST.d * 0.15); SX = Math.min(0.42, HOST.w * 0.16) * spread; SZ = Math.min(0.28, HOST.d * 0.155) * spread;
+    // 좌식 탁자 위의 흩어진 더미: 퍼짐은 예전 2.6 x 1.8 탁자 위와 같은 넓이 (작은 윗판에 높이 쌓이면 더미가 쓰레기통처럼 읽힌다, Yoon 2026-12-03). 윗판 가장자리 안에서만
+    if (lowT && !BOX) { SX = Math.min(0.42 * spread, HOST.w / 2 - PM - 0.12); SZ = Math.min(0.28 * spread, HOST.d / 2 - PM - 0.1); }
     // 흩어진 더미의 높이 격자: 받침 넓이에 카드 반 장만큼 여유를 둔다
     G.x0 = HOST.x - HOST.w / 2 - 0.2; G.z0 = HOST.z - HOST.d / 2 - 0.2;
     G.nx = Math.ceil((HOST.w + 0.4) / G.cell); G.nz = Math.ceil((HOST.d + 0.4) / G.cell);
@@ -262,11 +263,21 @@ export function setupHeap(ctx) {
     if (t >= 1) { c.position.copy(H.pos); c.quaternion.copy(H.quat); c.userData.anim = null; }
   }
 
+  // 카드 뒷면은 같이 쓴다: 더미에서 뒷면은 엎어진 카드(열 장에 한 장)에서만 보이고, 집어 들면 card-view.js 가 제 뒷면을 새로 그린다.
+  // 뒷면이 카드마다 다른 것은 종이 얼룩(씨앗), 오래됨, @핸들뿐이다. 모양(세로, 가로) x 핸들 x 오래됨 세 단계마다 텍스처 하나 (시안 방은 모양마다 하나).
+  // 팬 작품의 뒷면은 보낸 사람과 글이 있어 카드마다 그린다. 방을 다시 지으면(마운트) 새로 만든다
+  const backs = new Map();
+  function sharedBack(reel, aniso) {
+    const age = Math.round((reel.age ?? 0) * 2) / 2, key = ctx.BACK_SVG?.tall ? (reel.wide ? 'w' : 't') : [reel.wide ? 'w' : 't', reel.handle ?? '', age].join('|');
+    let t = backs.get(key);
+    if (!t) { t = canvasTexture(drawBack({ ...reel, age, seed: 1 + backs.size * 97 }), aniso); backs.set(key, t); }
+    return t;
+  }
   function makeCard(reel) {
     const aniso = renderer.capabilities.getMaxAnisotropy(), d = reel.wide ? DIMS.wide : DIMS.tall, fan = reel.kind === 'fan';
     const frontC = fan ? drawFanFront(reel) : drawCard(reel, null);
     const tex = canvasTexture(frontC, aniso);
-    const btex = canvasTexture(fan ? drawFanBack(reel) : drawBack(reel), aniso);
+    const btex = fan ? canvasTexture(drawFanBack(reel), aniso) : sharedBack(reel, aniso);
     const card = new THREE.Group();
     const front = new THREE.Mesh(d.geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }));
     const back = new THREE.Mesh(d.geo, new THREE.MeshStandardMaterial({ map: btex, roughness: 0.9 }));

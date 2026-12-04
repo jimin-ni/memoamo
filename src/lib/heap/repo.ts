@@ -130,6 +130,8 @@ export type HeapRoomSnapshot = {
   noteRevealAt: Date | null;
   // 방 주인에게만 0이 아니다. 아직 읽지 않은 쪽지 수.
   unreadNotes: number;
+  // 보는 사람이 오늘 이 방에 쓴 쪽지 수 (notes-repo.ts countNotesToday)
+  notesToday: number;
 };
 
 export type HeapRoomChanges = {

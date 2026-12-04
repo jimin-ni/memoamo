@@ -22,7 +22,7 @@ import { HEAP_POLICY } from "@/lib/heap/policy";
 import { parsePieceUrl } from "@/lib/heap/platform";
 import { isEmailAddress, isSafeLink, isWebLink, parseMusicUrl } from "@/lib/heap/slots";
 import { SHELL_KEYS } from "@/lib/heap/template-move";
-import { useFxLevel, usePrefs, useLanguage, type FxLevel } from "@/lib/settings/prefs";
+import { useFxLevel, usePrefs, useLanguage, type FxLevel, type Language } from "@/lib/settings/prefs";
 import type { HeapChannelPlatform } from "@/lib/heap/platform";
 import type { ReelClass } from "@/lib/heap/caps";
 import type { FeaturedShort } from "@/lib/heap/featured-short";
@@ -48,6 +48,8 @@ import "./heap-room.css";
 import "../settings/clipboard.css";
 import "./paper-sheet.css";
 import { CreditsSheet } from "@/components/snow-globe/credits-sheet";
+import { CheckoutModal } from "@/components/payment/checkout-modal";
+import { OFFERS, offerCta, offerOrder, type OfferKey } from "@/components/payment/offers";
 import { CHAT_DOCK_OPEN } from "@/components/bubble/dock-parts";
 
 // 크리에이터 정보(creator.json)는 public/heap/rooms/ 아래의 정적 파일이다. 나머지 방 데이터는 서버가 DB에서 읽어 data로 넘긴다.
@@ -115,6 +117,8 @@ export type HeapRoomData = {
   notes: HeapNoteWire[];
   noteRevealAt: string | null;
   unreadNotes: number;
+  // 보는 사람이 오늘 이 방에 쓴 쪽지 수. 하루 제한(notesPerDay)을 다 쓴 방문자가 또 쓰려 하면 결제 팝업을 띄운다
+  notesToday: number;
 };
 
 // 방 주인에게만 넘기는 값 (page.tsx). 체크리스트와 꾸미기의 채널 탭이 읽는다. 주소(url)는 https 만, 아니면 null.
@@ -168,6 +172,7 @@ export function HeapRoom({
   owner = null,
   signInHere = false,
   presence = false,
+  presenceLive = true,
   chatDock = false,
 }: {
   roomId: string;
@@ -179,8 +184,11 @@ export function HeapRoom({
   owner?: HeapOwnerData | null;
   // 온보딩: 로그인 전에 휴대폰의 대화를 누르면 로그인 화면으로 가지 않고 방에 heap:signin 을 보낸다 (둘러보기가 로그인 팝업을 띄운다)
   signInHere?: boolean;
-  // 방 함께 있기를 켤지. /room 페이지만 true 를 넘긴다 (온보딩 방은 끈다)
+  // 방 함께 있기를 켤지. /room 페이지와 온보딩 방이 true 를 넘긴다
   presence?: boolean;
+  // 함께 있기 연결을 지금 할지. 엔진은 presence 만 보므로 이 값을 바꿔도 방이 다시 뜨지 않는다.
+  // 온보딩은 스크롤 연출 동안 false 로 두고, 방에 들어온 뒤에 켠다 (이슈 #190).
+  presenceLive?: boolean;
   // 오른쪽 아래 채팅 창(bubble/chat-dock.tsx)이 있는 화면: 휴대폰을 누르면 휴대폰 화면 없이 채팅 창을 바로 편다.
   chatDock?: boolean;
 }) {
@@ -197,6 +205,10 @@ export function HeapRoom({
   // 책장에서 고른 앨범 (heap:album). 있으면 앨범 수첩을 띄운다
   const [album, setAlbum] = useState<Album | null>(null);
   const closeAlbum = useCallback(() => setAlbum(null), []);
+  // 결제 팝업을 띄운 상품 (payment/offers.ts). 아직 결제는 붙이지 않아 팝업만 뜬다.
+  // extraNotes 는 엔진이 연다 (쪽지 하루 한도, engine/tree-write.js 의 opts.openPayment). 나머지는 쪽지 쓰기 판과 방명록의 단추가 연다
+  const [offer, setOffer] = useState<OfferKey | null>(null);
+  const closeOffer = useCallback(() => setOffer(null), []);
   const [editing, setEditing] = useState(false);
   // 임시 디버그 사이드바 (engine/debug-flags.js). ?debug=1 일 때만. 서버 렌더와 맞추려고 마운트 뒤에 켠다.
   const debugOn = useSyncExternalStore(noSubscribe, () => DEBUG_ON, () => false);
@@ -345,7 +357,7 @@ export function HeapRoom({
   // 개인 차단(0013)을 새로 걸면 올린다: 새 티켓(가린 사람 목록 h)으로 다시 붙는다
   const [blockEpoch, setBlockEpoch] = useState(0);
   useEffect(() => {
-    if (!presenceOn || presencePrefs.hideMe) return;
+    if (!presenceOn || !presenceLive || presencePrefs.hideMe) return;
     const client = createPresenceClient({ roomUuid: data.roomUuid, show: presencePrefs.show });
     client.setMuted(hideOthersRef.current);
     presenceRef.current = client;
@@ -356,7 +368,7 @@ export function HeapRoom({
       client.close();
       if (presenceRef.current === client) presenceRef.current = null;
     };
-  }, [presenceOn, data.roomUuid, presencePrefs.show, presencePrefs.hideMe, presenceHub, blockEpoch]);
+  }, [presenceOn, presenceLive, data.roomUuid, presencePrefs.show, presencePrefs.hideMe, presenceHub, blockEpoch]);
   // 다른 사람 숨기기는 연결을 바꾸지 않고 서버에 알린다
   useEffect(() => {
     hideOthersRef.current = presencePrefs.hideOthers;
@@ -495,6 +507,8 @@ export function HeapRoom({
         noteRevealAt: mountData.noteRevealAt,
         isOwner: canEdit,
         unreadNotes: mountData.unreadNotes,
+        notesToday: mountData.notesToday,
+        openPayment: () => setOffer("extraNotes"),
         recordVisit: () => recordVisitAction(data.roomUuid),
         addGuestbook: (name: string) => addGuestbookAction(data.roomUuid, name),
         // 쪽지 쓰기. addNote 는 서버 액션의 답을 그대로 주되 쪽지를 엔진 모양으로 바꿔 준다 (tree-ids.js). input = { body, tint, font, displayName, fontSize, ornament, ornamentColor, spot }
@@ -687,6 +701,7 @@ export function HeapRoom({
             <div className="ts-seg" id="ts-kinds" role="group" aria-label={t("장식 종류", "Ornament type")} />
             <div className="ts-tints ts-swatches" id="ts-swatches" role="group" aria-label={t("장식 색", "Ornament colour")} />
           </div>
+          <OfferRow k="hypeNote" lang={lang} className="ts-row ts-offer" buttonClass="btn ghost" onBuy={() => setOffer("hypeNote")} />
           <div className="ts-row">
             <span id="ts-count" className="ts-count" aria-live="off" />
             <button id="ts-fold" className="btn" type="button">
@@ -892,6 +907,7 @@ export function HeapRoom({
 
       {/* 앨범 수첩 (album-book.tsx). 엔진이 heap:album 을 보내면 연다. 수첩은 이 방의 CSS 를 피해 body 에 띄우고,
           #grid 는 수첩이 열려 있다는 표시로만 남긴다: 엔진과 둘러보기가 다른 창처럼 여긴다 (Esc 가 먼저 닫고, 방 키가 쉰다) */}
+      <CheckoutModal open={offer !== null} onClose={closeOffer} order={offer ? offerOrder(offer) : undefined} />
       <div id="grid" hidden={!album} />
       {album &&
         createPortal(
@@ -917,6 +933,7 @@ export function HeapRoom({
               <section className="cb-section">
                 <h3 className="cb-head">{t("이름 남기기", "Leave name")}</h3>
                 {signedIn ? (
+                  <>
                   <form className="gb-form" id="gb-form">
                     <input
                       id="gb-name"
@@ -930,6 +947,10 @@ export function HeapRoom({
                       {t("남기기", "Leave name")}
                     </button>
                   </form>
+                    {/* 유료 상품 (payment/offers.ts): 누르면 결제 팝업 */}
+                    <OfferRow k="hypeEntry" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("hypeEntry")} />
+                    <OfferRow k="extendLimit" lang={lang} className="gb-offer" buttonClass="cb-btn" onBuy={() => setOffer("extendLimit")} />
+                  </>
                 ) : (
                   <p className="cb-empty gb-note" id="gb-login">
                     {t("이름을 남기려면", "To sign, please")}{" "}
@@ -1184,5 +1205,21 @@ function PresenceDebug({ hub }: { hub: PresenceHub }) {
       <br />
       {view.peers || "다른 사람 없음"}
     </p>
+  );
+}
+
+// 유료 상품 한 줄 (payment/offers.ts): 이름과 설명, 오른쪽에 "HYPE · $0.99" 단추. 누르면 결제 팝업 (onBuy)
+function OfferRow({ k, lang, className, buttonClass, onBuy }: { k: OfferKey; lang: Language; className: string; buttonClass: string; onBuy: () => void }) {
+  const o = OFFERS[k];
+  return (
+    <div className={`offer-row ${className}`}>
+      <span className="offer-text">
+        <b>{o.name}</b>
+        <small>{o.desc[lang]}</small>
+      </span>
+      <button type="button" className={buttonClass} onClick={onBuy}>
+        {offerCta(k)}
+      </button>
+    </div>
   );
 }

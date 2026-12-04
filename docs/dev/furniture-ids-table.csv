@@ -239,7 +239,7 @@ holiday-structure-45,holidayTrainsetRailDetailedStraight,holiday,structure,45,st
 holiday-structure-46,holidayTrainsetRailDetailedCorner,holiday,structure,46,structure,metal corner holiday,침목 있는 구석 선로,크리스마스,
 holiday-structure-47,holidayTrainsetRailDetailedBend,holiday,structure,47,structure,metal holiday surface,침목 있는 굽은 선로,크리스마스,
 cmms-bed-1,bed,cmms,bed,1,bed,wide feature,침대,(hand type),LATER STEP. not seatable today
-cmms-table-1,lowTable,cmms,table,1,table,low wide,좌식 탁자,(hand type),"LATER STEP. carries its own rug {w,d}"
+cmms-table-1,lowTable,cmms,table,1,table,low wide,좌식 탁자,(hand type),"LATER STEP. no rug; rug: false marks a moved rug (standalone rug hand type)"
 cmms-shelf-1,shelf,cmms,shelf,1,shelf,low wood slot:keepsake feature,앨범 책장 (낮은),(hand type),"LATER STEP. style absent or ""low"""
 cmms-shelf-2,shelf/tall,cmms,shelf,2,shelf,tall wood slot:keepsake feature,앨범 책장 (키 큰),(hand type),"LATER STEP. style ""tall"""
 cmms-lamp-1,lamp,cmms,lamp,1,lamp,floor light,조명,(hand type),LATER STEP.

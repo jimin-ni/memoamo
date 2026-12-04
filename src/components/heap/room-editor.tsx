@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { saveLayoutAction } from "@/lib/heap/actions";
 import { HEAP_FUNNEL_POLICY, HEAP_POLICY } from "@/lib/heap/policy";
+import { HAND_FOOTPRINT } from "@/lib/heap/layout";
+import { HAND_PARTS } from "@/lib/heap/parts";
 import { checkFn, slotKindsFor, type PcLink, type SlotFn, type SlotKind } from "@/lib/heap/slots";
 import { charCount, checkRoomName } from "@/lib/heap/slug";
 import { HEAP_TEMPLATES, type HeapTemplate } from "@/lib/heap/templates";
@@ -18,6 +20,8 @@ import { PieceColour } from "./piece-colour";
 import { useLanguage, type Language } from "@/lib/settings/prefs";
 import { catalogueLabel } from "@/lib/heap/catalogue-label";
 import { useLocalize } from "@/lib/i18n/use-localize";
+import { CheckoutModal } from "@/components/payment/checkout-modal";
+import { ASSET_PRICE } from "@/components/payment/offers";
 
 // 꾸미기 화면. 방 주인이 방 안에서 가구를 놓고 옮긴 뒤 저장한다 (design/editor.md, B1~B9).
 // B8: 방 이름 고치기(체크리스트의 방 이름 단추가 위 막대에 이름 칸을 연다, 저장 한 번에 레이아웃과 함께 간다), 팔로워로 보기(V, 왼쪽 판 VIEW 의 단추), 저장 안 된 채 창을 닫을 때의 브라우저 경고,
@@ -73,6 +77,7 @@ type EditState = {
 };
 
 const HAND_PREFIX = "hand:";
+const byHand = (m: Model) => m.id.startsWith(HAND_PREFIX);
 const RECENT_KEY = "heap-editor-recent";
 const RECENT_MAX = 12;
 
@@ -181,6 +186,10 @@ const HAND_MODELS: Model[] = [
 ];
 // 소품 묶음(GROUPS 의 "소품")에 카탈로그 모델과 함께 내는 손 가구. 방 소품 묶음에는 나오지 않는다
 const DECOR_HANDS: Model[] = [{ id: `${HAND_PREFIX}globe`, label: "스노우 글로브", category: "decor" }];
+// 러그 묶음에 카탈로그 러그와 함께 내는 손 가구: 크기(가로·세로)를 바꾸고 바탕·테두리를 칠하는 네모 러그 (engine/low-table.js 의 buildRug)
+// 따로 선 러그의 기본 크기 (rug 가 없을 때. layout.ts 의 HAND_FOOTPRINT.rug = 엔진의 RUG_DEFAULT)
+const RUG_DEFAULT = HAND_FOOTPRINT.rug;
+const RUG_HANDS: Model[] = [{ id: `${HAND_PREFIX}rug`, label: "크기 조절 러그", category: "rug" }];
 // 독의 손 가구 id → 커서에 붙일 항목 (x, z, rot 는 엔진이 정한다). 없는 id 는 { type: id } 다.
 // 벽에 거는 스크린, 포스터, 창의 높이는 엔진이 정한다 (edit.js 의 handDefaultY). 액자는 HEAP_POLICY.frameY 에 건다.
 const HAND_TEMPLATE: Record<string, Partial<Item>> = {
@@ -235,6 +244,7 @@ const HAND_EN: Record<string, string> = {
   [`${HAND_PREFIX}calendar`]: "Desk calendar",
   [`${HAND_PREFIX}glow`]: "Small light",
   [`${HAND_PREFIX}globe`]: "Snow globe",
+  [`${HAND_PREFIX}rug`]: "Sizable rug",
   [`${HAND_PREFIX}shelf`]: "Album shelf",
 };
 // 독에 보이는 가구 이름을 고른 언어로
@@ -405,6 +415,8 @@ export function RoomEditor({
   const [sub, setSub] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [armedId, setArmedId] = useState<string | null>(null);
+  // 유료 가구를 누르면 결제 팝업을 띄운다 (paidIds). 아직 결제는 붙이지 않아 보여 주기만 한다
+  const [paying, setPaying] = useState<Model | null>(null);
   // 열린 기능 말풍선 (가구 번호). 고른 가구가 바뀌면 닫힌다.
   const [bubbleFor, setBubbleFor] = useState<number | null>(null);
   // 올바르지 않아 아직 저장하지 않은 기능 값. base 는 그때의 가구 기능이다: 되돌리기 등으로 가구 쪽이 바뀌면 이 값은 버린다.
@@ -511,8 +523,8 @@ export function RoomEditor({
     setSwapOpen(false);
     setPaintOpen(false);
   }
-  // 고른 가구가 칠할 수 있는 부분 (카탈로그의 parts). Kenney 모델만 갖는다
-  const selParts = selItem?.type === "model" ? (models.find((m) => m.id === selItem.model)?.parts ?? []) : [];
+  // 고른 가구가 칠할 수 있는 부분 (카탈로그의 parts). Kenney 모델과 따로 선 러그(parts.ts 의 HAND_PARTS)만 갖는다
+  const selParts = selItem?.type === "model" ? (models.find((m) => m.id === selItem.model)?.parts ?? []) : selItem ? [...(HAND_PARTS[selItem.type] ?? [])] : [];
   const paintShown = paintOpen && !!selItem && selParts.length > 0 && !st?.moving && !busy;
 
   // PC를 처음 만들 때 채우는 링크: creator.json의 목록 + 링크트리. 칸 수와 글자 수 한도에 맞춰 자른다.
@@ -744,7 +756,8 @@ export function RoomEditor({
   // ---------- 가구 목록: 분류, 찾기, 최근 ----------
   const handModels = HAND_MODELS.map((m) => localModel(m, lang));
   const decorHands = DECOR_HANDS.map((m) => localModel(m, lang));
-  const allModels = [...placeable, ...handModels, ...decorHands];
+  const rugHands = RUG_HANDS.map((m) => localModel(m, lang));
+  const allModels = [...placeable, ...handModels, ...decorHands, ...rugHands];
   const byId = new Map(allModels.map((m) => [m.id, m]));
   // 모델이 있는 분류만
   const cats = CATS.map((c) => ({ ...c, subs: c.subs.filter((s) => allModels.some(s.has)) })).filter((c) => c.subs.length > 0);
@@ -765,6 +778,11 @@ export function RoomEditor({
         ? allModels.filter(subObj.has)
         : [];
   const showDetails = !!q || cat === "recent" || !!subObj;
+  // 유료 가구: 작은 분류마다 목록의 두 번째, 네 번째, ... 칸 (절반). 찾기와 최근에서도 같은 가구가 유료다.
+  // 엔진이 만드는 방 소품(손 가구: 방명록, 사진 더미, 액자 …)은 방의 기능이 걸려 있어 늘 무료다.
+  const paidIds = new Set(
+    cats.flatMap((c) => c.subs.flatMap((s) => allModels.filter((m) => s.has(m) && !byHand(m)).filter((_, i) => i % 2 === 1).map((m) => m.id))),
+  );
   // 큰 분류를 누르면 그것만 남고 작은 분류가 열린다 (작은 분류가 하나면 바로 가구). 고른 것을 다시 누르면 모두 보인다
   const pickCat = (key: string) => {
     if (cat === key) {
@@ -1120,6 +1138,27 @@ export function RoomEditor({
               </button>
             </>
           )}
+          {selItem.type === "rug" && (
+            <>
+              {(["w", "d"] as const).map((axis) => {
+                const name = axis === "w" ? tx("가로", "Width") : tx("세로", "Depth");
+                const size = (selItem.rug || undefined)?.[axis] ?? RUG_DEFAULT[axis];
+                return (
+                  <span key={axis} style={{ display: "contents" }}>
+                    <button type="button" onClick={() => cmd({ op: "rugsize", axis, dir: -1 })} aria-label={tx(`${name} 줄이기`, `Smaller ${name.toLowerCase()}`)} title={tx(`${name} 줄이기`, `Smaller ${name.toLowerCase()}`)}>
+                      −
+                    </button>
+                    <span className="lbl" aria-live="polite">
+                      {name} {size.toFixed(2)}
+                    </span>
+                    <button type="button" onClick={() => cmd({ op: "rugsize", axis, dir: 1 })} aria-label={tx(`${name} 늘리기`, `Larger ${name.toLowerCase()}`)} title={tx(`${name} 늘리기`, `Larger ${name.toLowerCase()}`)}>
+                      +
+                    </button>
+                  </span>
+                );
+              })}
+            </>
+          )}
           {selKinds.length > 0 && (
             <button type="button" className="fn" aria-pressed={bubbleOpen} onClick={() => (bubbleOpen ? closeBubble() : setBubbleFor(sel))}>
               {tx("기능", "Function")}
@@ -1186,6 +1225,11 @@ export function RoomEditor({
           )}
         </div>
       )}
+      <CheckoutModal
+        open={paying !== null}
+        onClose={() => setPaying(null)}
+        order={paying ? { item: paying.label, quantity: 1, price: ASSET_PRICE } : undefined}
+      />
       <div id="ed-why" className="ed-why" hidden />
       {/* 안내와 알림은 한 줄기로 쌓는다: 알림이 길어 줄이 바뀌어도 안내 위에 겹치지 않는다 */}
       <div className="ed-float">
@@ -1348,7 +1392,7 @@ export function RoomEditor({
                         pic={HAND_PIC[m.id] ?? thumb(m.id)}
                         pressed={armedId === m.id}
                         disabled={busy || (HEAP_IDS.has(m.id) && heapTaken)}
-                        onPick={() => arm(m)}
+                        onPick={() => (paidIds.has(m.id) ? setPaying(m) : arm(m))}
                       />
                     ))}
                   </div>

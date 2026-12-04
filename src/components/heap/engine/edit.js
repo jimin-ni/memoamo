@@ -9,7 +9,8 @@
 //                                     preview(value: 팔로워로 보기를 켜고 끈다), palhover(palette | null: 팔레트 카드 위에 올린 동안 방에 미리 칠한다. null 이면 되돌린다. 걸음이 아니다),
 //                                     backdrop(value: { mode: 'colour', top, bottom? } | null = 시간 따라). palette 는 brand(브랜드 색 목록 | null)를 함께 줄 수 있다,
 //                                     part(index, part, colour: '#RRGGBB' | null = 팔레트 색으로: 가구 하나의 한 부분을 칠한다, 색 묶음 C2),
-//                                     parthover(index, part, colour | null: 고르는 동안 미리 칠한다. null 이면 되돌린다. 걸음이 아니다)
+//                                     parthover(index, part, colour | null: 고르는 동안 미리 칠한다. null 이면 되돌린다. 걸음이 아니다),
+//                                     rugsize(axis: 'w' | 'd', dir: 1 | -1, 따로 선 러그의 가로·세로)
 //            heap:saved { roomUuid, layout, name? } (editor-bridge.js 와 함께): 저장된 레이아웃과 이름이 새 기준이 된다. 다른 방의 것은 버린다
 //   보내는 것 heap:editstate { items, sel, moving, canUndo, canRedo, dirty, time, notice, palette, backdrop, brand, look, mount, placed, busy, view { plan, fitted },
 //                              shell, name, savedName, preview, partColours }  바뀔 때마다 (partColours: 고른 가구의 부분마다 지금 보이는 색, furniture.js)
@@ -36,12 +37,16 @@ import * as THREE from 'three';
 import { makeCanvas, canvasTexture } from './draw.js';
 import { tr, msg, lang } from './lang.js';
 import { catalogueLabel } from '../../../lib/heap/catalogue-label';
+import { HAND_PARTS } from '../../../lib/heap/parts';
+import { RUG_DEFAULT } from './low-table.js';
 
 const GRID = 0.25, WALL_SNAP = 0.3, EDGE_SNAP = 0.2, UNDO_MAX = 50, FN_DELAY = 300;
 // 벽·천장 가구 (catalogue.json 의 mount). 높이는 모델의 경계 상자(models.js 의 modelSize)에서 읽는다.
 //   NUDGE: PageUp/PageDown 한 번에 올리고 내리는 높이 · COUNTER: 하부장 모델을 아직 못 읽었을 때 쓰는 조리대 높이
 //   WALL_SPOT: 벽 가구의 기본 높이 규칙. 처음 맞는 줄을 쓴다. gap 은 조리대 위의 틈(밑면), mid 는 가운데 높이, below 는 천장에서 윗면까지
 const NUDGE = 0.1, COUNTER = 0.9;
+// 따로 선 러그의 크기를 한 번에 바꾸는 만큼 (stepRug)
+const RUG_STEP = 0.25;
 const WALL_SPOT = [
   { re: /^hood/i, gap: 0.65 }, // 후드: 상부장보다 조금 높이 (러브쑤 방의 손으로 놓은 자리와 같다)
   { re: /^kitchenCabinetUpper/, gap: 0.6 }, // 상부장: 밑면이 조리대 위 0.6
@@ -55,9 +60,10 @@ const OK = '#7d9a4a', BAD = '#c2452d', PICKED = '#A6613C';
 const HAND_LABEL = {
   bed: ['침대', 'Bed'], shelf: ['앨범 책장', 'Album shelf'], plant: ['화분', 'Plant'], snake: ['산세베리아', 'Snake plant'], lamp: ['조명', 'Lamp'], books: ['책 더미', 'Book stack'], frame: ['벽 액자', 'Wall frame'], calendar: ['탁상 달력', 'Desk calendar'],
   heap: ['사진 더미', 'Photo pile'], lowTable: ['좌식 탁자', 'Low table'], phone: ['휴대폰', 'Phone'], guestbook: ['방명록', 'Guestbook'], screen: ['스크린', 'Screen'], poster: ['포스터', 'Poster'], window: ['창문', 'Window'], projector: ['영사기', 'Projector'], glow: ['작은 빛', 'Small light'], globe: ['스노우 글로브', 'Snow globe'],
+  rug: ['크기 조절 러그', 'Sizable rug'],
 };
 // 모양 바꾸기(swap)를 하지 않는 손 가구: 하는 일이 그 가구에 묶여 있다
-const NO_SWAP = new Set(['frame', 'calendar', 'heap', 'lowTable', 'phone', 'guestbook', 'screen', 'poster', 'window', 'projector', 'glow', 'globe']);
+const NO_SWAP = new Set(['frame', 'calendar', 'heap', 'lowTable', 'phone', 'guestbook', 'screen', 'poster', 'window', 'projector', 'glow', 'globe', 'rug']);
 const OVERLAYS = ['phone', 'pc', 'keepsake', 'calendar', 'grid', 'rooms', 'guestbook'];
 // 방의 틀의 레이아웃 열쇠. 순서가 비교 문자열(snap)의 순서다. 방 v2 에서 창, 스크린, 방명록, 포스터, 사진 탁자는 가구다 (template-move.ts 와 같다)
 const SHELL_KEYS = ['room', 'door'];
@@ -104,7 +110,7 @@ export function setupEdit(ctx) {
 
   // ---------- 규칙 ----------
   const entryOf = it => (it.type === 'model' ? ctx.catalogue?.models?.find(m => m.id === it.model) : null);
-  const isRug = it => entryOf(it)?.category === 'rug';
+  const isRug = it => it.type === 'rug' || entryOf(it)?.category === 'rug'; // 따로 선 러그(손 가구)와 카탈로그의 러그
   const labelOf = it => { const e = entryOf(it); if (e) return catalogueLabel(e, lang()); const h = HAND_LABEL[it.type]; return h ? tr(...h) : it.model ?? it.type; };
   // 바닥에서 차지하는 반쪽 크기 (회전한 뒤). 액자는 벽을 따라 FRAME_M 이다. 크기를 모르는 가구는 0.25 로 본다.
   const ext = it => (isFrameLike(it) ? { hx: alongHalf(it), hz: 0.06 } : opts.itemHalfExtents(it) ?? { hx: 0.25, hz: 0.25 });
@@ -521,10 +527,10 @@ export function setupEdit(ctx) {
     ed.backdrop = next; ctx.setBackdrop(next);
   }
   // ---------- 가구 하나만 따로 칠하기 (색 묶음 C2) ----------
-  // item.colors = { 부분: '#RRGGBB' }. 부분은 카탈로그의 parts (palette.js 의 PART_MATS). Kenney 모델만 갖는다: 손으로 만드는 가구는 칠하지 않는다.
+  // item.colors = { 부분: '#RRGGBB' }. 부분은 카탈로그의 parts (palette.js 의 PART_MATS). Kenney 모델과, 손 가구 중 parts.ts 의 HAND_PARTS (따로 선 러그)만 갖는다.
   // 칠한 색은 그 자리에서 재질만 바꾼다 (furniture.js 의 paintItem, 다시 짓지 않는다). 한 번 고른 것이 한 걸음이다.
   // hex 가 null 이면 그 부분은 팔레트 색으로 돌아간다. 칠한 부분이 하나도 없으면 colors 를 지운다.
-  const partsOf = it => (it?.type === 'model' ? entryOf(it)?.parts ?? [] : []);
+  const partsOf = it => (it?.type === 'model' ? entryOf(it)?.parts ?? [] : HAND_PARTS[it?.type] ?? []);
   function setPart(i, part, hex) {
     const it = ed.items[i];
     if (!it || !partsOf(it).includes(part) || (hex !== null && !HEXC.test(hex))) return;
@@ -858,6 +864,21 @@ export function setupEdit(ctx) {
     ed.items = ed.items.map((o, j) => (j === i ? { ...it, level } : o)); ed.notice = null;
     rebuild();
   }
+  // 따로 선 러그의 크기: axis('w' 가로 | 'd' 세로)를 RUG_STEP 만큼 늘리거나(dir 1) 줄인다. 서버 범위(layoutRugMin..Max) 안으로 자르고,
+  // 방 밖으로 나가는 크기는 서버의 자리 검사로 막는다. 이어서 누르는 동안 한 걸음으로 묶는다 (tag)
+  function stepRug(axis, dir) {
+    const i = ed.sel, it = ed.items[i]; if (!it || it.type !== 'rug' || ed.move) return;
+    const cur = { w: it.rug?.w ?? RUG_DEFAULT.w, d: it.rug?.d ?? RUG_DEFAULT.d };
+    const lo = opts.policy.layoutRugMin ?? 1, hi = opts.policy.layoutRugMax ?? 6;
+    const v = r2(clamp(cur[axis] + RUG_STEP * dir, lo, hi));
+    if (v === r2(cur[axis])) { notice(dir > 0 ? tr('가장 커요', 'Already largest') : tr('가장 작아요', 'Already smallest')); return; }
+    const next = { ...it, rug: { ...cur, [axis]: v } };
+    const bad = opts.placementError(next, room);
+    if (bad) { notice(msg(bad)); return; }
+    pushUndo(`rug:${i}:${axis}`);
+    ed.items = ed.items.map((o, j) => (j === i ? next : o)); ed.notice = null;
+    rebuild();
+  }
   // 벽 가구의 높이를 NUDGE 만큼 올리거나(dir 1) 내린다. 바닥 위, 천장 아래, 서버 범위 안으로 자른다.
   // 고른 가구는 이어서 누르는 동안 한 걸음으로 묶는다 (tag). 커서에 붙은 새 가구도 올리고 내릴 수 있다. 끌고 있는 가구는 놓은 뒤에 바꾼다.
   function lift(dir) {
@@ -1059,6 +1080,7 @@ export function setupEdit(ctx) {
       case 'fn': if (Number.isInteger(c.index)) setFn(c.index, c.fn); break;
       case 'lit': toggleLit(); break;
       case 'level': stepLevel(c.dir === -1 ? -1 : 1); break;
+      case 'rugsize': if (c.axis === 'w' || c.axis === 'd') stepRug(c.axis, c.dir === -1 ? -1 : 1); break;
       case 'select': endMove(); select(Number.isInteger(c.index) && c.index < ed.items.length ? c.index : null); break;
       case 'cancel': cancel(); break;
       case 'reset': reset(); break;
@@ -1152,7 +1174,8 @@ export function setupEdit(ctx) {
   on(window, 'keydown', ev => {
     if (!ed.on || ed.preview) return; // 팔로워로 보는 동안의 키는 room-editor.tsx 가 받는다 (아무 키나 누르면 돌아간다)
     if (ev.key === 'Alt') { ed.alt = true; ev.preventDefault(); if (ed.move && ed.last) { update(ed.last); } return; }
-    if (ev.target.closest?.('input, textarea, select, .ed-bubble')) return; // 기능 말풍선의 글자는 말풍선의 것이다
+    // 기능 말풍선의 글자는 말풍선의 것이다. 꾸미기 위에 띄운 대화창(결제 팝업 등 dialog)의 키도 그 창의 것이다 (Esc 로 창을 닫는다)
+    if (ev.target.closest?.('input, textarea, select, .ed-bubble, dialog[open]')) return;
     const k = ev.key.toLowerCase(), mod = ev.ctrlKey || ev.metaKey;
     if (!mod && !ev.altKey && (k === 'pageup' || k === 'pagedown')) { // 높이: 이어 누르는 동안 한 걸음이라 tag 를 지우지 않는다
       ev.preventDefault(); ev.stopPropagation(); flushFn();

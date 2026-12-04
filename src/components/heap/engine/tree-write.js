@@ -108,6 +108,11 @@ export function setupTreeWrite(ctx, T) {
   let tween = null, carry = null, confirmState = null, sendId = 0, delBusy = false, wantOpen = false;
   let fontTimer = 0;
   let measureCtx = null;
+  // 오늘 이 방에 쓴 쪽지 수 (서버의 하루 제한 카운터). 보낼 때마다 하나씩 올리고, 서버가 notes-per-day 로 거절하면 한도로 맞춘다.
+  // 방 주인이 아닌 사람이 한도(notesPerDay)를 다 쓰고 또 쓰려 하면 쓰기 판 대신 결제 팝업(opts.openPayment)을 띄운다.
+  const perDay = opts.policy?.notesPerDay ?? 5;
+  let notesToday = Number.isFinite(opts.notesToday) ? opts.notesToday : 0;
+  const overLimit = () => !opts.isOwner && notesToday >= perDay && !!opts.openPayment;
   let textFits = true; // layoutText 가 정한다: 줄여 맞춘 글이 글상자에 드는가
 
   // ----- 초안 -----
@@ -448,9 +453,11 @@ export function setupTreeWrite(ctx, T) {
       if (res.notice?.text) { toast(res.notice.text); ctx.toastTimer = 8; }
       else toast(hung ? tr('트리에 달았어요', 'Hung on the tree') : spot || why === 'full' ? tr('트리가 가득 차서 쪽지함에 넣었어요', 'The tree is full, so it went into the letter box') : tr('쪽지함에 넣었어요', 'Put in the letter box'));
       draft.text = ''; saveDraft();
+      notesToday += 1;
       if (live) finishClose();
       return;
     }
+    if (res?.reason === 'notes-per-day') notesToday = perDay; // 다른 기기에서 썼다: 다음부터는 결제 팝업
     toast(res?.message ?? tr('쪽지를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'Couldn’t send the letter. Please try again in a moment.'));
     if (!live) return;
     if (res.reason === 'note-spot-taken') backToReady(); // 끌기로 돌아가 다른 자리를 고른다
@@ -498,6 +505,7 @@ export function setupTreeWrite(ctx, T) {
   on(writeBtn, 'click', () => {
     if (isOff(writeBtn)) return;
     if (!opts.signedIn) { opts.signIn?.(); return; }
+    if (overLimit()) { opts.openPayment('note'); return; }
     request();
   });
   on(foldBtn, 'click', () => { if (!isOff(foldBtn)) fold(); });
@@ -633,7 +641,7 @@ export function setupTreeWrite(ctx, T) {
       ctx.enterTree(); a.phase = 'settle';
     } else {
       if (ctx.mode !== 'tree') { endAuto(); return; }
-      if (T.rig()?.settled) { endAuto(); openSheet(); }
+      if (T.rig()?.settled) { endAuto(); if (overLimit()) opts.openPayment('note'); else openSheet(); }
     }
   }
   const advance = (n, d, min = 0) => { const t = THREE.MathUtils.clamp(n.t + d, min, n.total); applyNote(n, t, n.flight); return n.t; }; // n.t: 시험 토글이 구간을 건너뛰었을 수 있다

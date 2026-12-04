@@ -8,9 +8,10 @@ export const HEAP_POLICY = {
 
   // 방 사진 (방 이동 창의 방 카드 그림, 0017). 꾸미기를 저장하고 방으로 돌아오면 이 시간대 빛으로 찍는다.
   roomShotTime: "dusk", // 저녁 (설정 화면의 Evening)
-  // 찍은 그림의 가로 px 과 한 장의 최대 바이트
-  roomShotWidth: 720,
-  roomShotMaxBytes: 300_000,
+  // 찍은 그림의 가로 px 과 한 장의 최대 바이트. 방 공유 카드(1200x630)가 방을 1.24배 키워 잘라 쓰므로 그보다 넉넉히 찍는다.
+  // 최대 바이트는 서버 액션 본문 한도(1MB)에 base64(1.33배)로 들어가야 한다.
+  roomShotWidth: 1440,
+  roomShotMaxBytes: 600_000,
   // 꾸미기를 닫고 방으로 돌아온 뒤 찍기까지 (가구와 썸네일이 자리 잡을 시간)
   roomShotDelayMs: 1800,
 

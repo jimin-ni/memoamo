@@ -6,6 +6,7 @@
 //         'tint:<재질 이름>'  가구 모델의 재질 이름으로 TINT 에서 (models.js)
 //         'book:i'           책 색 목록의 i 번째 (앞의 둘은 포인트와 올리브, 나머지는 고정)
 //         'accentDark'       포인트 × 0.55 (짙은 천)
+//         'frame'            창틀과 문틀. 팔레트에 없으면 종이 색 (frame 이 생기기 전의 방은 그대로 보인다)
 // 캔버스에 구워 넣은 색(러그, 문패, 앨범 이름표, 달력)은 재질의 userData.repaint 에 다시 그리는 함수를 둔다.
 import * as THREE from 'three';
 import { flat } from './draw.js';
@@ -56,6 +57,7 @@ export function palColour(C, spec) {
   if (spec.startsWith('tint:')) return tintOf(C)[spec.slice(5)];
   if (spec.startsWith('book:')) { const i = Number(spec.slice(5)) % BOOK_COUNT; return i === 0 ? C.accent : i === 1 ? C.olive : BOOK_FIXED[i - 2]; }
   if (spec === 'accentDark') return tintOf(C).carpetDarker;
+  if (spec === 'frame') return C.frame ?? C.paper;
   return C[spec];
 }
 

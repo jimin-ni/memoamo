@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { BUBBLE_POLICY, maxCharsFor, validateBody } from "./policy";
 import {
   canJoinRoom,
@@ -18,6 +19,7 @@ import { MODERATION_POLICY, MODERATION_TEXT } from "@/lib/moderation/policy";
 import { chatPreScreenBlock, getWriteBlock, saveChatMessage, type SaveNotice } from "@/lib/moderation/repo";
 import { hashNormalized } from "@/lib/moderation/screen";
 import { screenText } from "@/lib/moderation/server";
+import { startRecheck } from "@/lib/workflows";
 
 // 판정 결과 안내. 보낸 사람에게만 보인다. refresh가 true면 입력창 상태(쓰기 차단)를 서버에서 다시 그린다.
 export type ModerationNotice = { tone: "warn" | "info" | "care"; text: string; refresh?: boolean };
@@ -121,7 +123,7 @@ export async function sendMessageAction(
 
   // 먼저 판정하고 그다음 저장한다. 위반 글은 다른 사람에게 한 번도 보이지 않는다.
   const result = await screenText({ text: check.body, surface: "chat", authorId: viewer.id });
-  const saved = await saveChatMessage({
+  const { notice: saved, recheckId } = await saveChatMessage({
     roomId: room.id,
     roomOwnerId: room.creator_id,
     senderId: viewer.id,
@@ -130,6 +132,8 @@ export async function sendMessageAction(
     result,
     privileged,
   });
+  // 판정 실패로 공개한 글은 응답을 보낸 뒤 Render Workflow로 다시 판정한다.
+  if (recheckId) after(() => startRecheck("chat", recheckId));
   if (process.env.NODE_ENV === "development" || process.env.MODERATION_DEBUG === "1") {
     // 판정 뒤 실제로 어떻게 저장됐는지 (방 주인 바로 게시, 연락처 처음, 경고 수, 자동 차단)
     console.log(
