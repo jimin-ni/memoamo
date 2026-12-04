@@ -16,7 +16,7 @@ export function setupProps(ctx) {
     let HOST = null, SEAT = null, seatFace = Math.PI, cushion = false, seatBack = null;
     if (heapIt) {
       const under = heapIt.y > 0 ? items.find(o => {
-        if (o === heapIt || o.type === 'heap') return false;
+        if (o === heapIt || o.type === 'heap' || o.type === 'rug') return false; // 바닥의 러그는 받침이 아니다
         const e = ctx.opts.itemHalfExtents?.(o);
         return e && Math.abs(heapIt.x - o.x) <= e.hx && Math.abs(heapIt.z - o.z) <= e.hz;
       }) : null;

@@ -25,12 +25,12 @@ export type Item = {
   lit?: boolean;
   // 작은 빛(glow)의 세기 1..5 (없으면 3)
   level?: number;
-  // 가구 하나만 따로 칠한 색 { 부분: "#RRGGBB" } (색 묶음 C2, src/lib/heap/parts.ts). Kenney 모델만
+  // 가구 하나만 따로 칠한 색 { 부분: "#RRGGBB" } (색 묶음 C2, src/lib/heap/parts.ts). Kenney 모델과 따로 선 러그만
   colors?: Record<string, string>;
   // 모양: 앨범 책장 "low" | "tall", 사진 더미 "box", 방명록 "stand" (layout.ts)
   style?: string;
-  // 좌식 탁자(lowTable)의 러그 크기 · 창(window)의 폭과 높이 (방 v2, docs/dev/heap-room-v2.md)
-  rug?: { w: number; d: number };
+  // 좌식 탁자(lowTable)와 따로 선 러그(rug)의 러그 크기 (탁자는 false 면 러그가 없다) · 창(window)의 폭과 높이 (방 v2, docs/dev/heap-room-v2.md)
+  rug?: { w: number; d: number } | false;
   w?: number;
   h?: number;
 };
@@ -58,6 +58,7 @@ export const HAND_LABEL: Record<string, string> = {
   projector: "영사기",
   glow: "작은 빛",
   globe: "스노우 글로브",
+  rug: "크기 조절 러그",
 };
 // 같은 이름의 영어
 const HAND_LABEL_EN: Record<string, string> = {
@@ -79,6 +80,7 @@ const HAND_LABEL_EN: Record<string, string> = {
   projector: "Projector",
   glow: "Small light",
   globe: "Snow globe",
+  rug: "Sizable rug",
 };
 // 기능 종류의 이름 (한국어는 catalogue.json 의 slots 이름)
 const SLOT_EN: Record<SlotKind, string> = { music: "Music", latest: "Latest video", pc: "PC links", keepsake: "Keepsake", calendar: "Calendar", tree: "Letter tree" };
