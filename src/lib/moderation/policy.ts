@@ -1,4 +1,4 @@
-import type { Language } from "@/lib/i18n";
+import type { Language } from "../i18n";
 
 // AI 스크리닝(모더레이션) 정책 값. 숫자를 바꿀 때는 이 파일만 고친다.
 // 기준 문서: docs/planning/12-ai-screening.md
@@ -58,8 +58,8 @@ export const MODERATION_POLICY = {
   versions: { patterns: "2026-11-20.2", thresholds: "2026-11-20.2" },
 } as const;
 
-// 로그인 화면 "관리자 문의" 버튼의 받는 주소 (문서 9장, #83 6번). 임시 주소라 바뀔 수 있다.
-export const ADMIN_CONTACT_EMAIL = "ww326jimin@gmail.com";
+// 로그인 화면 "관리자 문의" 받는 주소. 값은 환경 변수에 두고, 없으면 버튼을 숨긴다.
+export const ADMIN_CONTACT_EMAIL = process.env.NEXT_PUBLIC_ADMIN_CONTACT_EMAIL ?? "";
 
 // 작성자 안내 문구 (문서 6장, 10장). 고른 언어로 쓴다: 서버는 moderationText(await getLanguage()), 화면은 moderationText(useLanguage())
 const MODERATION_TEXT_BY_LANG = {

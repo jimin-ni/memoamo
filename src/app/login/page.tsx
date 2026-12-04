@@ -95,12 +95,14 @@ export default function LoginPage() {
           </Link>
         </p>
         {/* 계정 정지 등으로 로그인할 수 없는 사용자의 이의 제기 경로 (docs/planning/12-ai-screening.md 9장) */}
-        <a
-          href={`mailto:${ADMIN_CONTACT_EMAIL}?subject=${encodeURIComponent(t.contactSubject)}`}
-          className="self-start text-xs text-ash underline"
-        >
-          {t.contact}
-        </a>
+        {ADMIN_CONTACT_EMAIL && (
+          <a
+            href={`mailto:${ADMIN_CONTACT_EMAIL}?subject=${encodeURIComponent(t.contactSubject)}`}
+            className="self-start text-xs text-ash underline"
+          >
+            {t.contact}
+          </a>
+        )}
       </form>
     </main>
   );
