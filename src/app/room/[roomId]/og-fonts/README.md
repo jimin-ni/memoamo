@@ -4,7 +4,7 @@
 
 - `Cafe24PROSlimMax.woff`: `src/app/fonts/` 의 woff2 를 WOFF 로 바꾼 것입니다. `ImageResponse` 가 woff2 를 읽지 못해서입니다. 글리프와 이름 표는 그대로입니다 (fontTools, 2026-12-02). 방 이름의 한글 등 영문이 아닌 글자를 그립니다.
 - `Oswald-SemiBold.woff`: 방 이름의 영문·숫자를 그립니다 (디자인 시안의 글꼴). `@fontsource/oswald@5.1.1` 의 `oswald-latin-600-normal.woff` 를 그대로 옮겼습니다 (2026-12-03).
-- `coverage.json`: 카페24 PRO Slim Max 와 Fit(지금은 쓰지 않음)에 모두 있는 글자의 [시작, 끝] 코드포인트 목록입니다. 이름에 없는 글자가 있으면 카드가 slug 를 씁니다.
+- `coverage.json`: 카페24 PRO Slim Max 와 Fit(카드에서는 지금 쓰지 않음. 사이트는 씀)에 모두 있는 글자의 [시작, 끝] 코드포인트 목록입니다. 이름에 없는 글자가 있으면 카드가 slug 를 씁니다.
 
 ## 라이선스
 
