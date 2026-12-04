@@ -14,7 +14,7 @@ import { TogetherPopup } from "./together-popup";
 import { CHAT_DOCK_OPEN, ChatDock } from "@/components/bubble/chat-dock";
 import { SettingsBook } from "@/components/settings/settings-book";
 import { MyPageSheet } from "@/components/mypage/my-page-sheet";
-import { useLanguage } from "@/lib/settings/prefs";
+import { useLanguage, usePrefs } from "@/lib/settings/prefs";
 import { Logo } from "@/components/brand/logo";
 
 const LOGIN_REASON = "Sign in to leave your mark in this room.";
@@ -75,6 +75,8 @@ export function RoomTour({
   const router = useRouter();
   const lang = useLanguage();
   const tx = (ko: string, en: string) => (lang === "en" ? en : ko);
+  const presencePrefs = usePrefs().presence;
+  const othersHidden = presencePrefs.hideMe || presencePrefs.hideOthers;
   const liveRef = useRef(live);
   const [engineMode, setEngineMode] = useState("room");
   const [panelOpen, setPanelOpen] = useState(false);
@@ -290,7 +292,8 @@ export function RoomTour({
         {together && signedIn && (
           <button
             type="button"
-            className="oc-menu-btn"
+            // 나 숨기기나 다른 사람 숨기기가 켜져 다른 사람이 보이지 않으면 단추를 흐리게 한다
+            className={othersHidden ? "oc-menu-btn oc-menu-dim" : "oc-menu-btn"}
             onClick={() => setSheet("together")}
             aria-label={tx("함께 있기", "Together")}
             title={tx("함께 있기", "Together")}
@@ -302,7 +305,8 @@ export function RoomTour({
 
       {sheet === "together" && together && signedIn && <TogetherPopup isOwner={isOwner} onClose={closeSheet} />}
 
-      {chatRoom && navOpen && (
+      {/* 방 안에 들어오면 바로 둔다. 둘러보기 수와 상관없다 (휴대폰과 로그인 뒤 채팅 열기가 이 창을 연다, 이슈 #190) */}
+      {chatRoom && live && (
         <ChatDock
           room={chatRoom}
           signedIn={signedIn}

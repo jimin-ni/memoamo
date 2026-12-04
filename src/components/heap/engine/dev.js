@@ -38,7 +38,7 @@ function facesOf(mesh) {
 
 function audit(scene, { RX, RZ } = {}) {
   const meshes = [];
-  scene.traverseVisible(o => { if (o.isMesh && o.material?.visible !== false) meshes.push(o); }); // 보이지 않는 재질(바닥 클릭 판)은 그려지지 않는다
+  scene.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && o.material?.visible !== false) meshes.push(o); }); // 보이지 않는 재질(바닥 클릭 판)은 그려지지 않는다. instance 메시(트리 구슬)는 메시 하나의 자리로 볼 수 없어 뺀다
   const faces = meshes.flatMap(mesh => facesOf(mesh).map(f => ({ ...f, mesh })));
   const hits = [];
   const label = mesh => {

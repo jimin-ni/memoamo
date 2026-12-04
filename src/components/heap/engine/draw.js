@@ -42,9 +42,14 @@ export function wrap(g, text, maxW) {
   return lines;
 }
 
-// 낡은 종이 바탕. age 가 클수록 누렇고 어둡다. r 은 점을 흩뿌리는 난수 함수다.
-export function paper(g, W, H, r, age) {
-  g.fillStyle = `hsl(40, ${30 + age * 22}%, ${93 - age * 8}%)`; g.fillRect(0, 0, W, H);
+// 폴라로이드 카드의 종이 색 (모든 방). 따뜻한 크림 hsl(40, 36%, 86%) ≈ #E8E0CE. 흰 종이는 방 안에서 너무 떠 보였다.
+// age(0..1) 가 클수록 누렇고 어둡다. 카드 앞뒤와 팬 작품 카드가 쓴다 (card-art.js). 사진 자리에는 칠하지 않는다
+export const CARD_PAPER = { h: 40, s: 36, l: 86 };
+export const cardPaper = (age = 0) => `hsl(${CARD_PAPER.h}, ${CARD_PAPER.s + age * 22}%, ${CARD_PAPER.l - age * 8}%)`;
+
+// 낡은 종이 바탕. age 가 클수록 누렇고 어둡다. r 은 점을 흩뿌리는 난수 함수다. fill 을 주면 그 색이 바탕이다 (카드는 cardPaper)
+export function paper(g, W, H, r, age, fill = `hsl(40, ${30 + age * 22}%, ${93 - age * 8}%)`) {
+  g.fillStyle = fill; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(90,70,40,${r() * 0.05})`; g.fillRect(r() * W, r() * H, 1.5, 1.5); }
 }
 export const NO_PHOTO = '#2b2530'; // 그림이 아직 오지 않았거나 끝내 오지 않을 카드와 포스터의 사진 자리

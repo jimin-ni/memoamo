@@ -120,14 +120,6 @@
   width: clamp(170px, 28vw, 360px);
   height: auto;
 }
-.oc-intro p {
-  font-family: var(--font-text);
-  font-size: 18px;
-  font-weight: 400;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.74);
-  margin: 0;
-}
 .oc-scroll-hint {
   position: absolute;
   left: 50%;
@@ -371,6 +363,10 @@
 .oc-menu-btn:hover {
   color: #ffffff;
 }
+/* 함께 있기 단추: 다른 사람이 보이지 않게 설정했으면 흐리게 (room-tour.tsx) */
+.oc-menu-btn.oc-menu-dim {
+  opacity: 0.4;
+}
 .oc-menu-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
@@ -381,9 +377,12 @@
 }
 
 /* 7. 로그인 팝업 */
+/* 로그인·함께 있기 팝업. 방 안의 모든 창보다 위에 둔다: 방 안의 단추(최대 30), 채팅 창(40), 방명록 같은 클립보드 창(45),
+   메뉴 단추(46), 스노우 글로브 출처 창(60) 위. 불러오는 화면(80)보다는 아래다. */
 .oc-modal {
   position: absolute;
   inset: 0;
+  z-index: 70;
   display: flex;
   align-items: center;
   justify-content: center;

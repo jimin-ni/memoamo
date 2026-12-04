@@ -40,16 +40,16 @@ const size = (it: Obj) => {
     const m = (catalogue.models as Entry[]).find((e) => e.id === it.model)!;
     return { w: m.w, d: m.d };
   }
-  return { shelf: { w: 1.6, d: 0.5 }, lowTable: { w: 2.6, d: 1.8 }, books: { w: 0.45, d: 0.35 } }[it.type as string]!;
+  return { shelf: { w: 1.6, d: 0.5 }, lowTable: { w: 2.0, d: 1.75 }, books: { w: 0.45, d: 0.35 } }[it.type as string]!;
 };
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 // set "movers": 옮기기 시험(heap-move.mjs)용. 가구 종류마다 하나씩: 좌식 탁자 위의 더미, 위에 물건을 얹은 받침, 조명, 작은 빛, 영사기, 책장, 벽의 창·스크린·포스터
 const MOVERS: Obj[] = [
   { type: "lowTable", x: -2, z: 2, rot: 0 },
-  { type: "heap", x: -2, z: 2, y: 0.56 },
-  { type: "phone", x: -1.2, z: 2.5, y: 0.56, rot: 0 },
-  { type: "globe", x: -2.6, z: 1.5, y: 0.56, rot: 0 },
+  { type: "heap", x: -2, z: 2, y: 0.42 },
+  { type: "phone", x: -1.3, z: 2.3, y: 0.42, rot: 0 },
+  { type: "globe", x: -2.65, z: 1.75, y: 0.42, rot: 0 },
   { type: "model", model: "cabinetTelevision", x: 3.5, z: -5.7, rot: 0 },
   { type: "model", model: "televisionModern", x: 3.5, z: -5.7, rot: 0, y: 0.62 },
   { type: "model", model: "books", x: 3.5, z: -5.7, rot: 0, y: 0.16 },

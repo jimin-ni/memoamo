@@ -23,10 +23,10 @@ const HAND: Record<string, { h: number; tops: number[] }> = {
   bed: { h: 0.64, tops: [0.48] },
   shelf: { h: 2.225, tops: [0.295, 0.995, 1.695, 2.225] },
   // 낮은 앨범 책장 (shelf 의 기본 모양, engine/furniture.js 의 LOW). 위의 shelf 는 style: "tall"
-  shelfLow: { h: 0.92, tops: [0.1, 0.5, 0.92] },
+  shelfLow: { h: 0.92, tops: [0.1, 0.528, 0.92] }, // engine/furniture.js 의 lowShelf 짜임 (아래 칸 0.40, 위 칸 0.35)
   books: { h: 0.32, tops: [0.32] },
   // 방 v2 (docs/dev/heap-room-v2.md): 좌식 탁자는 받침이다. 나머지는 받침이 아니고 키만 있다
-  lowTable: { h: 0.56, tops: [0.56] },
+  lowTable: { h: 0.42, tops: [0.42] }, // 엔진의 low-table.js 와 같다
   heap: { h: 0.12, tops: [] },
   heapBox: { h: 0.25, tops: [] },
   phone: { h: 0.02, tops: [] },
@@ -39,6 +39,8 @@ const HAND: Record<string, { h: number; tops: number[] }> = {
   glow: { h: 0.3, tops: [] },
   // 스노우 글로브: 높이 0.36 (engine/fixtures.js 의 GLOBE_SIZE)
   globe: { h: 0.36, tops: [] },
+  // 따로 선 러그: 바닥에 깔린 천. 받침이 아니고 위에 얹지도 않는다 (isSmallItem, canStack 이 false)
+  rug: { h: 0.02, tops: [] },
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;

@@ -1,6 +1,6 @@
 import catalogue from "../../../public/heap/models/catalogue.json";
 import { HEAP_FUNNEL_POLICY, HEAP_POLICY } from "@/lib/heap/policy";
-import { checkColors } from "@/lib/heap/parts";
+import { checkColors, HAND_PARTS } from "@/lib/heap/parts";
 import { checkFn } from "@/lib/heap/slots";
 
 // 방 꾸미기(layout) 검사. 서버 액션이 저장하기 전에 부른다. DB도 repo도 건드리지 않는다.
@@ -19,14 +19,16 @@ type Room = { w: number; d: number; h?: number };
 // 엔진 BUILD가 직접 만드는 가구. 나머지는 type "model" + 카탈로그 id.
 // frame은 벽에 거는 액자다 (기념품 기능을 달 수 있다). calendar는 책상 위 달력이다 (달력 기능을 단다).
 // 방 v2 (docs/dev/heap-room-v2.md): 예전의 고정 소품도 가구다.
-//   heap 사진 더미(방에 하나까지, style "box" 면 신발상자) · lowTable 좌식 탁자(러그, 방석, 머그째, rug 로 러그 크기)
+//   heap 사진 더미(방에 하나까지, style "box" 면 신발상자) · lowTable 좌식 탁자(방석째. 러그는 따로 선 rug)
 //   phone 휴대폰 · guestbook 방명록 공책(style "stand" 면 나무 받침째) · screen 벽 스크린 · poster 벽 포스터 · window 창(w, h)
 //   projector 영사기 (꾸밈만, 하는 일은 없다. 렌즈가 지역 -z 를 본다)
 //   glow 작은 빛: 보이지 않고 빛만 낸다. 늘 켜져 있고 level(1..5, 없으면 3)이 세기다 (engine/furniture.js)
 //   globe 스노우 글로브 (방에 하나까지). 누르면 떠올라 출처 목록을 보인다 (engine/fixtures.js, globe.js)
+//   rug 따로 선 러그: 크기 rug { w, d } (없으면 HAND_FOOTPRINT.rug), 색 colors { pale: 바탕, fabric: 테두리 }. 밟고 지나가는 바닥 깔개다
+//   lowTable 의 rug false 는 러그를 따로 선 rug 로 옮긴 표시다. 탁자는 러그를 짓지 않는다
 const HAND_TYPES = new Set([
   "bed", "shelf", "plant", "snake", "lamp", "books", "frame", "calendar",
-  "heap", "lowTable", "phone", "guestbook", "screen", "poster", "window", "projector", "glow", "globe",
+  "heap", "lowTable", "phone", "guestbook", "screen", "poster", "window", "projector", "glow", "globe", "rug",
 ]);
 // 작은 빛의 세기 단계
 export const GLOW_LEVEL_MIN = 1;
@@ -51,12 +53,14 @@ export const HAND_FOOTPRINT: Record<string, { w: number; d: number }> = {
   books: { w: 0.45, d: 0.35 },
   calendar: { w: 0.46, d: 0.2 },
   heap: { w: 1.2, d: 0.9 },
-  lowTable: { w: 2.6, d: 1.8 },
+  lowTable: { w: 2.0, d: 1.75 }, // 엔진의 low-table.js 와 같다
   phone: { w: 0.2, d: 0.35 },
   guestbook: { w: 0.5, d: 0.36 },
   projector: { w: 0.3, d: 0.42 },
   glow: { w: 0.2, d: 0.2 },
   globe: { w: 0.34, d: 0.34 },
+  // 따로 선 러그의 기본 크기 (엔진의 low-table.js 의 RUG_DEFAULT). item.rug 가 있으면 그 크기다 (itemHalfExtents)
+  rug: { w: 3.3, d: 3.15 },
 };
 const MODEL_BY_ID = new Map(catalogue.models.map((model) => [model.id, model]));
 // 불을 켜고 끌 수 있는 가구: 손으로 만드는 lamp, 그리고 카탈로그 category가 lamp인 모델
@@ -65,6 +69,8 @@ const WALLS = new Set(["back", "left"]);
 const TIME_NAMES = new Set(["auto", "night", "dawn", "morning", "noon", "golden", "dusk"]);
 const PALETTE_KEYS = new Set([
   "olive", "accent", "paper", "ink", "wall", "trim", "woodB", "woodDark", "leaf", "leaf2", "leafDark",
+  // 창틀과 문틀 (engine/shell.js). 없으면 엔진이 paper 를 쓴다
+  "frame",
 ]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const FLOOR_BOARDS_MAX = 6;
@@ -119,13 +125,14 @@ function checkItem(raw: unknown, index: number): Fail | { item: Obj } {
   const item: Obj = { type, x, z };
   if (plant === false) item.plant = false;
   if (style !== undefined) item.style = style;
-  // rug: 좌식 탁자(lowTable)의 러그 크기 { w, d }. 없으면 엔진의 3.8 x 2.9
+  // rug: 따로 선 러그(rug)의 크기 { w, d }. 없으면 엔진의 3.3 x 3.15 (탁자보다 1.3 x 1.4 크다).
+  // 좌식 탁자(lowTable)는 false 만 받는다: 탁자의 러그를 따로 선 러그로 옮긴 표시로 저장된 레이아웃에 남아 있다 (2026-12-04 변환). 탁자는 러그를 짓지 않는다
   if (rug !== undefined) {
     const { layoutRugMin: lo, layoutRugMax: hi } = HEAP_POLICY;
-    if (type !== "lowTable" || !isObj(rug) || unknownKey(rug, ["w", "d"]) || !num(rug.w, lo, hi) || !num(rug.d, lo, hi)) {
-      return { error: at + ": rug는 lowTable에만 { w, d }로 써요." };
-    }
-    item.rug = { w: rug.w, d: rug.d };
+    if (type === "lowTable" && rug === false) item.rug = false;
+    else if (type !== "rug" || !isObj(rug) || unknownKey(rug, ["w", "d"]) || !num(rug.w, lo, hi) || !num(rug.d, lo, hi)) {
+      return { error: at + ": rug는 rug에만 { w, d }로 써요 (lowTable은 false만)." };
+    } else item.rug = { w: rug.w, d: rug.d };
   }
   // w, h: 창(window)의 폭과 높이. 창에는 둘 다 있어야 한다 (엔진이 벽에 구멍을 낸다)
   if (type === "window") {
@@ -178,8 +185,8 @@ function checkItem(raw: unknown, index: number): Fail | { item: Obj } {
     item.level = level;
   }
   if (colors !== undefined) {
-    // 가구 하나만 따로 칠한 색 (색 묶음 C2, parts.ts). 모델 가구에만, 그 모델이 가진 부분에만
-    const have = type === "model" ? (MODEL_BY_ID.get(item.model as string) as { parts?: string[] } | undefined)?.parts ?? [] : [];
+    // 가구 하나만 따로 칠한 색 (색 묶음 C2, parts.ts). 모델 가구와 칠할 부분이 있는 손 가구(러그)에만, 그 가구가 가진 부분에만
+    const have = type === "model" ? (MODEL_BY_ID.get(item.model as string) as { parts?: string[] } | undefined)?.parts ?? [] : [...(HAND_PARTS[type] ?? [])];
     const r = checkColors(colors, type, have, `${at}.colors`);
     if ("error" in r) return r;
     item.colors = r.colors;
@@ -228,6 +235,9 @@ export function itemHalfExtents(item: Obj): { hx: number; hz: number } | null {
     const k = item.type === "plant" ? ((item.size as number | undefined) ?? 1) : 1;
     w = hand.w * k;
     d = hand.d * k;
+    // 따로 선 러그는 제 크기 (item.rug) 다
+    const rug = item.rug as { w?: unknown; d?: unknown } | undefined;
+    if (item.type === "rug" && typeof rug?.w === "number" && typeof rug?.d === "number") ({ w, d } = rug as { w: number; d: number });
   }
   const angle = (((item.rot as number | undefined) ?? 0) * Math.PI) / 180;
   const c = Math.abs(Math.cos(angle));
