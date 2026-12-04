@@ -203,6 +203,6 @@ flowchart TD
 
 ## 📍라이선스와 출처
 
-- 프로젝트 라이선스: Hack the Audience | Extriver | Creator to CEO Hackathon 제출물, 출처를 명시한 것 외의 본 프로덕트의 저작권은 김지민과 윤규노에게 있습니다.
+- 프로젝트 라이선스: Hack the Audience | Extriver | Creator to CEO Hackathon 제출물
 - 3D 모델 일부: Kenney (`public/heap/models/*/License.txt`)
 - DB Set: [ProfanityBench](https://huggingface.co/datasets/BibbyResearch/ProfanityBench) (MIT)
