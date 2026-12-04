@@ -136,6 +136,7 @@ flowchart LR
 | 실시간 | 버블은 5초 폴링, 함께 있기는 Cloudflare Workers + Durable Objects |
 | 배포 | Render |
 | 테스트 | Vitest, ESLint |
+| CI | GitHub Actions (타입 검사, 린트, 테스트) |
 
 ## 📍Render 활용
 
