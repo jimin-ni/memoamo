@@ -172,6 +172,7 @@ export function HeapRoom({
   owner = null,
   signInHere = false,
   presence = false,
+  presenceLive = true,
   chatDock = false,
 }: {
   roomId: string;
@@ -183,8 +184,11 @@ export function HeapRoom({
   owner?: HeapOwnerData | null;
   // 온보딩: 로그인 전에 휴대폰의 대화를 누르면 로그인 화면으로 가지 않고 방에 heap:signin 을 보낸다 (둘러보기가 로그인 팝업을 띄운다)
   signInHere?: boolean;
-  // 방 함께 있기를 켤지. /room 페이지만 true 를 넘긴다 (온보딩 방은 끈다)
+  // 방 함께 있기를 켤지. /room 페이지와 온보딩 방이 true 를 넘긴다
   presence?: boolean;
+  // 함께 있기 연결을 지금 할지. 엔진은 presence 만 보므로 이 값을 바꿔도 방이 다시 뜨지 않는다.
+  // 온보딩은 스크롤 연출 동안 false 로 두고, 방에 들어온 뒤에 켠다 (이슈 #190).
+  presenceLive?: boolean;
   // 오른쪽 아래 채팅 창(bubble/chat-dock.tsx)이 있는 화면: 휴대폰을 누르면 휴대폰 화면 없이 채팅 창을 바로 편다.
   chatDock?: boolean;
 }) {
@@ -353,7 +357,7 @@ export function HeapRoom({
   // 개인 차단(0013)을 새로 걸면 올린다: 새 티켓(가린 사람 목록 h)으로 다시 붙는다
   const [blockEpoch, setBlockEpoch] = useState(0);
   useEffect(() => {
-    if (!presenceOn || presencePrefs.hideMe) return;
+    if (!presenceOn || !presenceLive || presencePrefs.hideMe) return;
     const client = createPresenceClient({ roomUuid: data.roomUuid, show: presencePrefs.show });
     client.setMuted(hideOthersRef.current);
     presenceRef.current = client;
@@ -364,7 +368,7 @@ export function HeapRoom({
       client.close();
       if (presenceRef.current === client) presenceRef.current = null;
     };
-  }, [presenceOn, data.roomUuid, presencePrefs.show, presencePrefs.hideMe, presenceHub, blockEpoch]);
+  }, [presenceOn, presenceLive, data.roomUuid, presencePrefs.show, presencePrefs.hideMe, presenceHub, blockEpoch]);
   // 다른 사람 숨기기는 연결을 바꾸지 않고 서버에 알린다
   useEffect(() => {
     hideOthersRef.current = presencePrefs.hideOthers;
