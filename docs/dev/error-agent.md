@@ -1,6 +1,9 @@
 # 오류 기록 (QA) 개발 메모
 
-- 상태: main 쪽 오류 기록만 있음 (2026-11-30). 분석 에이전트 `errorLog.analyze` 는 `jimins-claude/feature-render-workflows` 쪽에 있다 (#152)
+- 상태 (2026-12-04)
+  - 기록: main 에서 동작 중 (#156). 공유 DB `app_errors` 에 19건
+  - 분석 에이전트 `errorLog.analyze`: 코드는 `yoon-claude/error-log-agent` 에 있다 (`jimins-claude/feature-render-workflows` 에서 갈라짐, #152). 아직 그 브랜치에 합쳐지지 않았고 Render 에서 돈 적이 없다. `app_error_proposals` 는 0건
+  - 0019, 0020, 0021 공유 DB 적용됨. `error_agent` 계정은 있지만 아래 GRANT 가 아직 없다
 - 목적: 사용자에게 보인 오류를 `app_errors` 에 한 줄씩 쌓는다. 묶어서 원인과 제안을 남기는 일은 에이전트가 한다
 - 결정
   - 자체 표에 쌓는다. Google Analytics 는 오류 수집에 쓰지 않음 (스택이 없고 하루 늦고 광고 차단기에 막힘) (Yoon)
@@ -18,7 +21,7 @@
                                                          ▼
                                     app_errors (한 건에 한 줄, src/lib/qa/repo.ts)
                                                          │
-Workflow 서비스 errorLog.analyze (feature-render-workflows) ┘ 최근 N일을 묶어서 app_error_proposals 에 씀
+Workflow 서비스 errorLog.analyze (yoon-claude/error-log-agent) ┘ 최근 N일을 묶어서 app_error_proposals 에 씀
 ```
 
 ## 파일
@@ -50,6 +53,8 @@ Workflow 서비스 errorLog.analyze (feature-render-workflows) ┘ 최근 N일�
 - `instrumentation.ts` 가 불러오는 파일을 고치면 개발 서버를 다시 켠다. 그 묶음은 저장해도 다시 불러오지 않는다
 - 개발 모드에서는 React 가 effect 를 두 번 불러 화면 쪽 기록이 두 줄씩 생긴다. 배포에서는 한 줄
 - 서버 오류에는 user_id 가 없다 (instrumentation 에서 세션을 읽지 않음)
+- 서버 쪽은 오류 화면이 뜨지 않은 오류도 쓴다. Route Handler, Server Action 실패도 `onRequestError` 를 거친다 (route_type 으로 구분)
+- IP 당 10분 30건 한도는 화면 쪽 기록(`/api/qa/errors`)에만 있다. 서버 쪽 기록에는 한도가 없다. 한도는 인스턴스마다 따로 센다
 - 화면에 보이지만 오류 경계를 거치지 않는 실패(서버 액션이 돌려준 "불러오지 못했어요" 안내 등)는 아직 기록하지 않는다
 
 ## 에이전트 쓰기 계정 `error_agent` (지민 님이 공유 DB 에서 만듦)
