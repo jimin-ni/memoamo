@@ -19,6 +19,7 @@ MEMOAMO(가제 CMMS, Creator Message Management System)의 기획 문서 모음�
 | [14-privacy-policy-draft.md](./14-privacy-policy-draft.md) | 개인정보 처리방침 초안 (모더레이션·제재 반영, 법률 검토 전) |
 | [15-agents.md](./15-agents.md) | 개발 보조 도구: 코드 점검 에이전트(Render Workflows, Claude API), PR 리뷰(open-code-review), 디자인 점검(impeccable) |
 | [16-render-workflows.md](./16-render-workflows.md) | Render Workflows 적용 기준 문서: AI 스크리닝 사후 재판정(버블), DB 쓰기 계정, 개발 순서, 시연 |
+| [17-render-devops.md](./17-render-devops.md) | Render 활용과 운영: 구성, 배포, 모니터링, 복원력, 유지보수, 확장 계획 (DevOps 보너스 대응) |
 
 ## 표기 규칙
 

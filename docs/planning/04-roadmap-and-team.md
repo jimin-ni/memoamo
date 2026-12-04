@@ -176,6 +176,7 @@
 | 2026-12-02 | 사후 재판정 Cron Job | Render Cron Job `memoamo-sweep`(10분마다)으로 재판정을 놓친 글을 다시 찾음. 배포 웹 서비스에 코드가 들어가기 전까지 정지하고 12-05 제출 때 다시 켬. 비용은 프로모션 크레딧 (16 문서 6-5) |
 | 2026-12-02 | 방 링크 미리보기 이미지 (#173) | 유튜브 썸네일 합성을 빼고 방 사진 + 반투명 덮개 + 영어 방 이름으로 바꿈 (작업은 Yoon). 폴라로이드 앞뒷면 UI와 카드마다 붙는 YouTube 아이콘은 Jimin |
 | 2026-12-05 | Render 서비스 `main` 전환 | Workflow `memoamo-agent`, Cron Job `memoamo-sweep`·`claude-cron-review-alert`·`claude-cron-youtube`의 Branch를 `main`으로 통일. 검토 알림·유튜브 크론은 Render 프로젝트 `creators-mini-rooms`로 옮김 (#198, #200, #201) |
+| 2026-12-05 | Render 운영 설정 | 워크스페이스 Pro, DB 유료 인스턴스(월 $6), 웹 서비스는 Free. HTTP 헬스 체크 경로 `/favicon.ico` 설정, Auto-Deploy `On Commit`과 실패 알림 메일 확인. 파비콘을 memoamo 로고로 교체. 장애 대응 담당자는 Jimin (17 문서) |
 
 ## 5. 미결 사항
 
