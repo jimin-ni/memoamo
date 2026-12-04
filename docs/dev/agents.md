@@ -1,7 +1,7 @@
 # 개발 보조 에이전트 개발 문서
 
 - 설계와 결정의 기준: `docs/planning/15-agents.md`. 이 문서는 **지금까지 만든 것, 코드 위치, 확인 결과, 남은 일**만 적습니다.
-- 개발: 본인 (Jimin). 브랜치 `jimins-claude/feature-render-workflows`
+- 개발: 본인 (Jimin). 브랜치 `main` (개발은 `jimins-claude/feature-render-workflows`에서 했고 2026-12-04에 병합, #198)
 - Render Workflow 서비스: 슬러그 `memoamo-agent` (AI 스크리닝 재판정과 같은 서비스, `docs/dev/render-workflows.md`)
 
 ## 현재 상태 (새 세션은 여기부터 읽기)
