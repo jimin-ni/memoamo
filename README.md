@@ -13,7 +13,7 @@ Memoamo는 단순히 콘텐츠를 모아두는 아카이브가 아닙니다. AI�
 팬과 크리에이터가 함께 만든 기억이 하나의 방을 채우고, 그 안에서 새로운 추억이 계속 이어지는 경험을 전하고자 합니다.
 
 - 서비스: https://memoamo.xyz
-- 데모 영상: (추가 예정)
+- 데모 영상:  [DEMO VIDEIO](https://youtu.be/0mroDHv5M0c)
 - 대상 크리에이터 파트너: Love Soo
 - Hack the Audience 해커톤 (Extriver Partners 주최) 출품작
 
