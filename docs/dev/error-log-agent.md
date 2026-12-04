@@ -1,6 +1,8 @@
 # 오류 에이전트 `errorLog.analyze` 개발 메모
 
-- 상태: 코드 작성 (2026-11-30). Render 에서 돌려 본 적 없음. 0019·0020 공유 DB 적용됨, 0021 미적용
+- 상태 (2026-12-04): 코드 작성. Render 에서 돌려 본 적 없음. 0019·0020·0021 공유 DB 적용됨. `app_errors` 19건, `app_error_proposals` 0건
+  - `error_agent` 계정은 있지만 GRANT 가 없다. 아래 SQL 의 GRANT 줄을 돌려야 task 가 표를 읽는다
+  - 이 브랜치는 `jimins-claude/feature-render-workflows` 보다 151 커밋 뒤에 있다. 합치기 전에 그 브랜치를 먼저 받아 와야 한다
 - 할 일: 사용자에게 보인 오류(`app_errors`, 0019)를 묶음별로 모아 원인과 제안을 `app_error_proposals`(0020)에 쓴다. 규칙에 맞지 않는 묶음은 OpenAI 가 쓴다
 - 앱 쪽 오류 기록(`src/lib/qa/`, `POST /api/qa/errors`, 0019)은 main 에 있다 (#156). 그쪽 문서는 main 의 `docs/dev/error-agent.md`
 - 결정 (#152)
