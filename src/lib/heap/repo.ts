@@ -18,7 +18,7 @@ import type {
   HeapPiecePlatform,
   ParsedPiece,
 } from "@/lib/heap/platform";
-import { allocateCaps, classifyReel, REEL_CLASSES, type ReelClass, type ReelCounts } from "@/lib/heap/caps";
+import { classifyReel, type ReelCounts } from "@/lib/heap/caps";
 import { REEL_KEY } from "@/lib/heap/layout";
 import { getNotesState, listNoteChanges, type HeapNote } from "@/lib/heap/notes-repo";
 import { likePattern } from "@/lib/heap/search";
@@ -1338,7 +1338,7 @@ export type ImportReelsResult = {
 
 // 후보(candidates: 최근 순)를 방에 넣는다. 한 트랜잭션에서 방 행을 잠그고 다음 순서로 한다.
 // 1) 크리에이터가 힙에서 뺀 영상은 건너뛴다. 2) 이미 있는 영상은 제목·조회수·채널만 새로 고친다 (가로 여부와 등록 시각은 두지 않는다).
-// 3) 새 영상은 갈래별 상한(allocateCaps)이 허락하는 만큼 최근 것부터 넣는다. 이미 상한을 넘은 갈래는 새로 넣지 않을 뿐 지우지 않는다.
+// 3) 새 영상은 합계 상한(한 풀)까지 남은 자리만큼 최근 것부터 넣는다. 이미 상한을 넘은 방은 새로 넣지 않을 뿐 지우지 않는다.
 // 같은 후보로 다시 불러도 결과가 같다.
 export async function importReels(input: {
   roomId: string;
@@ -1369,30 +1369,21 @@ export async function importReels(input: {
     }
 
     let skippedExcluded = 0;
-    const fresh: Record<ReelClass, ImportCandidate[]> = { shorts: [], long: [] };
+    const fresh: ImportCandidate[] = [];
     const refresh: ImportCandidate[] = [];
     for (const candidate of input.candidates) {
       const key = `youtube:${candidate.externalId}`;
       if (excluded.has(key)) skippedExcluded += 1;
       else if (existingKeys.has(key)) refresh.push(candidate);
-      else fresh[classifyReel({ platform: "youtube", wide: candidate.wide })].push(candidate);
+      else fresh.push(candidate);
     }
 
-    const available: ReelCounts = {
-      shorts: have.shorts + fresh.shorts.length,
-      long: have.long + fresh.long.length,
-    };
-    const allocation = allocateCaps(available);
-    const chosen: ImportCandidate[] = [];
+    // 한 풀: 합계 상한까지 남은 자리만큼 최근 것부터 넣는다 (후보는 최근 순).
+    const slots = Math.max(0, HEAP_FUNNEL_POLICY.importTotalMax - (have.shorts + have.long));
+    const chosen = fresh.slice(0, slots);
+    const skippedByCap = fresh.length - chosen.length;
     const added: ReelCounts = { shorts: 0, long: 0 };
-    let skippedByCap = 0;
-    for (const cls of REEL_CLASSES) {
-      const slots = Math.max(0, allocation[cls] - have[cls]);
-      const take = fresh[cls].slice(0, slots);
-      skippedByCap += fresh[cls].length - take.length;
-      chosen.push(...take);
-      added[cls] = take.length;
-    }
+    for (const candidate of chosen) added[classifyReel({ platform: "youtube", wide: candidate.wide })] += 1;
 
     const rows = [...chosen, ...refresh].map((candidate) => ({
       roomId: room.id,
@@ -1510,7 +1501,7 @@ type NewReelRow = {
 
 // 영상 여러 개를 방에 새로 넣는다. 한 트랜잭션에서 방 행을 잠그고 importReels와 같은 순서로 한다.
 // 1) 힙에서 뺀 영상은 건너뛴다 2) 이미 있는 영상은 그대로 둔다 (제목을 덮어쓰지 않는다: 창작자가 적은 제목을 지우지 않기 위해서다)
-// 3) 남은 것만 갈래별 상한(allocateCaps)과 합계 상한이 허락하는 만큼 받은 순서대로 넣는다.
+// 3) 남은 것만 합계 상한(한 풀)까지 남은 자리만큼 받은 순서대로 넣는다.
 async function addReelsCapped(input: {
   roomId: string;
   creatorId: string;
@@ -1538,7 +1529,7 @@ async function addReelsCapped(input: {
     }
 
     const outcome: Record<string, PastedReelStatus> = {};
-    const fresh: Record<ReelClass, NewReelRow[]> = { shorts: [], long: [] };
+    const fresh: NewReelRow[] = [];
     // 한 번에 같은 영상이 두 번 와도 한 줄만 넣는다 (뒤의 것은 결과를 받지 않는다: 부르는 쪽이 중복으로 센다).
     const seen = new Set<string>();
     for (const link of input.reels) {
@@ -1547,29 +1538,16 @@ async function addReelsCapped(input: {
       seen.add(key);
       if (excluded.has(key)) outcome[key] = "excluded";
       else if (existingKeys.has(key)) outcome[key] = "duplicate";
-      else fresh[classifyReel(link)].push(link);
+      else fresh.push(link);
     }
 
-    const available: ReelCounts = {
-      shorts: have.shorts + fresh.shorts.length,
-      long: have.long + fresh.long.length,
-    };
-    const allocation = allocateCaps(available);
-    const chosen: NewReelRow[] = [];
+    const slots = Math.max(0, HEAP_FUNNEL_POLICY.importTotalMax - (have.shorts + have.long));
+    const chosen = fresh.slice(0, slots);
     const visible: ReelCounts = { ...have };
-    // 갈래 몫과 별도로 합계 상한도 지킨다. 한 갈래가 이미 몫을 넘긴 방에서는 allocateCaps가 그 갈래를 줄이지 못해
-    // 남은 몫을 다른 갈래에 내주기 때문에, 방이 이미 300줄이어도 다른 갈래가 더 들어갈 수 있다.
-    let spare = Math.max(0, HEAP_FUNNEL_POLICY.importTotalMax - (have.shorts + have.long));
-    for (const cls of REEL_CLASSES) {
-      const slots = Math.min(Math.max(0, allocation[cls] - have[cls]), spare);
-      fresh[cls].forEach((link, i) => {
-        outcome[`${link.platform}:${link.externalId}`] = i < slots ? "added" : "cap";
-        if (i < slots) chosen.push(link);
-      });
-      const taken = Math.min(slots, fresh[cls].length);
-      visible[cls] += taken;
-      spare -= taken;
-    }
+    fresh.forEach((link, i) => {
+      outcome[`${link.platform}:${link.externalId}`] = i < slots ? "added" : "cap";
+    });
+    for (const link of chosen) visible[classifyReel(link)] += 1;
 
     if (chosen.length > 0) {
       await tx

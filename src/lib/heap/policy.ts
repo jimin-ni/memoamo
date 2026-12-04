@@ -128,8 +128,8 @@ export const HEAP_FUNNEL_POLICY = {
   roomsSearchQueryMaxChars: 40,
 
   // 영상 가져오기 상한. 크리에이터 한 명이 방에 둘 수 있는 영상 수다 (채널이 여럿이어도 합산).
-  // 쇼츠와 롱폼을 따로 센다. 안 쓴 몫과 합계 상한의 나머지 50은 더 원하는 쪽으로 넘어간다 (caps.ts).
-  importCaps: { shorts: 150, long: 100 },
+  // 쇼츠와 롱폼을 가리지 않는 한 풀이다. 차면 새 영상은 넣지 않고 오래된 영상도 밀어내지 않는다 (2026-12-03 윤 결정).
+  // 방 화면이 그리는 상한(HEAP_POLICY.snapshotReelsMax)과 같게 둔다. 이 값을 올리면 그쪽도 같이 올린다.
   importTotalMax: 300,
   // 가져오기는 크리에이터당 이 간격마다 한 번. 실패한 시도도 채널을 찾은 뒤에는 간격에 든다.
   importMinIntervalMs: 10 * 60 * 1000,

@@ -1,8 +1,7 @@
-import { HEAP_FUNNEL_POLICY } from "@/lib/heap/policy";
 import type { HeapChannelPlatform } from "@/lib/heap/platform";
 
-// 방에 둘 수 있는 영상 수의 나눔 계산. 순수 함수만 둔다 (DB·네트워크 접근 없음).
-// 두 갈래(쇼츠, 롱폼)에 각자 상한이 있고, 합계 상한이 따로 있다. 안 쓴 몫은 아직 더 넣고 싶은 갈래로 넘어간다 (DECISIONS E2).
+// 영상 갈래(쇼츠, 롱폼). 세고 보여 주는 데만 쓴다. 순수 함수만 둔다 (DB·네트워크 접근 없음).
+// 상한은 갈래 없이 합계 하나다 (HEAP_FUNNEL_POLICY.importTotalMax, 2026-12-03 윤 결정: 한 풀).
 
 export const REEL_CLASSES = ["shorts", "long"] as const;
 export type ReelClass = (typeof REEL_CLASSES)[number];
@@ -13,35 +12,4 @@ export type ReelCounts = Record<ReelClass, number>;
 export function classifyReel(reel: { platform: HeapChannelPlatform; wide: boolean | null }): ReelClass {
   if (reel.platform === "youtube" && reel.wide === false) return "shorts";
   return "long";
-}
-
-// 갈래별로 가져올 수 있는 영상 수(available: 이미 방에 있는 것 + 새로 가져올 후보)를 받아, 갈래별로 방에 둘 수 있는 수를 돌려준다.
-// 1) 갈래마다 min(available, 상한)을 먼저 준다. 2) 합계 상한이 남으면 더 원하는 갈래에 한 개씩 번갈아 나눈다 (쇼츠, 롱폼 순).
-// 결과는 갈래별로 available을 넘지 않고, 합계는 total을 넘지 않는다. 기본 몫(1단계)은 합계 상한이 허락하는 만큼 지킨다.
-export function allocateCaps(
-  available: ReelCounts,
-  caps: ReelCounts = HEAP_FUNNEL_POLICY.importCaps,
-  total: number = HEAP_FUNNEL_POLICY.importTotalMax,
-): ReelCounts {
-  const alloc: ReelCounts = { shorts: 0, long: 0 };
-  let used = 0;
-  for (const cls of REEL_CLASSES) {
-    const base = Math.max(0, Math.min(Math.floor(available[cls]), caps[cls]));
-    // 갈래 상한의 합이 합계 상한보다 크면 앞 갈래가 먼저 채운다.
-    alloc[cls] = Math.min(base, Math.max(0, total - used));
-    used += alloc[cls];
-  }
-  let spare = total - used;
-  while (spare > 0) {
-    let gave = false;
-    for (const cls of REEL_CLASSES) {
-      if (spare > 0 && alloc[cls] < Math.floor(available[cls])) {
-        alloc[cls] += 1;
-        spare -= 1;
-        gave = true;
-      }
-    }
-    if (!gave) break;
-  }
-  return alloc;
 }

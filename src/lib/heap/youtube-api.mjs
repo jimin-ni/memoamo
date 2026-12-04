@@ -175,3 +175,153 @@ export function isWideEmbed(player) {
   if (!(w > 0) || !(h > 0)) return true;
   return h <= w;
 }
+
+// ---------- API 읽기 (앱의 import.ts 와 크론 scripts/heap-youtube-daily.mjs 가 같이 쓴다) ----------
+// 쿼터: 채널 확인 1유닛 + 재생목록 쪽당 1유닛 + 영상 정보 50개 묶음당 1유닛. search.list는 쓰지 않는다.
+
+/** @typedef {ReturnType<typeof createYoutubeClient>} YoutubeClient */
+/** @typedef {{ externalId: string, title: string, url: string, uploadsPlaylistId: string }} YoutubeChannel */
+/**
+ * @typedef {{
+ *   externalId: string, sourceUrl: string, title: string, wide: boolean,
+ *   viewCount: number | null, publishedAt: Date | null,
+ *   channelExternalId: string, channelTitle: string,
+ * }} ImportCandidate
+ */
+
+// 제어 문자를 빼고 앞뒤 공백을 다듬어 maxChars(코드포인트)로 자른다.
+/** @param {unknown} value @param {number} maxChars @returns {string} */
+function cleanText(value, maxChars) {
+  if (typeof value !== "string") return "";
+  return Array.from(value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim())
+    .slice(0, maxChars)
+    .join("");
+}
+
+// 채널 확인. 핸들이나 채널 ID로 찾지 못하면 null.
+/**
+ * @param {YoutubeClient} client
+ * @param {{ kind: "handle" | "id", value: string }} ref
+ * @returns {Promise<YoutubeChannel | null>}
+ */
+export async function resolveYoutubeChannel(client, ref) {
+  /** @type {Record<string, string>} */
+  const params = { part: "snippet,contentDetails" };
+  if (ref.kind === "handle") params.forHandle = ref.value;
+  else params.id = ref.value;
+  const data = await client.get("channels", params);
+  const item = data?.items?.[0];
+  const id = item?.id;
+  const uploads = item?.contentDetails?.relatedPlaylists?.uploads;
+  if (typeof id !== "string" || !CHANNEL_ID.test(id) || typeof uploads !== "string") return null;
+  return {
+    externalId: id,
+    title: cleanText(item?.snippet?.title, 100),
+    url: `https://www.youtube.com/channel/${id}`,
+    uploadsPlaylistId: uploads,
+  };
+}
+
+// 재생목록(채널의 업로드 목록도 재생목록이다)의 영상 ID를 앞에서부터 maxPages쪽(쪽당 50개)까지 읽는다. 쪽당 1유닛.
+// more: 읽지 않은 쪽이 남았으면 true.
+/**
+ * @param {YoutubeClient} client
+ * @param {string} playlistId
+ * @param {number} maxPages
+ * @returns {Promise<{ ids: string[], more: boolean }>}
+ */
+export async function fetchPlaylistVideoIds(client, playlistId, maxPages) {
+  /** @type {string[]} */
+  const ids = [];
+  const seen = new Set();
+  /** @type {string | undefined} */
+  let pageToken;
+  for (let page = 0; page < maxPages; page += 1) {
+    /** @type {Record<string, string>} */
+    const params = { part: "contentDetails", playlistId, maxResults: "50" };
+    if (pageToken) params.pageToken = pageToken;
+    const data = await client.get("playlistItems", params);
+    for (const item of data?.items ?? []) {
+      const id = item?.contentDetails?.videoId;
+      if (typeof id === "string" && VIDEO_ID.test(id) && !seen.has(id)) {
+        seen.add(id);
+        ids.push(id);
+      }
+    }
+    pageToken = typeof data?.nextPageToken === "string" ? data.nextPageToken : undefined;
+    if (!pageToken) break;
+  }
+  return { ids, more: pageToken !== undefined };
+}
+
+// 영상 정보를 50개씩 묶어 조회한다 (묶음당 1유닛). 결과는 ids의 순서를 따른다.
+// 빼는 것: 라이브·예정(길이 0), 공개가 아닌 영상, 다른 곳에 퍼가기가 막힌 영상(공식 플레이어로 재생할 수 없다),
+// onlyChannel이 있으면 그 채널의 영상이 아닌 것. 크론은 "결과에 없는 영상 = 힙에 둘 수 없는 영상"으로 본다.
+/**
+ * @param {YoutubeClient} client
+ * @param {readonly string[]} ids
+ * @param {string} [onlyChannel]
+ * @returns {Promise<ImportCandidate[]>}
+ */
+export async function fetchYoutubeVideos(client, ids, onlyChannel) {
+  /** @type {Map<string, ImportCandidate>} */
+  const found = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    const data = await client.get("videos", {
+      part: "snippet,contentDetails,statistics,status,player",
+      id: ids.slice(i, i + 50).join(","),
+      maxResults: "50",
+      // maxWidth를 주면 player.embedWidth/embedHeight가 영상의 실제 가로세로 비율을 따른다 (같은 호출, 추가 쿼터 없음).
+      maxWidth: "1000",
+    });
+    for (const item of data?.items ?? []) {
+      const id = item?.id;
+      if (typeof id !== "string" || !VIDEO_ID.test(id)) continue;
+      const channelId = item?.snippet?.channelId;
+      if (typeof channelId !== "string" || !CHANNEL_ID.test(channelId)) continue;
+      if (onlyChannel && channelId !== onlyChannel) continue;
+      if (item?.status?.privacyStatus !== "public" || item?.status?.embeddable !== true) continue;
+      if (item?.snippet?.liveBroadcastContent && item.snippet.liveBroadcastContent !== "none") continue;
+      const seconds = parseIsoDuration(item?.contentDetails?.duration);
+      if (seconds === null || seconds <= 0) continue;
+
+      // 카드 모양은 영상 길이가 아니라 화면 비율로 정한다. 3분 이하의 가로 영상도 가로 카드다.
+      const short = !isWideEmbed(item?.player);
+      const views = Number(item?.statistics?.viewCount);
+      const published = new Date(item?.snippet?.publishedAt);
+      found.set(id, {
+        externalId: id,
+        sourceUrl: short ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`,
+        title: cleanText(item?.snippet?.title, 300),
+        wide: !short,
+        viewCount: Number.isSafeInteger(views) && views >= 0 ? views : null,
+        publishedAt: Number.isNaN(published.getTime()) ? null : published,
+        channelExternalId: channelId,
+        channelTitle: cleanText(item?.snippet?.channelTitle, 100),
+      });
+    }
+  }
+  return ids.flatMap((id) => found.get(id) ?? []);
+}
+
+// 채널 업로드 목록의 최근 영상부터 maxPages쪽까지. 채널 ID가 맞지 않는 영상은 뺀다. 결과는 게시 시각이 최근인 순서다.
+/**
+ * @param {YoutubeClient} client
+ * @param {YoutubeChannel} channel
+ * @param {number} maxPages
+ * @returns {Promise<ImportCandidate[]>}
+ */
+export async function fetchYoutubeUploads(client, channel, maxPages) {
+  const { ids } = await fetchPlaylistVideoIds(client, channel.uploadsPlaylistId, maxPages);
+  const out = await fetchYoutubeVideos(client, ids, channel.externalId);
+  return out.sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0));
+}
+
+// 재생목록의 제목. 없거나 볼 수 없는 재생목록이면 null (1유닛).
+/** @param {YoutubeClient} client @param {string} playlistId @returns {Promise<string | null>} */
+export async function fetchPlaylistTitle(client, playlistId) {
+  const data = await client.get("playlists", { part: "snippet", id: playlistId, maxResults: "1" });
+  const item = data?.items?.[0];
+  if (item?.id !== playlistId) return null;
+  return cleanText(item?.snippet?.title, 100);
+}
