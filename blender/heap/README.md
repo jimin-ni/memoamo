@@ -1,11 +1,11 @@
 # 힙 방 모델 라이브러리 (Blender 확인용)
 
 힙 엔진이 실제로 짓는 방과 가구를 glTF 바이너리(`.glb`)로 내보낸 것이에요. Blender에서 `File > Import > glTF 2.0 (.glb/.gltf)`로 엽니다.
-앱이 이 파일을 읽지는 않아요. 엔진에서 모양이나 크기를 확인할 때 보는 참고 자료입니다.
+`rooms/` 와 `models/` 는 앱이 읽지 않아요. 엔진에서 모양이나 크기를 확인할 때 보는 참고 자료입니다.
 
 ## 들어 있는 것
 
-- `rooms/dname.glb`: 온보딩 C의 방(2번 방, `/room/dname`) 장면 전체.
+- `rooms/dname.glb`: 디네임 방(`/room/dname`) 장면 전체. 온보딩 C 는 지금 러브쑤 방을 띄워요.
 - `rooms/lovesoo.glb`: 러브쑤 방(`/room/lovesoo`) 장면 전체.
   - 벽, 창(하늘 상자), 문, 바닥, 가구, 사진 탁자, 사진 더미, 조명 위치까지 엔진이 지은 그대로예요.
   - 가구 묶음의 이름은 `item<번호>-<종류>`입니다. 번호는 그 방 `layout.items`의 순서예요.
@@ -13,8 +13,10 @@
   - Kenney 모델(`kitchenStove` 등)은 엔진의 크기 배율을 적용한 뒤의 모양이에요. 원본은 `public/heap/models/kenney-furniture/`에 있습니다.
   - 엔진이 코드로 짓는 가구(`shelf`, `bed`, `plant-s<크기>`, `snake`, `lamp`, `books`, `speaker`, `frame`)는 이 파일로만 볼 수 있어요.
   - `shelf`와 `books`는 방마다 내용(앨범, 책 색)이 달라요. 여기 있는 것은 러브쑤 방의 것입니다.
+- `characters/`: 미니미. 원본은 `minimi-lowpoly.blend` 이고 앱은 `public/heap/models/minimi/minimi.glb` 를 읽어요. `build_minimi_lowpoly.mjs` 는 첫 판을 만든 지난 스크립트예요.
+- `props/food/`: 이야기 소품. `build_food.py` 가 `.blend` 를 여기 두고 `.glb` 를 `public/heap/models/cmms-story/` 로 내보내요. 앱이 읽는 것은 그 `.glb` 예요.
 
-내보낸 날: 2026-11-18. 방은 공유 DB의 배치를 읽으므로 `public/heap/rooms/*/layout.json`과 다를 수 있어요.
+`rooms/`, `models/` 를 내보낸 날: 2026-11-18. 그 뒤로 책장, 좌식 탁자, 러그, 창틀이 바뀌었어요 (2026-12-03~04). 지금 모양을 보려면 다시 내보내세요. 방은 공유 DB의 배치를 읽으므로 `public/heap/rooms/*/layout.json`과 다를 수 있어요.
 Kenney 모델은 CC0입니다 (`public/heap/models/kenney-furniture/License.txt`).
 
 ## 다시 만들기

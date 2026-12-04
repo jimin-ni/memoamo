@@ -150,7 +150,7 @@ flowchart LR
 | Cron Job (`memoamo-sweep`) | 놓친 재판정을 10분마다 요청 | 일시 정지 (12-05 재개 예정) |  `jimins-claude/feature-render-workflows` |
 | Cron Job (`claude-cron-youtube`) | 매일 04:00 KST 유튜브 영상 점검 | 첫 배포 (12-03), `main` 미반영 | `yoon-claude/daily-cron` |
 | Cron Job (`claude-cron-review-alert`) | 10분마다 검토 대기 알림 메일 | 첫 배포 (12-03), `main` 미반영 | 위와 같음 |
-| Workflows task `errorLog.analyze` | 오류를 묶어 원인과 제안 작성 | 코드 작성됨, `main` 미반영 | `yoon-claude/error-log-agent` |
+| Workflows task `errorLog.analyze` | 오류를 묶어 원인과 제안 작성 | 코드 작성됨, 표(0019~0021) 적용됨, Render 미실행. 오류 기록 자체는 `main`에서 동작 | `yoon-claude/error-log-agent` |
 
 ### 연결 구조
 
