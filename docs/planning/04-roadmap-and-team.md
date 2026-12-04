@@ -175,6 +175,7 @@
 | 2026-12-02 | Render Workflows 브랜치 운영 | `jimins-claude/feature-render-workflows`에 main을 계속 받아 오며 개발하고, 개발 보조 에이전트까지 끝나면 main에 머지 (16 문서) |
 | 2026-12-02 | 사후 재판정 Cron Job | Render Cron Job `memoamo-sweep`(10분마다)으로 재판정을 놓친 글을 다시 찾음. 배포 웹 서비스에 코드가 들어가기 전까지 정지하고 12-05 제출 때 다시 켬. 비용은 프로모션 크레딧 (16 문서 6-5) |
 | 2026-12-02 | 방 링크 미리보기 이미지 (#173) | 유튜브 썸네일 합성을 빼고 방 사진 + 반투명 덮개 + 영어 방 이름으로 바꿈 (작업은 Yoon). 폴라로이드 앞뒷면 UI와 카드마다 붙는 YouTube 아이콘은 Jimin |
+| 2026-12-05 | Render 서비스 `main` 전환 | Workflow `memoamo-agent`, Cron Job `memoamo-sweep`·`claude-cron-review-alert`·`claude-cron-youtube`의 Branch를 `main`으로 통일. 검토 알림·유튜브 크론은 Render 프로젝트 `creators-mini-rooms`로 옮김 (#198, #200, #201) |
 
 ## 5. 미결 사항
 

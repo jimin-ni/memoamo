@@ -3,7 +3,7 @@
 - 상태: 2026-11-26 갱신. 결정 현황은 7-6. 남은 것은 [미정]으로 표시
 - 제품 전체 스택과 버전은 03 문서가 기준입니다. 이 문서는 개발 보조 도구만 다룹니다.
 - 담당: 본인 (Jimin)
-- 브랜치: `jimins-claude/feature-render-workflows`. 개발을 모두 여기서 하고 마지막에 main에 머지 [결정]
+- 브랜치: `main` (개발은 `jimins-claude/feature-render-workflows`에서 했고 2026-12-04에 병합, #198)
 - 표기: [사실] 코드나 공식 문서로 확인한 것, [가설] 확인이 필요한 것, [결정] 정한 것, [미정] 아직 정하지 않은 것
 
 ## 1. 한눈에 보기
@@ -30,6 +30,7 @@
 
 - [사실] Render Workflow 서비스는 main이 아닌 **어떤 브랜치에도** 연결할 수 있습니다. 서비스를 만들 때 Branch 칸에서 고릅니다.
 - [결정] 개발 중에는 `jimins-claude/feature-render-workflows`에 연결합니다. 끝나면 main에 머지하고 서비스의 Branch를 main으로 바꿉니다.
+- [사실] (2026-12-05) 2026-12-04에 `main`에 병합했고 Workflow 서비스의 Branch는 `main`입니다.
 - [결정] ① 코드는 `workflows/` 폴더에만 둡니다. 루트의 `tsconfig.json`, `eslint.config.mjs`는 이미 이 폴더를 검사에서 뺍니다. Next.js 앱 코드(`src/`)는 import하지 않습니다. 예외: AI 스크리닝 재판정 task는 `src/lib/moderation/`의 순수 모듈만 import합니다 (16 문서 6-1).
 - [결정] 이 브랜치에 있는 TypeScript 뼈대(`workflows/src/index.ts`의 `hello`, `helloMany`)를 그대로 키워 갑니다.
 - [사실] ②의 GitHub Actions 파일은 **PR의 대상 브랜치(main)에 있어야** 모든 PR에서 동작합니다. 이 브랜치에서 만들고 시험한 뒤 main 머지로 켜집니다.
