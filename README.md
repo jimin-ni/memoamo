@@ -65,11 +65,10 @@ npm run dev                  # http://localhost:3000
 | `DATABASE_URL` | 필수 | PostgreSQL 연결 |
 | `BETTER_AUTH_SECRET` | 필수 | 세션 서명 |
 | `BETTER_AUTH_URL` | 필수 | 서비스 주소 |
-| `OPENAI_API_KEY` | 선택 | AI 검사 (없으면 사전과 정규식만) |
+| `OPENAI_API_KEY` | 선택 | AI Chat Screening |
 | `MODERATION_EMAIL_HMAC_KEY` | 선택 | 탈퇴 후 재가입 확인 |
 | `YOUTUBE_API_KEY` | 선택 | 채널 가져오기 |
 | `PRESENCE_TICKET_SECRET`, `NEXT_PUBLIC_PRESENCE_URL` | 선택 | 함께 있기 |
-| `TYPESAFE_API_KEY` | 선택 | AI 반응 미리보기 (현재 꺼진 기능) |
 
 검사
 
