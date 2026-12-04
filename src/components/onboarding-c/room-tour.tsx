@@ -302,7 +302,8 @@ export function RoomTour({
 
       {sheet === "together" && together && signedIn && <TogetherPopup isOwner={isOwner} onClose={closeSheet} />}
 
-      {chatRoom && navOpen && (
+      {/* 방 안에 들어오면 바로 둔다. 둘러보기 수와 상관없다 (휴대폰과 로그인 뒤 채팅 열기가 이 창을 연다, 이슈 #190) */}
+      {chatRoom && live && (
         <ChatDock
           room={chatRoom}
           signedIn={signedIn}
