@@ -68,7 +68,7 @@
 | 3D | `three`, `@types/three` | 0.160.0 | 방 3D 화면 |
 | 테스트 | `vitest` | 4.1.12 | `npm test`, `npm run moderation:eval` |
 | AI | OpenAI Moderation | API | 엔드포인트 `https://api.openai.com/v1/moderations`. 키 `OPENAI_API_KEY` |
-| Workflow 실행 요청 | `@renderinc/sdk` | 1.11.0 | 루트. 웹 서비스가 사후 재판정 task를 시작할 때 (`src/lib/workflows.ts`). 2026-12-02 추가, `jimins-claude/feature-render-workflows` |
+| Workflow 실행 요청 | `@renderinc/sdk` | 1.11.0 | 루트. 웹 서비스가 사후 재판정 task를 시작할 때 (`src/lib/workflows.ts`). 2026-12-02 추가, 2026-12-04 `main` 병합 |
 | presence 워커 | `wrangler`, `typescript` (워커 전용) | ^4.166.0, ^7.0.2 (`package.json` 기준) | 루트와 별도 의존성. `workers/presence`에서 설치 |
 | Render Workflows | `@renderinc/sdk` ^1.11, `drizzle-orm` 0.45.4, `pg` 8.23.1, `esbuild` 0.28, `tsx` | `workflows/package.json` 기준 | 루트와 별도 의존성. `npm ci` 뒤 `build.mjs`가 한 파일로 묶음. Claude SDK는 에이전트 착수 때 추가 (15 문서) |
 | 검증 도구 | `playwright-core` + Microsoft Edge | 1.48.2 | 프로젝트 의존성이 아님. 3인 브라우저 테스트에만 사용 |
@@ -160,9 +160,9 @@ Next.js의 기본 서버는 WebSocket 연결을 직접 다루지 않으므로, �
 
 Render 트랙은 Render Workflows를 사용해야 대상이 됩니다.
 
-- [결정] (2026-11-26) 개발 보조 에이전트(코드 점검)에 사용합니다. 설계와 진행은 15 문서, 브랜치는 `jimins-claude/feature-render-workflows`입니다.
+- [결정] (2026-11-26) 개발 보조 에이전트(코드 점검)에 사용합니다. 설계와 진행은 15 문서, 코드는 `main`에 있습니다 (2026-12-04 병합).
 - [결정] (2026-11-26) 서비스 기능으로는 AI 스크리닝의 사후 재판정(`moderation.recheck`)을 버블부터 붙입니다. 적용 계획 전체는 **16 문서**가 기준입니다.
-- [사실] (2026-12-02) Render 구성: Workflow 서비스 `memoamo-agent`(재판정 task), Cron Job `memoamo-sweep`(10분마다 `moderation.sweep` 요청, 제출 전까지 정지), 웹 서비스는 전송 뒤 `after()`로 task 시작. 동작 확인 결과는 16 문서 10-1장
+- [사실] (2026-12-02) Render 구성: Workflow 서비스 `memoamo-agent`(재판정 task), Cron Job `memoamo-sweep`(10분마다 `moderation.sweep` 요청, 2026-12-05 현재 실행 중, Branch `main`), 웹 서비스는 전송 뒤 `after()`로 task 시작. 동작 확인 결과는 16 문서 10-1장
 - [가설] 이후 서비스 쪽 비동기 작업 후보:
 - 구독 만료 처리
 - 일일 메시지 요약과 우선순위 집계

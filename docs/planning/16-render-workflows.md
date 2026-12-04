@@ -1,8 +1,8 @@
 # 16. Render Workflows 적용 계획
 
-- 상태: 2026-11-26 작성, 2026-12-02 갱신 (버블 재판정 1~8단계 동작 확인, Cron Job은 제출 전까지 정지). 이 문서는 **Render Workflows를 어디에, 어떻게 쓰는지**를 모으는 기준 문서입니다.
+- 상태: 2026-11-26 작성, 2026-12-05 갱신 (버블 재판정 1~8단계 동작 확인, 2026-12-04 `main` 병합, Cron Job 실행 중). 이 문서는 **Render Workflows를 어디에, 어떻게 쓰는지**를 모으는 기준 문서입니다.
 - 담당: 본인 (Jimin). 쪽지·방명록 쪽 적용은 힙 담당과 합의 뒤 [논의]
-- 브랜치: `jimins-claude/feature-render-workflows`
+- 브랜치: `main` (개발은 `jimins-claude/feature-render-workflows`에서 했고 2026-12-04에 병합, #198)
 - 관련 문서: 03(스택), 12(AI 스크리닝, 판정 규칙의 기준), 15(개발 보조 에이전트), 04(결정 로그 2026-11-26)
 - 단계별 작업 목록과 확인 방법: `docs/dev/render-workflows.md`
 - 표기: [사실] 코드나 공식 문서로 확인한 것, [가설] 확인이 필요한 것, [결정] 정한 것, [논의] 팀 합의가 필요한 것, [미정] 아직 정하지 않은 것
@@ -27,7 +27,7 @@ Render 트랙은 Render Workflows를 써야 대상이 됩니다. 이 프로젝�
 | 언어 | TypeScript, `@renderinc/sdk` [결정] |
 | 코드 위치 | `workflows/` (자기 `package.json`, `tsconfig.json`). 진입점 `workflows/src/index.ts` |
 | 빌드 | `npm ci`의 `postinstall`이 `build.mjs`(esbuild)로 `dist/index.js`를 만듦. `../src`의 앱 코드와 그 의존성을 한 파일로 묶기 위함 [사실: 2026-11-26 Render에서 확인]. Start `npm start` = `node dist/index.js` |
-| 연결 브랜치 | 개발 중 `jimins-claude/feature-render-workflows`, 끝나면 main |
+| 연결 브랜치 | `main` (2026-12-05 확인) |
 | 정기 실행 | Render Cron Job 서비스 `memoamo-sweep` 1개가 Workflow task를 실행 요청 [사실: Workflows 자체에는 스케줄 기능이 없음, SDK 1.11 문서 확인] |
 | 웹 서비스에서 실행 | 서버 코드에서 `@renderinc/sdk`의 `startTask` |
 
@@ -191,9 +191,9 @@ workflows/src/
 
 ### 6-5. Cron Job
 
-- [사실] Render Cron Job 서비스 `memoamo-sweep` (2026-12-02 생성): Singapore, 같은 브랜치, Root `workflows`, Build `npm ci`, 일정 `*/10 * * * *`, Command `npm run cron:sweep`
+- [사실] Render Cron Job 서비스 `memoamo-sweep` (2026-12-02 생성): Singapore, Branch `main`, Root `workflows`, Build `npm ci`, 일정 `*/10 * * * *`, Command `npm run cron:sweep`
 - `workflows/src/cron/sweep.ts`: `startTask("<slug>/moderation.sweep", [])` 후 끝 (기다리지 않음). 10분 칸마다 같은 `idempotencyKey`라 한 칸에 두 번 시작되지 않음
-- [사실] 요금은 프로모션 크레딧으로 처리. 배포 웹 서비스(main)에 재판정 코드가 들어가기 전까지는 처리할 글이 없어 **정지(Suspend)해 두고, 12-05 제출 때 다시 켭니다** [결정]
+- [사실] 요금은 프로모션 크레딧으로 처리. `main` 병합 전에는 정지(Suspend)해 두었고, 2026-12-05 현재 다시 켜서 실행 중입니다
 
 ## 7. 환경 변수
 
@@ -249,9 +249,10 @@ workflows/src/
 | 놓친 경우: 시작 없이 `pending`만 저장 | 다음 Cron 주기 `sweep`이 찾아 `blocked` | 8분 35초 (주기에 따라 최대 약 11분) |
 
 - [사실] `moderation_worker` 권한: 허용 4건(버블 읽기, `user`의 `id`·`role`, 사전 읽기, 재판정 열 UPDATE), 거부 6건(`user.email`, `account`, `session`, DELETE, 본문 UPDATE, INSERT) 확인
-- 남은 확인: 실제 채팅 화면에서 보내 `after()` 경로로 숨겨지는지, 시연 녹화
+- 남은 확인: 실제 채팅 화면에서 보내 `after()` 경로로 숨겨지는지, 시연 녹화 (진행 중)
 
 ## 11. 변경 기록
 
 - 2026-11-26 작성. A안, 버블 우선, `moderation_worker` 계정 [결정]
 - 2026-12-02 `0014` 공유 DB 적용, `moderation_worker` 생성, 5·7·8단계 구현과 확인(10-1장), Cron Job 생성 후 정지(12-05 다시 켬), 키 등록 상태(7장) 반영. 개발 내용 공유 #174
+- 2026-12-05 `main` 병합(#198), Workflow 서비스와 Cron Job의 Branch `main`, Cron Job 재개 반영
