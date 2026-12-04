@@ -1,12 +1,13 @@
 # 오류 에이전트 `errorLog.analyze` 개발 메모
 
-- 상태 (2026-12-04): 코드 작성. Render 에서 돌려 본 적 없음. 0019·0020·0021 공유 DB 적용됨. `app_errors` 19건, `app_error_proposals` 0건
-  - `error_agent` 계정은 있지만 GRANT 가 없다. 아래 SQL 의 GRANT 줄을 돌려야 task 가 표를 읽는다
-  - 이 브랜치는 `jimins-claude/feature-render-workflows` 보다 151 커밋 뒤에 있다. 합치기 전에 그 브랜치를 먼저 받아 와야 한다
+- 상태 (2026-12-05): main 을 합침. Render 에서는 아직 돌려 보지 않음. 0019·0020·0021 공유 DB 적용됨. `app_errors` 19건, `app_error_proposals` 0건
+  - `error_agent` GRANT 적용 (2026-12-05). 아래 SQL 의 GRANT 줄과 같다
+  - 공유 DB 에서 `error_agent` 로 돌리고 되돌림 (2026-12-05, 가짜 LLM): 19건이 4 묶음, 모두 unknown 이라 LLM 4회. 두 번째 실행은 새 제안 0, LLM 0회
+  - Render 에서 돌리려면 Workflow 서비스에 `ERROR_AGENT_DATABASE_URL`, `OPENAI_API_KEY_ERROR_AGENT` 가 있어야 한다
 - 할 일: 사용자에게 보인 오류(`app_errors`, 0019)를 묶음별로 모아 원인과 제안을 `app_error_proposals`(0020)에 쓴다. 규칙에 맞지 않는 묶음은 OpenAI 가 쓴다
 - 앱 쪽 오류 기록(`src/lib/qa/`, `POST /api/qa/errors`, 0019)은 main 에 있다 (#156). 그쪽 문서는 main 의 `docs/dev/error-agent.md`
 - 결정 (#152)
-  - 에이전트는 이 Workflow 서비스의 task 하나. main 에는 아직 올리지 않는다 (지민)
+  - 에이전트는 이 Workflow 서비스의 task 하나. main 에는 아직 올리지 않는다 (지민). Workflow 서비스가 main 에서 빌드하게 된 뒤(2026-12-05) main 으로 올리는 PR 을 낸다 (Yoon)
   - 쓰기 계정 `error_agent` 를 따로 둔다. `moderation_worker` 는 버블 쓰기 권한이 있어 섞지 않는다 (지민)
   - 제안만 한다. 코드, 설정, 다른 표를 고치지 않는다 (Yoon)
   - LLM 은 OpenAI, 키는 윤 본인 키 `OPENAI_API_KEY_ERROR_AGENT`. 규칙에 맞지 않는 묶음(unknown)만 보낸다. 묶음 하나에 한 번만 부르고(0021), 지운 메시지만 보낸다 (Yoon, 2026-11-30)
