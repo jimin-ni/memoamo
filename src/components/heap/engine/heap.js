@@ -28,7 +28,7 @@ export function setupHeap(ctx) {
   function fit(items) {
     EXCL.length = 0;
     if (ctx.HOST) for (const o of items) {
-      if (o === HOST.item || o.type === 'heap' || Math.abs((o.y || 0) - HOST.top) > 0.03 || Math.abs(o.x - HOST.x) > HOST.w / 2 + 0.3 || Math.abs(o.z - HOST.z) > HOST.d / 2 + 0.3) continue;
+      if (o === HOST.item || o.type === 'heap' || o.type === 'rug' || Math.abs((o.y || 0) - HOST.top) > 0.03 || Math.abs(o.x - HOST.x) > HOST.w / 2 + 0.3 || Math.abs(o.z - HOST.z) > HOST.d / 2 + 0.3) continue;
       const e = ctx.opts.itemHalfExtents?.(o); if (e) EXCL.push({ x: o.x, z: o.z, r: Math.max(e.hx, e.hz) + 0.08 });
     }
     const lowT = ctx.HOST && items.find(o => o.type === 'lowTable' && Math.abs(o.x - HOST.x) < LOW_TABLE.w / 2 && Math.abs(o.z - HOST.z) < LOW_TABLE.d / 2 && Math.abs(HOST.top - LOW_TABLE.top) < 0.03);

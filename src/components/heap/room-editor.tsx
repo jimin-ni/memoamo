@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { saveLayoutAction } from "@/lib/heap/actions";
 import { HEAP_FUNNEL_POLICY, HEAP_POLICY } from "@/lib/heap/policy";
+import { HAND_FOOTPRINT } from "@/lib/heap/layout";
+import { HAND_PARTS } from "@/lib/heap/parts";
 import { checkFn, slotKindsFor, type PcLink, type SlotFn, type SlotKind } from "@/lib/heap/slots";
 import { charCount, checkRoomName } from "@/lib/heap/slug";
 import { HEAP_TEMPLATES, type HeapTemplate } from "@/lib/heap/templates";
@@ -184,6 +186,10 @@ const HAND_MODELS: Model[] = [
 ];
 // 소품 묶음(GROUPS 의 "소품")에 카탈로그 모델과 함께 내는 손 가구. 방 소품 묶음에는 나오지 않는다
 const DECOR_HANDS: Model[] = [{ id: `${HAND_PREFIX}globe`, label: "스노우 글로브", category: "decor" }];
+// 러그 묶음에 카탈로그 러그와 함께 내는 손 가구: 크기(가로·세로)를 바꾸고 바탕·테두리를 칠하는 네모 러그 (engine/low-table.js 의 buildRug)
+// 따로 선 러그의 기본 크기 (rug 가 없을 때. layout.ts 의 HAND_FOOTPRINT.rug = 엔진의 RUG_DEFAULT)
+const RUG_DEFAULT = HAND_FOOTPRINT.rug;
+const RUG_HANDS: Model[] = [{ id: `${HAND_PREFIX}rug`, label: "크기 조절 러그", category: "rug" }];
 // 독의 손 가구 id → 커서에 붙일 항목 (x, z, rot 는 엔진이 정한다). 없는 id 는 { type: id } 다.
 // 벽에 거는 스크린, 포스터, 창의 높이는 엔진이 정한다 (edit.js 의 handDefaultY). 액자는 HEAP_POLICY.frameY 에 건다.
 const HAND_TEMPLATE: Record<string, Partial<Item>> = {
@@ -238,6 +244,7 @@ const HAND_EN: Record<string, string> = {
   [`${HAND_PREFIX}calendar`]: "Desk calendar",
   [`${HAND_PREFIX}glow`]: "Small light",
   [`${HAND_PREFIX}globe`]: "Snow globe",
+  [`${HAND_PREFIX}rug`]: "Sizable rug",
   [`${HAND_PREFIX}shelf`]: "Album shelf",
 };
 // 독에 보이는 가구 이름을 고른 언어로
@@ -516,8 +523,8 @@ export function RoomEditor({
     setSwapOpen(false);
     setPaintOpen(false);
   }
-  // 고른 가구가 칠할 수 있는 부분 (카탈로그의 parts). Kenney 모델만 갖는다
-  const selParts = selItem?.type === "model" ? (models.find((m) => m.id === selItem.model)?.parts ?? []) : [];
+  // 고른 가구가 칠할 수 있는 부분 (카탈로그의 parts). Kenney 모델과 따로 선 러그(parts.ts 의 HAND_PARTS)만 갖는다
+  const selParts = selItem?.type === "model" ? (models.find((m) => m.id === selItem.model)?.parts ?? []) : selItem ? [...(HAND_PARTS[selItem.type] ?? [])] : [];
   const paintShown = paintOpen && !!selItem && selParts.length > 0 && !st?.moving && !busy;
 
   // PC를 처음 만들 때 채우는 링크: creator.json의 목록 + 링크트리. 칸 수와 글자 수 한도에 맞춰 자른다.
@@ -749,7 +756,8 @@ export function RoomEditor({
   // ---------- 가구 목록: 분류, 찾기, 최근 ----------
   const handModels = HAND_MODELS.map((m) => localModel(m, lang));
   const decorHands = DECOR_HANDS.map((m) => localModel(m, lang));
-  const allModels = [...placeable, ...handModels, ...decorHands];
+  const rugHands = RUG_HANDS.map((m) => localModel(m, lang));
+  const allModels = [...placeable, ...handModels, ...decorHands, ...rugHands];
   const byId = new Map(allModels.map((m) => [m.id, m]));
   // 모델이 있는 분류만
   const cats = CATS.map((c) => ({ ...c, subs: c.subs.filter((s) => allModels.some(s.has)) })).filter((c) => c.subs.length > 0);
@@ -1128,6 +1136,27 @@ export function RoomEditor({
               <button type="button" onClick={() => cmd({ op: "level", dir: 1 })} aria-label={tx("빛 세게", "Brighter")} title={tx("빛 세게", "Brighter")}>
                 +
               </button>
+            </>
+          )}
+          {selItem.type === "rug" && (
+            <>
+              {(["w", "d"] as const).map((axis) => {
+                const name = axis === "w" ? tx("가로", "Width") : tx("세로", "Depth");
+                const size = (selItem.rug || undefined)?.[axis] ?? RUG_DEFAULT[axis];
+                return (
+                  <span key={axis} style={{ display: "contents" }}>
+                    <button type="button" onClick={() => cmd({ op: "rugsize", axis, dir: -1 })} aria-label={tx(`${name} 줄이기`, `Smaller ${name.toLowerCase()}`)} title={tx(`${name} 줄이기`, `Smaller ${name.toLowerCase()}`)}>
+                      −
+                    </button>
+                    <span className="lbl" aria-live="polite">
+                      {name} {size.toFixed(2)}
+                    </span>
+                    <button type="button" onClick={() => cmd({ op: "rugsize", axis, dir: 1 })} aria-label={tx(`${name} 늘리기`, `Larger ${name.toLowerCase()}`)} title={tx(`${name} 늘리기`, `Larger ${name.toLowerCase()}`)}>
+                      +
+                    </button>
+                  </span>
+                );
+              })}
             </>
           )}
           {selKinds.length > 0 && (

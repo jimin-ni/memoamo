@@ -15,6 +15,8 @@ export type Palette = {
   leaf: string;
   leaf2: string;
   leafDark: string;
+  // 창틀과 문틀. 없으면 paper 색이다 (engine/palette.js). 프리셋에는 없다
+  frame?: string;
 };
 export type Preset = { id: string; name: string; nameEn: string; palette: Palette };
 
@@ -53,20 +55,22 @@ export function shade(hex: string, k: number): string {
   return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 
-// 직접 고르는 네 칸이 바꾸는 키. 한 색에서 나머지를 끌어낸다 (올리브 오후의 비율에서 읽은 배수).
+// 직접 고르는 다섯 칸이 바꾸는 키. 한 색에서 나머지를 끌어낸다 (올리브 오후의 비율에서 읽은 배수).
 //   벽     → wall
 //   바닥   → floor 세 널 [c, c×0.9, c×1.085]   (9a6a43 → 8b5d3a, a7774d 와 거의 같다)
 //   포인트 → accent (천, 러그, 화분. 짙은 천 carpetDarker 는 엔진이 accent×0.55 로 만든다)
 //   나무   → woodB, woodDark = woodB×0.79    (8b5d3a → 6e4a30)
-export type Well = "wall" | "floor" | "accent" | "wood";
+//   틀     → frame (창틀과 문틀. 고르기 전에는 paper 색으로 보인다)
+export type Well = "wall" | "floor" | "accent" | "wood" | "frame";
 export const WELLS: { key: Well; label: string; labelEn: string }[] = [
   { key: "wall", label: "벽", labelEn: "Wall" },
   { key: "floor", label: "바닥", labelEn: "Floor" },
   { key: "accent", label: "포인트", labelEn: "Accent" },
   { key: "wood", label: "나무", labelEn: "Wood" },
+  { key: "frame", label: "창틀·문틀", labelEn: "Frames" },
 ];
 export const wellValue = (p: Palette, key: Well) =>
-  (key === "floor" ? p.floor[0] : key === "wood" ? p.woodB : p[key]).toLowerCase();
+  (key === "floor" ? p.floor[0] : key === "wood" ? p.woodB : key === "frame" ? (p.frame ?? p.paper) : p[key]).toLowerCase();
 export function withWell(p: Palette, key: Well, c: string): Palette {
   const v = c.toLowerCase();
   if (key === "floor") return { ...p, floor: [v, shade(v, 0.9), shade(v, 1.085)] };

@@ -28,12 +28,15 @@ export const PART_LABEL_EN: Record<PartKey, string> = {
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-// 서버 검사 (layout.ts 의 checkItem). 모델 가구에만, 그 모델이 가진 부분(have: 카탈로그의 parts)에만, #RRGGBB 만. 빈 객체는 받지 않는다 (칠한 것이 없으면 colors 를 빼고 보낸다).
+// 칠할 부분이 있는 손 가구. 따로 선 러그(type "rug")는 바탕이 pale, 테두리가 fabric 이다 (engine/low-table.js 의 buildRug)
+export const HAND_PARTS: Record<string, readonly PartKey[]> = { rug: ["fabric", "pale"] };
+
+// 서버 검사 (layout.ts 의 checkItem). 모델 가구와 HAND_PARTS 의 손 가구에만, 그 모델이 가진 부분(have: 카탈로그의 parts)에만, #RRGGBB 만. 빈 객체는 받지 않는다 (칠한 것이 없으면 colors 를 빼고 보낸다).
 export function checkColors(raw: unknown, type: string, have: readonly string[], at: string): { error: string } | { colors: PartColors } {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw) || Object.getPrototypeOf(raw) !== Object.prototype) {
     return { error: `${at}: 객체여야 해요.` };
   }
-  if (type !== "model") return { error: `${at}: 모델 가구에만 쓸 수 있어요.` };
+  if (type !== "model" && !HAND_PARTS[type]) return { error: `${at}: 모델 가구에만 쓸 수 있어요.` };
   const out: PartColors = {};
   const entries = Object.entries(raw as Record<string, unknown>);
   if (!entries.length) return { error: `${at}: 비어 있어요.` };

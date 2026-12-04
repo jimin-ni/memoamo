@@ -83,7 +83,8 @@ export function setupCardView(ctx) {
     const back = el('div', 'cv-face cv-back', { background: sp.paper });
     const svg = BACK_SVG[reel.wide ? 'wide' : 'tall'];
     let art;
-    if (svg) { art = el('img', null, { left: 0, top: 0, width: px(W), height: px(H) }); art.alt = ''; art.src = svg; }
+    // 시안의 뒷면 SVG 는 흰 바탕이다: 종이 색(sp.paper) 위에 곱해(multiply) 그려 더미의 뒷면(card-art.js 의 drawBack)과 같은 크림색이 된다
+    if (svg) { art = el('img', null, { left: 0, top: 0, width: px(W), height: px(H), mixBlendMode: 'multiply' }); art.alt = ''; art.src = svg; }
     else { art = drawBack(reel, HI); Object.assign(art.style, { left: 0, top: 0, width: px(W), height: px(H) }); }
     back.appendChild(art);
     const ln = backLink(reel.wide), pad = 6, a = el('a', 'cv-link', { left: px(ln.x - pad), top: px(ln.cy - ln.size / 2 - pad), width: px(ln.size + pad * 2), height: px(ln.size + pad * 2) });

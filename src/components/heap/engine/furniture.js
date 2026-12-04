@@ -325,16 +325,21 @@ export function setupFurniture(ctx) {
   // rug 면 그림자를 드리우지 않고 발소리가 먹먹해지는 러그 메시로 센다. 읽는 동안 가구가 바뀌면 버린다.
   // 독의 그림(dock-thumbs.js, build.thumb)은 build.waits 를 기다린 뒤 찍는다. 메시의 기하는 캐시의 것이라 userData.cached 로 표시해 버리지 않게 한다
   // as: 재질 이름 → 그 이름 대신 물들일 팔레트 열쇠 (예: 러그 가운데를 carpet 대신 종이 색으로)
-  ctx.fitModel = (g, build, id, { x = 0, y = 0, z = 0, w, h, d, lay = false, rug = false, as = {} }) => {
+  // item: 이 모델이 그 가구 하나의 몸이면 (따로 선 러그) 그 가구의 colors 로 칠하고, paintItem 이 다시 칠할 수 있게 원본을 SRC 에 둔다.
+  //   재질의 이름은 as 로 바꾼 이름이다 (러그의 바탕 carpetWhite 는 pale, 테두리 carpet 은 fabric 부분)
+  ctx.fitModel = (g, build, id, { x = 0, y = 0, z = 0, w, h, d, lay = false, rug = false, as = {}, item = null }) => {
     (build.waits ??= []).push(ctx.loadModel(id).then(m => {
       if (!m || ctx.disposed || (!build.thumb && build !== ctx.build)) return;
       const inst = m.root.clone(), own = new Map();
       inst.traverse(o => {
         if (!o.isMesh) return;
         o.userData.cached = true;
-        const name = o.material.name, spec = as[name] ? 'tint:' + as[name] : specOf({}, name);
+        const name = o.material.name, spec = item ? specOf(item, as[name] ?? name) : as[name] ? 'tint:' + as[name] : specOf({}, name);
         if (spec) {
-          if (!own.has(o.material)) { const c = o.material.clone(); c.color.set(palColour(C, spec)); mark(c, spec); own.set(o.material, c); }
+          if (!own.has(o.material)) {
+            const c = o.material.clone(); c.color.set(palColour(C, spec)); mark(c, spec); own.set(o.material, c);
+            if (item) SRC.set(c, { name: as[name] ?? name, color: o.material.color });
+          }
           o.material = own.get(o.material);
         }
         o.castShadow = !rug; o.receiveShadow = true;

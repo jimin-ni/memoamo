@@ -39,6 +39,8 @@ const HAND: Record<string, { h: number; tops: number[] }> = {
   glow: { h: 0.3, tops: [] },
   // 스노우 글로브: 높이 0.36 (engine/fixtures.js 의 GLOBE_SIZE)
   globe: { h: 0.36, tops: [] },
+  // 따로 선 러그: 바닥에 깔린 천. 받침이 아니고 위에 얹지도 않는다 (isSmallItem, canStack 이 false)
+  rug: { h: 0.02, tops: [] },
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;

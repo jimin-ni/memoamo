@@ -6,7 +6,7 @@ import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark } from './palette.js';
 import { makeChip } from './chip.js';
 import { buildSnowGlobe, GLOBE_HEIGHT } from '../../snow-globe/model.js';
-import { buildLowTable } from './low-table.js';
+import { buildLowTable, buildRug, RUG_DEFAULT } from './low-table.js';
 
 export function setupFixtures(ctx) {
   const { BUILD, C, box } = ctx;
@@ -24,6 +24,9 @@ export function setupFixtures(ctx) {
 
   // 좌식 탁자: 틀 짠 커피 탁자 2.0 x 1.0, 높이 0.42 (low-table.js). 러그와 앞 방석을 함께 둔다. 이 탁자 위의 사진 더미는 방석에 앉아 본다 (props.js)
   BUILD.lowTable = (g, it, build) => buildLowTable(ctx, g, it, build);
+  // 러그: 탁자의 러그와 같은 네모 러그를 따로 깐다. 크기는 it.rug { w, d } (없으면 RUG_DEFAULT), 색은 it.colors { pale: 바탕, fabric: 테두리 }.
+  // 밟고 지나가므로 장애물이 없다 (빈 바닥 크기를 돌려준다)
+  BUILD.rug = (g, it, build) => { buildRug(ctx, g, build, { w: it.rug?.w ?? RUG_DEFAULT.w, d: it.rug?.d ?? RUG_DEFAULT.d }, it); return {}; };
 
   // 스노우 글로브: 따로 옮기는 소품. 높이 0.36 (세로 사진 0.3 보다 20% 크다), 집 앞(지역 +z)이 가구의 앞이다.
   // 누르면 글로브가 떠올라 화면 가운데로 오고 출처 목록이 뜬다 (panels.js 의 openSlot → globe.js, heap-room.tsx).

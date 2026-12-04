@@ -55,7 +55,8 @@ export function setupShell(ctx) {
   buildWall('back'); buildWall('left');
 
   // 창: 틀, 유리, 창밖 하늘 상자. 햇빛이 창으로 들어온다
-  const frameMat = tone(C, 'paper');
+  // 창틀과 문틀은 팔레트의 frame 색이다. 없으면 종이 색 (palette.js 의 palColour)
+  const frameMat = tone(C, 'frame');
   ctx.sunDir = new THREE.Vector3(1.6, -2.55, 3.5).normalize(); ctx.shaftCorners = null;
   ctx.sunHeading = new THREE.Vector3(1.6, 0, 3.5); ctx.skyTex = null; // sunHeading: 해의 수평 방향(창에 묶인다). 높이는 applyTime 이 정한다
   const skyC = makeCanvas(4, 128);
