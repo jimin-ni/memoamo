@@ -175,7 +175,7 @@ Render 트랙은 Render Workflows를 사용해야 대상이 됩니다.
 
 | 항목 | 상태 |
 |---|---|
-| CI/CD | `main` 반영 시 Render 자동 배포. 자동 테스트(GitHub Actions)는 없음 |
+| CI/CD | GitHub Actions로 타입 검사, 린트, 테스트. `main` 반영 시 Render 자동 배포 |
 | 모니터링 | HTTP 헬스 체크(`/favicon.ico`), 실패 알림 메일, 검토 알림 메일 |
 | 부하 대응 | 부하 테스트와 확장은 계획 |
 | 복원력 | 요청 제한, AI 장애 차단기, 재판정 재시도, 이전 배포로 되돌리기 |
