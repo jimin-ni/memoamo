@@ -2,23 +2,23 @@
 
 - 설계와 결정의 기준: `docs/planning/16-render-workflows.md`. 이 문서는 **무엇을 어떤 순서로 만들고 어떻게 확인하는지**만 적습니다.
 - 개발: 본인 (Jimin). 팀 합의가 필요한 항목은 GitHub 이슈에서 받습니다 (0장).
-- 브랜치: `jimins-claude/feature-render-workflows`. 모든 단계를 여기서 하고 마지막에 main에 머지합니다.
+- 브랜치: `main` (개발은 `jimins-claude/feature-render-workflows`에서 했고 2026-12-04에 병합, #198).
 - 마감: 2026-12-05. 시연 최소선은 6단계입니다.
 
 ## 현재 상태 (새 세션은 여기부터 읽기)
 
-마지막 갱신: 2026-12-02
+마지막 갱신: 2026-12-05
 
 | 항목 | 상태 |
 |---|---|
 | 끝난 단계 | 1~6, 7 코드 (`startRecheck`, 전송 뒤 `after()`), **8 (`sweep` + Cron Job, 실행 확인)** |
-| 대기 | 없음. main은 이 브랜치로 계속 받아 오며 개발하고, 에이전트까지 끝나면 main에 머지 (2026-12-02 main 머지 1회) |
-| 다음 할 일 | 7단계 화면 확인 (로컬 앱에서 실제 전송 → 숨김) → 9단계 시연 녹화. 배포 웹 서비스는 main 머지 전까지 이 코드가 없음 (그동안은 Cron이 10분 안에 처리) |
+| 대기 | 없음. 2026-12-04에 main 병합 (#198) |
+| 다음 할 일 | 9단계 시연 녹화 (진행 중). 7단계 화면 확인 |
 | 남은 확인 | 4단계 화면 확인, 7단계 화면 경로(`after()`), 중복 실행·삭제 글 재판정 |
-| 주의 | Cron Job `memoamo-sweep`은 정지(Suspend) 상태 (2026-12-02). **12-05 제출 때 다시 켬** (대시보드 Resume) |
+| Cron Job | `memoamo-sweep` 실행 중 (2026-12-05 실행 성공 확인) |
 | 사용자가 할 일 | 키 등록 끝 (Workflow: `OPENAI_API_KEY`, `RENDER_API_KEY`, `DATABASE_URL`=`moderation_worker`. 웹 서비스: `RENDER_API_KEY`, `RENDER_WORKFLOW_SLUG`). 테스트 데이터 정리 여부 결정 |
 | 관련 이슈 | #124 `jimins-claude/feature-agents` 삭제 제안 (답 대기), #125 공유 DB·공용 코드 변경 동의 (동의 받음) |
-| Render 설정 | Branch `jimins-claude/feature-render-workflows`, Root `workflows`, Build `npm ci`, Start `npm start`, Singapore |
+| Render 설정 | Workflow `memoamo-agent`, Cron Job `memoamo-sweep` 모두 Branch `main` (2026-12-05 대시보드 확인), Root `workflows`, Build `npm ci`, Singapore. Workflow Start `npm start`, Cron Command `npm run cron:sweep` |
 
 - 단계를 끝낼 때마다 이 표와 맨 아래 "진행 기록"을 같이 고칩니다.
 - 함께 진행 중인 다른 계획: 개발 보조 에이전트, PR 리뷰, impeccable (`docs/planning/15-agents.md`). 에이전트 진행 상태는 `docs/dev/agents.md`
@@ -152,12 +152,12 @@ Render 대시보드 설정
 
 ## 9. 마무리
 
-- [ ] 시연 녹화 (16 문서 9장 시나리오)
+- [ ] 시연 녹화 (16 문서 9장 시나리오) (진행 중)
 - [ ] 측정값 기록: 전송→숨김 시간, task 실행 시간, 재시도 수
 - [x] 문서 갱신: 16 문서 상태(10-1장 확인 결과), 12 문서 21-3, 03 문서 버전 표와 5절, 04 결정 로그, `docs/dev/moderation.md` (2026-12-02). 시연 뒤 한 번 더
 - [ ] 테스트 계정, 테스트 메시지 정리 여부 확인
-- [ ] 제출(12-05) 때 Cron Job `memoamo-sweep` 다시 켜기 (Resume)
-- [ ] main 머지 후 Workflow 서비스와 Cron Job의 Branch를 main으로 변경
+- [x] 제출(12-05) 때 Cron Job `memoamo-sweep` 다시 켜기 (Resume)
+- [x] main 머지 후 Workflow 서비스와 Cron Job의 Branch를 main으로 변경
 
 ## 진행 기록
 
@@ -179,3 +179,4 @@ Render 대시보드 설정
 | 2026-12-02 | 8 | `cron/sweep.ts` 추가, Render Cron Job 생성(사용자). 재판정 시작 없이 `pending` 위반 글 저장(11:11:41 UTC) → 11:20 주기 `sweep`이 찾아 `blocked` (11:20:16). 이전 주기(11:10)는 `found: 0`(글 저장 전). 테스트 데이터 삭제 |
 | 2026-12-02 | 8 | Cron Job 정지 (배포 웹 서비스에 아직 재판정 코드가 없어 처리할 글이 없음). 12-05 제출 때 다시 켬. #174에 진행 상황 공유 |
 | 2026-12-02 | 9 | 16(상태, 6-5 Cron, 7 환경 변수, 10-1 확인 결과), 12(21-3), 03(버전 표, 5절), 04(결정 로그 3건), `docs/dev/moderation.md` 갱신 |
+| 2026-12-05 | 9 | main 병합(#198, 12-04) 뒤 Workflow 서비스와 `memoamo-sweep`의 Branch `main` 확인, `memoamo-sweep` 실행 중. 시연 녹화 진행 중 |

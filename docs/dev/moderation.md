@@ -4,6 +4,7 @@
 - 한국어 보강 작업 지시서: `docs/dev/moderation-korean.md` (구현 전)
 - 사후 재판정(Render Workflows): 설계 `docs/planning/16-render-workflows.md`, 작업 목록 `docs/dev/render-workflows.md`
 - 마지막 확인: 2026-12-02, 브랜치 `jimins-claude/feature-render-workflows` (main 머지, 재판정 1~8단계)
+- 위 브랜치는 2026-12-04에 `main`에 병합 (#198). 병합 뒤 이 문서와 코드의 대조는 하지 않음
 
 ## 1. 표면과 담당
 
