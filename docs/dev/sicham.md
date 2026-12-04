@@ -1,5 +1,7 @@
 # 시참(시청자 참여) 개발 메모
 
+> 은퇴한 기능이다 (2026-11-13). 코드는 main 에서 지웠다 (`a5767ed`). 이 자리는 방(heap)이 대신한다. 공유 DB 의 `sicham_*` 표(0005)는 아직 남아 있다. 아래는 그때의 기록이다.
+
 - 브랜치: `yoon-claude/feature-sicham` (main에서 분기, 목업 PoC가 올라간 브랜치)
 - 소유: 주요 기능 3 (Yoon) · 이 쪽 기준 1차
 - 상태: **스키마 적용 완료 (2026-11-12)**. `/sicham` 목업 PoC + `db/migrations/0005_sicham.sql` 공유 DB 적용, `src/lib/schema.ts` 정의. 화면은 아직 목업 데이터 (번호 통보 #25. `0004`는 Jimin의 `creator_talk`가 먼저 적용)
