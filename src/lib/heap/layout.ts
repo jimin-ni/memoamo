@@ -65,6 +65,8 @@ const WALLS = new Set(["back", "left"]);
 const TIME_NAMES = new Set(["auto", "night", "dawn", "morning", "noon", "golden", "dusk"]);
 const PALETTE_KEYS = new Set([
   "olive", "accent", "paper", "ink", "wall", "trim", "woodB", "woodDark", "leaf", "leaf2", "leafDark",
+  // 창틀과 문틀 (engine/shell.js). 없으면 엔진이 paper 를 쓴다
+  "frame",
 ]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const FLOOR_BOARDS_MAX = 6;
