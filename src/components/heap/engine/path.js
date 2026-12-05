@@ -14,11 +14,15 @@ export function setupPath(ctx) {
   const walkFree = (x, z, margin = 0.05) => x > -RX + 0.35 && x < RX - 0.3 && z > -RZ + 0.35 && z < RZ - 0.3 && !walkBoxes().some(o => Math.abs(x - o.x) < o.hw + margin && Math.abs(z - o.z) < o.hd + margin);
   const seatUsable = s => s.pos.x > -RX + 0.2 && s.pos.x < RX - 0.2 && s.pos.z > -RZ + 0.2 && s.pos.z < RZ - 0.2 &&
     !walkBoxes().some(o => o.owner !== s.item && Math.abs(s.pos.x - o.x) < (o.rhw ?? o.hw) + 0.1 && Math.abs(s.pos.z - o.z) < (o.rhd ?? o.hd) + 0.1);
-  // 바닥을 0.25 격자로 나눈 A* (장애물의 걷기 상자에 0.15 를 더한 안의 칸은 막힘). 그다음 선이 비는 곳마다 길을 곧게 편다.
+  // 바닥을 0.25 격자로 나눈 A* (장애물의 걷기 상자에 여백 M 을 더한 안의 칸은 막힘). 그다음 선이 비는 곳마다 길을 곧게 편다.
   // 걸어갈 점들을 돌려준다. 마지막은 `to` 자신이고, `to` 에 닿을 수 없으면 null 이다.
   // snap: `to` 가 막힌 칸이면 가장 가까운 빈 칸까지 간다. `to` 가 가구 몸 밖(여백 안)이면 마지막에 `to` 로 한 걸음 더 들어선다.
-  function planPath(from, to, { snap = false } = {}) {
-    const S = 0.25, M = 0.15, x0 = -RX + 0.35, z0 = -RZ + 0.35, nx = Math.floor((2 * RX - 0.65) / S) + 1, nz = Math.floor((2 * RZ - 0.65) / S) + 1;
+  function planPath(from, to, opts) {
+    // 키보드로 지날 수 있는 좁은 틈을 위해, 길이 없을 때만 여백을 줄여 한 번 더 찾는다
+    return planWith(0.15, from, to, opts) ?? planWith(0.05, from, to, opts);
+  }
+  function planWith(M, from, to, { snap = false } = {}) {
+    const S = 0.25, x0 = -RX + 0.35, z0 = -RZ + 0.35, nx = Math.floor((2 * RX - 0.65) / S) + 1, nz = Math.floor((2 * RZ - 0.65) / S) + 1;
     const open = new Uint8Array(nx * nz);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) open[j * nx + i] = walkFree(x0 + i * S, z0 + j * S, M) ? 1 : 0;
     const cellOf = (x, z) => [THREE.MathUtils.clamp(Math.round((x - x0) / S), 0, nx - 1), THREE.MathUtils.clamp(Math.round((z - z0) / S), 0, nz - 1)];
@@ -64,7 +68,7 @@ export function setupPath(ctx) {
     for (let c = gj * nx + gi; c !== -1; c = came[c]) { const ci = c % nx; cells.unshift({ x: x0 + ci * S, z: z0 + (c - ci) / nx * S }); }
     if (!snapped) cells[cells.length - 1] = { x: to.x, z: to.z };
     else if (walkFree(to.x, to.z, 0)) cells.push({ x: to.x, z: to.z }); // 여백 안이지만 가구 몸 밖: 끝까지 들어선다
-    const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1); for (let t = 1; t <= n; t++) if (!walkFree(a.x + (b.x - a.x) * t / n, a.z + (b.z - a.z) * t / n, 0.1)) return false; return true; };
+    const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1); for (let t = 1; t <= n; t++) if (!walkFree(a.x + (b.x - a.x) * t / n, a.z + (b.z - a.z) * t / n, Math.min(M, 0.1))) return false; return true; };
     const out = []; let cur = { x: from.x, z: from.z }, k = 0;
     while (k < cells.length) {
       let m = k; for (let n = cells.length - 1; n > k; n--) if (clear(cur, cells[n])) { m = n; break; }
