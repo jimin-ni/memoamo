@@ -129,7 +129,7 @@ export function setupWalk(ctx) {
   function walkRoute(to, action, meshes) {
     const from = (ctx.perch ? ctx.perchFrom : ctx.sitMove ? ctx.sitMove.stand : me.position).clone().setY(0); // 앉아 있거나 내려서는 중이면 내려설 바닥에서
     if (ctx.perch) unperch();
-    followPath(ctx.planPath(from, to, { snap: true }), action, meshes);
+    followPath(ctx.planPath(from, to, { snap: true, near: !action }), action, meshes);
   }
 
   const nearTable = () => !!SEAT && me.position.distanceTo(SEAT) < 1.1; // 사진 더미를 보는 자리 (더미가 없는 방은 없다)
