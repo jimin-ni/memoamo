@@ -19,9 +19,9 @@ export function setupPath(ctx) {
   // snap: `to` 가 막힌 칸이면 가장 가까운 빈 칸까지 간다. `to` 가 가구 몸 밖(여백 안)이면 마지막에 `to` 로 한 걸음 더 들어선다.
   function planPath(from, to, opts) {
     // 키보드로 지날 수 있는 좁은 틈을 위해, 길이 없을 때만 여백을 줄여 한 번 더 찾는다
-    return planWith(0.15, from, to, opts) ?? planWith(0.05, from, to, opts);
+    return planWith(0.15, from, to, opts) ?? planWith(0.05, from, to, opts) ?? (opts?.near ? planWith(0.05, from, to, { ...opts, partial: true }) : null);
   }
-  function planWith(M, from, to, { snap = false } = {}) {
+  function planWith(M, from, to, { snap = false, partial = false } = {}) {
     const S = 0.25, x0 = -RX + 0.35, z0 = -RZ + 0.35, nx = Math.floor((2 * RX - 0.65) / S) + 1, nz = Math.floor((2 * RZ - 0.65) / S) + 1;
     const open = new Uint8Array(nx * nz);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) open[j * nx + i] = walkFree(x0 + i * S, z0 + j * S, M) ? 1 : 0;
@@ -63,11 +63,17 @@ export function setupPath(ctx) {
         if (cost < g[n]) { g[n] = cost; came[n] = cur; heap.push([cost + h(ni, nj), n]); }
       }
     }
-    if (!reached) return null;
+    if (!reached) {
+      if (!partial) return null;
+      // 닿을 수 있는 칸 중 누른 곳에 가장 가까운 칸까지만 간다
+      let best = -1, bd = Infinity;
+      for (let c = 0; c < nx * nz; c++) if (done[c]) { const d = Math.hypot(x0 + (c % nx) * S - to.x, z0 + Math.floor(c / nx) * S - to.z); if (d < bd) { bd = d; best = c; } }
+      gi = best % nx; gj = (best - gi) / nx; snapped = true;
+    }
     const cells = [];
     for (let c = gj * nx + gi; c !== -1; c = came[c]) { const ci = c % nx; cells.unshift({ x: x0 + ci * S, z: z0 + (c - ci) / nx * S }); }
     if (!snapped) cells[cells.length - 1] = { x: to.x, z: to.z };
-    else if (walkFree(to.x, to.z, 0)) cells.push({ x: to.x, z: to.z }); // 여백 안이지만 가구 몸 밖: 끝까지 들어선다
+    else if (reached && walkFree(to.x, to.z, 0)) cells.push({ x: to.x, z: to.z }); // 여백 안이지만 가구 몸 밖: 끝까지 들어선다
     const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1); for (let t = 1; t <= n; t++) if (!walkFree(a.x + (b.x - a.x) * t / n, a.z + (b.z - a.z) * t / n, Math.min(M, 0.1))) return false; return true; };
     const out = []; let cur = { x: from.x, z: from.z }, k = 0;
     while (k < cells.length) {

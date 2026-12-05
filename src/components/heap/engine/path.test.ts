@@ -4,7 +4,7 @@ import { setupPath } from "./path.js";
 type Point = { x: number; z: number };
 type Ctx = {
   OBST: never[]; RX: number; RZ: number; build: { obst: object[] };
-  planPath: (from: Point, to: Point, opts?: { snap?: boolean }) => Point[] | null;
+  planPath: (from: Point, to: Point, opts?: { snap?: boolean; near?: boolean }) => Point[] | null;
   walkFree: (x: number, z: number, margin?: number) => boolean;
 };
 
@@ -34,6 +34,12 @@ describe("planPath 좁은 틈", () => {
     }
     expect(prev.x).toBeCloseTo(to.x);
     expect(prev.z).toBeCloseTo(to.z);
+  });
+
+  it("닿을 수 없는 곳: near 면 가장 가까운 닿는 곳까지 간다", () => {
+    const path = room(0.2).planPath(from, to, { snap: true, near: true });
+    expect(path).not.toBeNull();
+    expect(path!.at(-1)!.x).toBeLessThan(0);
   });
 
   it("틈 0.2: 길이 없으면 null", () => {
