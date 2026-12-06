@@ -759,7 +759,7 @@ export function setupTree(ctx) {
     paintCount(r);
     r.lights.update(t); r.star.update(t);
     r.count.sp.visible = ctx.mode !== 'tree' && ctx.mode !== 'edit' && r.countN > 0;
-    const showBox = ctx.mode !== 'edit' && ctx.boxedNotes > 0;
+    const showBox = ctx.mode !== 'edit' && !ctx.introActive && ctx.boxedNotes > 0;
     if (r.box.group.visible !== showBox) r.box.group.visible = showBox;
     if (r.boxKey !== [r.g.position.x, r.g.position.z, r.g.rotation.y].map(n => n.toFixed(3)).join('|')) placeBox(r); // 가구가 옮겨졌다
     // 다 도착했으면 카메라를 정확한 자리에 놓는다 (글라이드는 0.02 m 앞에서 멈춘다)
