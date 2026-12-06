@@ -6,6 +6,8 @@ export const ONBOARDING_ROOM_ID = "lovesoo";
 type LayoutItem = { type?: unknown; model?: unknown; fn?: { kind?: unknown } | null };
 
 export type Step = {
+  // 글 위의 작은 머리말 (예: "01 · MEMORIES")
+  label: string;
   title: string;
   line: string;
   // 이 단계에서 떨어지는 가구. 탁자 위 사진 더미는 가구가 아니라 pile 로 따로 내린다.
@@ -19,34 +21,26 @@ const model = (item: LayoutItem) => (typeof item.model === "string" ? item.model
 // 어느 단계에도 맞지 않는 가구는 마지막 단계에 함께 놓인다.
 export const STEPS: Step[] = [
   {
-    title: "A Pile of Polaroids",
-    line: "Every short, kept like a photo you can hold.",
-    match: () => false,
+    label: "01 · MEMORIES",
+    title: "A Pile of Memories",
+    line: "LoveSoo's favorite moments, kept like photographs.",
+    match: (it) => ["shelf", "lowTable", "screen", "poster"].includes(String(it.type)) || /bookcase|shelf/i.test(model(it)),
     pile: true,
   },
   {
-    title: "Dig & Rediscover",
-    line: "Flip through the albums. Find the one you loved.",
-    match: (it) => it.type === "shelf" || /bookcase|shelf/i.test(model(it)),
+    label: "02 · COMFORT",
+    title: "A Place to Call Home",
+    line: "Warm lights, familiar sounds, and little comforts. Make yourself at home.",
+    match: (it) =>
+      it.type === "lamp" ||
+      it.type === "bed" ||
+      it.type === "books" ||
+      /lamp|speaker|radio|television|tv|kitchen|fridge|stove|hood|toaster|microwave|coffee|bed|sofa|couch|chair|rug|books|desk|laptop/i.test(model(it)),
   },
   {
-    title: "A Light Left On",
-    line: "Warm light, soft music. The room waits for you.",
-    match: (it) => it.type === "lamp" || /lamp|speaker|radio|television|tv/i.test(model(it)),
-  },
-  {
-    title: "A Taste of Home",
-    line: "Something is always cooking here.",
-    match: (it) => /kitchen|fridge|stove|hood|toaster|microwave|coffee/i.test(model(it)),
-  },
-  {
-    title: "Stay a While",
-    line: "No rush. Make yourself at home.",
-    match: (it) => it.type === "bed" || it.type === "books" || /bed|sofa|couch|chair|rug|books|desk|laptop/i.test(model(it)),
-  },
-  {
-    title: "Grown Together",
-    line: "Every visit leaves this room a little more alive.",
+    label: "03 · TOGETHER",
+    title: "Growing Together",
+    line: "Leave a note, share a memory, and make LoveSoo's room a little more special with every visit.",
     match: (it) => it.type === "plant" || it.type === "snake" || it.fn?.kind === "tree" || /plant/i.test(model(it)),
   },
 ];
@@ -66,7 +60,7 @@ export const TIMELINE = {
   introOut: [0.025, 0.065] as const, // "MEMOAMO"와 스크롤 안내가 사라지는 구간
   reveal: [0.05, 0.16] as const, // 어둠이 걷히고 창문 빛과 빈 방이 보이는 구간
   stepsStart: 0.17,
-  stepSpan: 0.11, // 한 단계: 글 → 가구 → 글이 사라짐. 마지막 단계가 dark 전에 끝나야 한다 (0.17 + 6 × 0.11 = 0.83)
+  stepSpan: 0.22, // 한 단계: 글 → 가구 → 글이 사라짐. 마지막 단계가 dark 전에 끝나야 한다 (0.17 + 3 × 0.22 = 0.83)
   dark: [0.85, 0.93] as const, // 배경이 다시 어두워지는 구간
   ready: [0.9, 0.95] as const, // "Ready to Start?"가 나타나는 구간
 };
