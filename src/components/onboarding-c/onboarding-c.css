@@ -88,7 +88,14 @@
 /* 방 둘레를 어둡게: 방은 가운데에서 밝고 가장자리는 밤처럼 */
 .oc-vignette {
   inset: 0;
-  background: radial-gradient(ellipse 42% 46% at 50% 52%, rgba(12, 10, 8, 0) 45%, rgba(12, 10, 8, 0.97) 100%);
+  background: radial-gradient(
+    ellipse 42% 46% at 50% 52%,
+    rgba(30, 17, 9, 0) 15%,
+    rgba(30, 17, 9, 0.12) 32%,
+    rgba(30, 17, 9, 0.5) 55%,
+    rgba(30, 17, 9, 0.82) 78%,
+    rgba(30, 17, 9, 0.97) 100%
+  );
 }
 .oc-shade {
   inset: 0;
@@ -195,6 +202,7 @@
   font-size: 18px;
   font-weight: 400;
   line-height: 1.5;
+  white-space: pre-line;
   color: rgba(255, 255, 255, 0.8);
 }
 

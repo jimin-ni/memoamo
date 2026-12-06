@@ -23,7 +23,7 @@ export const STEPS: Step[] = [
   {
     label: "01 · MEMORIES",
     title: "A Pile of Memories",
-    line: "LoveSoo's favorite moments, kept like photographs.",
+    line: "Love Soo's favorite moments,\nkept in polaroids.",
     match: (it) => ["shelf", "lowTable", "screen", "poster"].includes(String(it.type)) || /bookcase|shelf/i.test(model(it)),
     pile: true,
   },
