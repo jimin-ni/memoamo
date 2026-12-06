@@ -23,15 +23,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${oswald.variable} ${nunito.variable} ${titleMax.variable} ${titleFit.variable} ${titleAir.variable} ${pretendard.variable} h-full antialiased`}
     >
       <head>
-        <Script
-          id="google-tag"
-          src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-tag-init" strategy="afterInteractive">
-          {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`}
+        {/* Playwright 같은 자동화 브라우저(navigator.webdriver)의 접속은 GA에 남기지 않습니다. */}
+        <Script id="google-tag" strategy="afterInteractive">
+          {`if (!navigator.webdriver) {
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtm.js?id=${GTM_ID}';
+  document.head.appendChild(s);
+}`}
         </Script>
       </head>
       <body className="flex min-h-full flex-col">
