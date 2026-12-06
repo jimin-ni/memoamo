@@ -40,7 +40,7 @@ export const STEPS: Step[] = [
   {
     label: "03 · TOGETHER",
     title: "Growing Together",
-    line: "Leave a note, share a memory, and make LoveSoo's room a little more special with every visit.",
+    line: "Leave a note, share a memory.",
     match: (it) => it.type === "plant" || it.type === "snake" || it.fn?.kind === "tree" || /plant/i.test(model(it)),
   },
 ];
