@@ -16,6 +16,7 @@ import { SettingsBook } from "@/components/settings/settings-book";
 import { MyPageSheet } from "@/components/mypage/my-page-sheet";
 import { useLanguage, usePrefs } from "@/lib/settings/prefs";
 import { Logo } from "@/components/brand/logo";
+import { trackEvent } from "@/lib/analytics";
 
 const LOGIN_REASON = "Sign in to leave your mark in this room.";
 // 로그인 전에 방 안에서 로그인이 필요한 것을 누를 때 (HeapRoom 이 보내는 heap:signin 의 detail)
@@ -90,6 +91,12 @@ export function RoomTour({
   // 방 위에 띄운 설정·마이페이지. null 이면 닫힘
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
+  // 로그인 팝업을 연다. action 이 null 이면 내비게이션 바의 로그인 단추다.
+  const openLogin = useCallback((action: string | null) => {
+    const trigger = action === null ? "menu" : action === "chat" || action === "guestbook" || action === "note" ? action : "other";
+    trackEvent({ event: "login_popup_open", trigger });
+    setLogin({ reason: (action && SIGNIN_REASONS[action]) || LOGIN_REASON, action });
+  }, []);
   const spots = useMemo(() => spotsFor(layoutItems), [layoutItems]);
 
   useEffect(() => {
@@ -131,7 +138,7 @@ export function RoomTour({
     // 로그인 전에 휴대폰의 대화, 방명록, 쪽지 쓰기를 누르면 방이 알려 준다 (HeapRoom 의 signInHere)
     const onSignIn = (e: Event) => {
       const action = (e as CustomEvent<string>).detail;
-      setLogin({ reason: SIGNIN_REASONS[action] ?? LOGIN_REASON, action: action ?? null });
+      openLogin(action ?? null);
     };
     roomEl.addEventListener("heap:mode", onMode);
     roomEl.addEventListener("heap:signin", onSignIn);
@@ -140,7 +147,7 @@ export function RoomTour({
       roomEl.removeEventListener("heap:mode", onMode);
       roomEl.removeEventListener("heap:signin", onSignIn);
     };
-  }, [hostRef, markFound]);
+  }, [hostRef, markFound, openLogin]);
 
   // 로그인하지 않은 방문자에게 아직 둘러보지 않은 곳을 옅게 빛낸다 (엔진의 heap:hint, engine/walk.js).
   // 둘러본 곳은 빛이 꺼진다. 건너뛰었거나 로그인했으면 아무것도 빛내지 않는다. 엔진이 다시 뜨면(heap:ready) 다시 보낸다.
@@ -278,7 +285,7 @@ export function RoomTour({
             className="oc-menu-btn"
             onClick={() => {
               setSheet(null);
-              setLogin({ reason: LOGIN_REASON, action: null });
+              openLogin(null);
             }}
             aria-label={tx("로그인", "Login")}
             title={tx("로그인", "Login")}
@@ -310,7 +317,7 @@ export function RoomTour({
         <ChatDock
           room={chatRoom}
           signedIn={signedIn}
-          onAskSignIn={() => setLogin({ reason: SIGNIN_REASONS.chat, action: "chat" })}
+          onAskSignIn={() => openLogin("chat")}
         />
       )}
 
