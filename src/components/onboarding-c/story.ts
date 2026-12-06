@@ -7,6 +7,8 @@ type LayoutItem = { type?: unknown; model?: unknown; fn?: { kind?: unknown } | n
 
 export type Step = {
   // 글 위의 작은 머리말 (예: "01 · MEMORIES")
+  // GA onboarding_step 이벤트로 보내는 값
+  id: "memories" | "comfort" | "together";
   label: string;
   title: string;
   line: string;
@@ -21,6 +23,7 @@ const model = (item: LayoutItem) => (typeof item.model === "string" ? item.model
 // 어느 단계에도 맞지 않는 가구는 마지막 단계에 함께 놓인다.
 export const STEPS: Step[] = [
   {
+    id: "memories",
     label: "01 · MEMORIES",
     title: "A Pile of Memories",
     line: "Love Soo's favorite moments,\nkept in polaroids.",
@@ -28,6 +31,7 @@ export const STEPS: Step[] = [
     pile: true,
   },
   {
+    id: "comfort",
     label: "02 · COMFORT",
     title: "A Place to Call Home",
     line: "Warm lights, familiar sounds, and little comforts. Make yourself at home.",
@@ -38,6 +42,7 @@ export const STEPS: Step[] = [
       /lamp|speaker|radio|television|tv|kitchen|fridge|stove|hood|toaster|microwave|coffee|bed|sofa|couch|chair|rug|books|desk|laptop/i.test(model(it)),
   },
   {
+    id: "together",
     label: "03 · TOGETHER",
     title: "Growing Together",
     line: "Leave a note, share a memory.",

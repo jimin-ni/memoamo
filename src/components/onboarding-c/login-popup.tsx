@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { trackEvent } from "@/lib/analytics";
+import { failReason, trackEvent } from "@/lib/analytics";
 import { NICKNAME_MAX } from "@/lib/nickname";
 import { useLanguage } from "@/lib/settings/prefs";
 import { useSignup } from "@/components/signup/use-signup";
@@ -115,6 +115,7 @@ function LoginSide({
     });
     setPending(false);
     if (result.error) {
+      trackEvent({ event: "login_fail", reason: failReason(result.error.code) });
       setErrorMessage(result.error.message ?? t.failed);
       return;
     }

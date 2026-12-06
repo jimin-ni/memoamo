@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { authClient } from "@/lib/auth-client";
-import { trackEvent } from "@/lib/analytics";
+import { failReason, trackEvent } from "@/lib/analytics";
 import { ADMIN_CONTACT_EMAIL } from "@/lib/moderation/policy";
 import { nextFromLocation, withNext } from "@/lib/next-path";
 import { useLanguage } from "@/lib/settings/prefs";
@@ -60,6 +60,7 @@ export default function LoginPage() {
 
     setPending(false);
     if (result.error) {
+      trackEvent({ event: "login_fail", reason: failReason(result.error.code) });
       setErrorMessage(result.error.message ?? t.failed);
       return;
     }

@@ -6,7 +6,19 @@ type UserRole = "admin" | "creator" | "public";
 type AnalyticsEvent =
   | { event: "sign_up"; method: "email"; user_role: UserRole }
   | { event: "login"; method: "email"; user_role: UserRole | "unknown" }
-  | { event: "chat_message_send"; chat_type: "bubble_room" | "creator_talk" };
+  | { event: "chat_message_send"; chat_type: "bubble_room" | "creator_talk" }
+  | { event: "onboarding_step"; step: OnboardingStep }
+  | { event: "login_popup_open"; trigger: "menu" | "chat" | "guestbook" | "note" | "other" }
+  | { event: "sign_up_fail"; reason: string }
+  | { event: "login_fail"; reason: string };
+
+// 온보딩에서 어디까지 왔는지. 스크롤 글 3단계, "Ready to Start?", 방 안으로 들어감, Esc로 건너뜀.
+export type OnboardingStep = "memories" | "comfort" | "together" | "ready" | "enter" | "skip";
+
+// 실패 이유로 보낼 값. 서버 오류 code(예: USER_ALREADY_EXISTS)만 소문자로 보내고 오류 문구는 보내지 않는다.
+export function failReason(code: string | undefined) {
+  return code ? code.toLowerCase() : "unknown";
+}
 
 declare global {
   interface Window {

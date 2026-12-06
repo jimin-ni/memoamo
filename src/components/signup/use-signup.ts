@@ -4,7 +4,7 @@
 // 모양은 쓰는 쪽이 그린다. 가입이 끝나면 onSignedUp(is14OrOlder) 를 부른다 (Better Auth 가 가입과 함께 로그인한다).
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { trackEvent } from "@/lib/analytics";
+import { failReason, trackEvent } from "@/lib/analytics";
 import { NICKNAME_MAX, NICKNAME_STATUSES, NICKNAME_TEXT, nicknameLength, type NicknameStatus } from "@/lib/nickname";
 import { useLanguage } from "@/lib/settings/prefs";
 import { SIGNUP_TEXT } from "./signup-text";
@@ -53,6 +53,7 @@ export function useSignup(onSignedUp: (is14OrOlder: boolean) => void) {
       setChecking(false);
       const data = (await res?.json().catch(() => null)) as { status?: NicknameStatus } | null;
       if (!data?.status) {
+        trackEvent({ event: "sign_up_fail", reason: "nickname_check_failed" });
         setErrorMessage(t.checkFailed);
         return false;
       }
@@ -62,6 +63,7 @@ export function useSignup(onSignedUp: (is14OrOlder: boolean) => void) {
       setCheckedNickname(name);
       return true;
     }
+    trackEvent({ event: "sign_up_fail", reason: `nickname_${status}` });
     setNicknameNotice(nickText[status]);
     return false;
   }
@@ -71,11 +73,15 @@ export function useSignup(onSignedUp: (is14OrOlder: boolean) => void) {
     // await 뒤에는 event.currentTarget이 비므로 먼저 읽어 둔다.
     const form = new FormData(event.currentTarget);
     if (is14OrOlder === null) {
+      trackEvent({ event: "sign_up_fail", reason: "age_not_chosen" });
       setErrorMessage(t.chooseAge);
       return;
     }
     // 두 칸이 다르면 입력칸 아래 안내가 이미 보이고 있다.
-    if (password !== passwordConfirm) return;
+    if (password !== passwordConfirm) {
+      trackEvent({ event: "sign_up_fail", reason: "password_mismatch" });
+      return;
+    }
 
     setPending(true);
     setErrorMessage(null);
@@ -92,6 +98,7 @@ export function useSignup(onSignedUp: (is14OrOlder: boolean) => void) {
     });
 
     if (result.error) {
+      trackEvent({ event: "sign_up_fail", reason: failReason(result.error.code) });
       setPending(false);
       const nickStatus = nicknameStatusOf(result.error.code);
       setErrorMessage(nickStatus ? nickText[nickStatus] : (result.error.message ?? t.failed));

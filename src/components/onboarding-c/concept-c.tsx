@@ -15,6 +15,7 @@ import { PixelIcon } from "./icons";
 import { RoomTour } from "./room-tour";
 import { LoadingScreen } from "./loading-screen";
 import { Logo } from "@/components/brand/logo";
+import { trackEvent, type OnboardingStep } from "@/lib/analytics";
 
 type Phase = "scroll" | "zoom" | "room";
 
@@ -72,6 +73,13 @@ export function ConceptC({
   // 함께 있기 연결을 시작했는지. 스크롤 연출 동안에는 연결하지 않는다.
   const [presenceLive, setPresenceLive] = useState(false);
   const itemSteps = useMemo(() => stepOfItems(data.layout.items), [data.layout.items]);
+  // GA로 이미 보낸 온보딩 단계. 단계마다 한 번만 보낸다.
+  const sentStepsRef = useRef(new Set<OnboardingStep>());
+  const sendStep = useCallback((step: OnboardingStep) => {
+    if (sentStepsRef.current.has(step)) return;
+    sentStepsRef.current.add(step);
+    trackEvent({ event: "onboarding_step", step });
+  }, []);
 
   // 매 프레임: 스크롤을 부드럽게 따라가고, 엔진에 연출 값을 보내고, 글의 투명도를 바꾼다 (React 는 다시 그리지 않는다)
   useEffect(() => {
@@ -131,11 +139,12 @@ export function ConceptC({
       if (vignetteRef.current) vignetteRef.current.style.opacity = String(1 - z);
       const scrolling = phaseRef.current === "scroll";
       if (introRef.current) introRef.current.style.opacity = scrolling ? String(1 - ramp(p, ...TIMELINE.introOut)) : "0";
-      STEPS.forEach((_, i) => {
+      STEPS.forEach((step, i) => {
         const el = captionRefs.current[i];
         if (!el) return;
         const w = stepWindow(i);
         const enter = ramp(p, ...w.textIn), leave = ramp(p, ...w.textOut);
+        if (scrolling && enter >= 0.5) sendStep(step.id);
         el.style.opacity = scrolling ? String(enter * (1 - leave)) : "0";
         el.style.setProperty("--oc-shift", `${(1 - enter) * 28 - leave * 28}px`);
       });
@@ -150,6 +159,7 @@ export function ConceptC({
         hintBegin = begin;
         hintTextRef.current.textContent = begin ? "Scroll to begin" : "Keep scrolling";
       }
+      if (scrolling && p >= TIMELINE.ready[0]) sendStep("ready");
       if (readyRef.current) {
         const r = ramp(p, ...TIMELINE.ready) * Math.max(0, 1 - zoom * 4);
         readyRef.current.style.opacity = String(r);
@@ -162,7 +172,7 @@ export function ConceptC({
       cancelAnimationFrame(raf);
       root.removeEventListener("scroll", onScroll);
     };
-  }, [itemSteps]);
+  }, [itemSteps, sendStep]);
 
   // "Ready to Start?"가 보일 때 클릭이나 키를 누르면 방 안으로 들어간다
   // 들어갔으면 true
@@ -171,8 +181,9 @@ export function ConceptC({
     phaseRef.current = "zoom";
     zoomStartRef.current = performance.now();
     setPhase("zoom");
+    sendStep("enter");
     return true;
-  }, []);
+  }, [sendStep]);
 
   useEffect(() => {
     if (phase !== "scroll") return;
@@ -191,6 +202,7 @@ export function ConceptC({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing) return;
       if (phaseRef.current !== "room") {
+        sendStep("skip");
         phaseRef.current = "room";
         zoomStartRef.current = -Infinity;
         setPhase("room");
@@ -199,7 +211,7 @@ export function ConceptC({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [skipped]);
+  }, [skipped, sendStep]);
 
   // 방이 뜨면 대기 화면을 걷는다. HeapRoom 이 자식이라 이 effect 가 돌 때는 .heap-room 이 있다.
   useEffect(() => {
