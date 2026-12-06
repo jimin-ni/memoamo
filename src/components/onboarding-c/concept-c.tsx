@@ -276,6 +276,7 @@ export function ConceptC({
               className={`oc-layer oc-caption ${i % 2 ? "right" : "left"}`}
               style={{ opacity: 0 }}
             >
+              <span className="oc-caption-label">{step.label}</span>
               <h2 className="oc-rounded">{step.title}</h2>
               <p>{step.line}</p>
             </div>

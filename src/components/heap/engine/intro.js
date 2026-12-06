@@ -70,6 +70,7 @@ export function setupIntro(ctx) {
   });
 
   function apply(d) {
+    ctx.introActive = !!d; // 연출 중에는 장면에 따로 놓인 쪽지함을 숨긴다 (tree.js)
     ctx.introView.dist = Number.isFinite(d?.dist) ? d.dist : 1;
     ctx.introView.turn = Number.isFinite(d?.turn) ? d.turn : 0;
     ctx.introView.focus = unit(d?.focus, 0);
