@@ -1,0 +1,58 @@
+/* 탈퇴 안내창: 로그인 팝업(onboarding-c/login-popup.tsx)과 같은 종이 쪽지에 테이프 두 장. 종이와 테이프는 onboarding-c.css 를 쓴다. */
+.del-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 30px 28px 24px;
+}
+.del-title {
+  margin: 0;
+  padding-right: 24px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.del-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ash);
+}
+.del-strong {
+  font-weight: 700;
+  color: #a23a2a;
+}
+.del-list {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ash);
+}
+.del-body .oc-field {
+  margin: 4px 0 0;
+}
+.del-body .oc-error {
+  margin: 0;
+  text-transform: none;
+}
+.del-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.del-actions > button {
+  flex: 1;
+  margin-top: 0;
+}
+/* 되돌릴 수 없는 삭제 단추: 로그인 단추(oc-primary)와 같은 모양에 붉은 바탕 */
+.del-actions .del-danger {
+  border-color: #7a1f14;
+  background: #a23a2a;
+}
+.del-actions .del-danger:hover:not(:disabled) {
+  background: #8a2f22;
+}
