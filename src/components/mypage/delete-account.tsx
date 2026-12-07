@@ -3,7 +3,12 @@
 // 마이페이지 ACCOUNT 의 "탈퇴 및 계정 삭제" 단추와 안내창.
 // 순서: 단추 → 삭제 확인(되돌릴 수 없음) → 경고·제재 이력이 있으면 보관 안내 → 비밀번호 다시 입력 → 삭제 → 로그아웃 상태로 첫 화면.
 // 비밀번호 칸은 마지막 안내창에 있다. 서버(src/lib/withdrawal)가 로그인, 관리자 제외, 비밀번호, 안내 확인을 다시 본다.
+// 안내창은 로그인 팝업과 같은 종이 쪽지(Paper)로 화면 가운데에 띄운다.
 import { useEffect, useRef, useState } from "react";
+import "../onboarding-c/onboarding-c.css";
+import "./delete-account.css";
+import { PixelIcon } from "../onboarding-c/icons";
+import { Paper, PaperFilters } from "../onboarding-c/paper";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useLanguage } from "@/lib/settings/prefs";
@@ -94,6 +99,7 @@ export function DeleteAccountButton() {
   const [pending, setPending] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [needFilters, setNeedFilters] = useState(false);
 
   useEffect(() => {
     const el = dialog.current;
@@ -109,6 +115,8 @@ export function DeleteAccountButton() {
 
   async function open() {
     if (pending) return;
+    // 종이 필터(#oc-paper, #oc-tape)는 방 화면이 한 번 둔다. 없는 화면(마이페이지)에서만 여기서 둔다
+    if (!needFilters && !document.getElementById("oc-paper")) setNeedFilters(true);
     setPassword("");
     setPasswordError(null);
     setPending(true);
@@ -150,11 +158,10 @@ export function DeleteAccountButton() {
   }
 
   const passwordField = (
-    <label className="cb-dialog-field">
-      <span className="cb-dialog-text">{t.passwordLabel}</span>
+    <label className="oc-field">
+      {t.passwordLabel}
       <input
         type="password"
-        className="cb-dialog-input"
         autoComplete="current-password"
         maxLength={256}
         value={password}
@@ -165,7 +172,7 @@ export function DeleteAccountButton() {
         }}
       />
       {passwordError && (
-        <span className="cb-dialog-text cb-dialog-strong" role="alert">
+        <span className="oc-error" role="alert">
           {t.passwordErrors[passwordError]}
         </span>
       )}
@@ -186,9 +193,8 @@ export function DeleteAccountButton() {
       </button>
       <dialog
         ref={dialog}
-        className="cb-dialog"
         role="alertdialog"
-        aria-labelledby="cb-del-title"
+        aria-labelledby="del-title"
         onCancel={(e) => {
           e.preventDefault();
           dismiss();
@@ -199,73 +205,85 @@ export function DeleteAccountButton() {
         }}
         // 마이페이지 틀(Clipboard)과 방 엔진은 window 에서 키를 받는다. 창 안의 키는 거기까지 보내지 않는다.
         onKeyDown={(e) => e.stopPropagation()}
+        // 종이와 테이프 색(--oc-paper, --oc-tape)은 원래 .oc-root 안에서만 정해진다. 결제 팝업과 같이 여기서 준다
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent p-3 text-ink [--oc-paper:#f3eadb] [--oc-tape:rgba(226,205,160,0.82)] backdrop:bg-black/55 open:flex sm:p-6"
       >
-        {step === "confirm" && preview && (
-          <div className="cb-dialog-card">
-            <h2 id="cb-del-title" className="cb-dialog-title">
-              {t.confirmTitle}
-            </h2>
-            <p className="cb-dialog-text">{t.confirmLead}</p>
-            {preview.hasRoom && <p className="cb-dialog-text">{t.confirmRoom}</p>}
-            <p className="cb-dialog-text cb-dialog-strong">{t.irreversible}</p>
-            {!preview.hasHistory && passwordField}
-            <div className="cb-dialog-actions">
-              <button type="button" className="cb-btn" onClick={dismiss} disabled={pending} autoFocus>
-                {t.cancel}
+        {needFilters && <PaperFilters />}
+        {step !== "closed" && (
+          <div key={step} className="oc-modal-card relative m-auto shrink-0">
+            <Paper tape={["tl", "tr"]}>
+              <button type="button" className="oc-close" onClick={dismiss} disabled={pending} aria-label={t.close}>
+                <PixelIcon name="close" size={20} />
               </button>
-              <button
-                type="button"
-                className="cb-btn danger"
-                disabled={pending || (!preview.hasHistory && password.length === 0)}
-                onClick={() => (preview.hasHistory ? setStep("retention") : remove(false))}
-              >
-                {pending ? t.deleting : t.delete}
-              </button>
-            </div>
-          </div>
-        )}
-        {step === "retention" && (
-          <div className="cb-dialog-card">
-            <h2 id="cb-del-title" className="cb-dialog-title">
-              {t.retentionTitle}
-            </h2>
-            <p className="cb-dialog-text">{t.retentionLead(retentionWeeks(days), days)}</p>
-            <ul className="cb-dialog-list">
-              {t.retained.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <p className="cb-dialog-text">{t.retentionRest}</p>
-            <p className="cb-dialog-text cb-dialog-strong">{t.irreversible}</p>
-            {passwordField}
-            <div className="cb-dialog-actions">
-              <button type="button" className="cb-btn" onClick={dismiss} disabled={pending} autoFocus>
-                {t.cancel}
-              </button>
-              <button
-                type="button"
-                className="cb-btn danger"
-                disabled={pending || password.length === 0}
-                onClick={() => remove(true)}
-              >
-                {pending ? t.deleting : t.deleteAnyway}
-              </button>
-            </div>
-          </div>
-        )}
-        {step === "error" && (
-          <div className="cb-dialog-card">
-            <h2 id="cb-del-title" className="cb-dialog-title">
-              {t.errorTitle}
-            </h2>
-            <p className="cb-dialog-text" role="status">
-              {t.errors[errorKey] ?? t.errors.failed}
-            </p>
-            <div className="cb-dialog-actions">
-              <button type="button" className="cb-btn" onClick={dismiss} autoFocus>
-                {t.close}
-              </button>
-            </div>
+              {step === "confirm" && preview && (
+                <div className="del-body">
+                  <h2 id="del-title" className="del-title">
+                    {t.confirmTitle}
+                  </h2>
+                  <p className="del-text">{t.confirmLead}</p>
+                  {preview.hasRoom && <p className="del-text">{t.confirmRoom}</p>}
+                  <p className="del-text del-strong">{t.irreversible}</p>
+                  {!preview.hasHistory && passwordField}
+                  <div className="del-actions">
+                    <button type="button" className="oc-secondary" onClick={dismiss} disabled={pending} autoFocus>
+                      {t.cancel}
+                    </button>
+                    <button
+                      type="button"
+                      className="oc-primary del-danger"
+                      disabled={pending || (!preview.hasHistory && password.length === 0)}
+                      onClick={() => (preview.hasHistory ? setStep("retention") : remove(false))}
+                    >
+                      {pending ? t.deleting : t.delete}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {step === "retention" && (
+                <div className="del-body">
+                  <h2 id="del-title" className="del-title">
+                    {t.retentionTitle}
+                  </h2>
+                  <p className="del-text">{t.retentionLead(retentionWeeks(days), days)}</p>
+                  <ul className="del-list">
+                    {t.retained.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                  <p className="del-text">{t.retentionRest}</p>
+                  <p className="del-text del-strong">{t.irreversible}</p>
+                  {passwordField}
+                  <div className="del-actions">
+                    <button type="button" className="oc-secondary" onClick={dismiss} disabled={pending} autoFocus>
+                      {t.cancel}
+                    </button>
+                    <button
+                      type="button"
+                      className="oc-primary del-danger"
+                      disabled={pending || password.length === 0}
+                      onClick={() => remove(true)}
+                    >
+                      {pending ? t.deleting : t.deleteAnyway}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {step === "error" && (
+                <div className="del-body">
+                  <h2 id="del-title" className="del-title">
+                    {t.errorTitle}
+                  </h2>
+                  <p className="del-text" role="status">
+                    {t.errors[errorKey] ?? t.errors.failed}
+                  </p>
+                  <div className="del-actions">
+                    <button type="button" className="oc-primary" onClick={dismiss} autoFocus>
+                      {t.close}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </Paper>
           </div>
         )}
       </dialog>

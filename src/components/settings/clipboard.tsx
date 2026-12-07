@@ -33,6 +33,8 @@ export function Clipboard({
   const close = useCallback(() => (onClose ? onClose() : router.push(HOME_HREF)), [onClose, router]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // 틀 위에 안내창(dialog)이 떠 있으면 키는 그 창이 받는다 (예: 탈퇴 안내창의 Esc 는 그 창만 닫는다)
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") close();
       if (overlay) e.stopPropagation();
     };
