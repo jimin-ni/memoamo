@@ -395,6 +395,16 @@ export const userAgeChecks = pgTable("user_age_checks", {
   resetAt: timestamp("reset_at", { withTimezone: true }),
 });
 
+// 탈퇴 후 보관 정보 (0028). 이메일 원문은 두지 않고 확인용 값(HMAC)만 둔다.
+export const withdrawnAccounts = pgTable("withdrawn_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  emailHmac: text("email_hmac").notNull(),
+  strikeCount: integer("strike_count").notNull().default(0),
+  hadSanction: boolean("had_sanction").notNull().default(false),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
 export const moderationAccessLog = pgTable("moderation_access_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   viewerId: text("viewer_id"),

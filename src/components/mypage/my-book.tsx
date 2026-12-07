@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Clipboard, Fold, Section } from "@/components/settings/clipboard";
+import { DeleteAccountButton } from "@/components/mypage/delete-account";
 import { SignOutButton } from "@/components/sign-out-button";
 import { closeRoomAction } from "@/lib/bubble/actions";
 import { useLanguage, type Language } from "@/lib/settings/prefs";
@@ -147,6 +148,7 @@ export function MyBook({
         </dl>
         <div className="cb-buttons">
           <SignOutButton className="cb-btn" label={t.logout} />
+          {!account.isAdmin && <DeleteAccountButton />}
           {account.isAdmin && (
             <Link href={ADMIN_HREF} className="cb-btn">
               {t.admin}

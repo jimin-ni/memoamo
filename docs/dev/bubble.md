@@ -53,6 +53,7 @@
 | `0005_sicham.sql` | 시참(팀원 담당, #25). 이 저장소의 버블 쪽 파일이 아님 |
 | `0006_creator_avatars.sql` | `creator_avatars` (512KB 이하 PNG·JPEG·WebP·GIF). 처음 `0005`로 적용했다가 번호를 바로잡음 |
 
+- 0007 이후 마이그레이션을 포함한 전체 목록과 주의 사항은 `docs/dev/migrations.md`입니다.
 - 실행: `npm run db:bubble` (적용하지 않은 파일만 실행, 기록은 `bubble_migrations`)
 - 스키마를 바꿀 때는 새 번호 파일을 추가하고 `src/lib/schema.ts`도 맞춥니다. 공유 DB라 번호를 쓰기 전에 이슈로 알리고 `bubble_migrations`를 확인합니다. 다음 번호는 `0007`입니다.
 

@@ -20,6 +20,7 @@ MEMOAMO(가제 CMMS, Creator Message Management System)의 기획 문서 모음�
 | [15-agents.md](./15-agents.md) | 개발 보조 도구: 코드 점검 에이전트(Render Workflows, Claude API), PR 리뷰(open-code-review), 디자인 점검(impeccable) |
 | [16-render-workflows.md](./16-render-workflows.md) | Render Workflows 적용 기준 문서: AI 스크리닝 사후 재판정(버블), DB 쓰기 계정, 개발 순서, 시연 |
 | [17-render-devops.md](./17-render-devops.md) | Render 활용과 운영: 구성, 배포, 모니터링, 복원력, 유지보수, 확장 계획 (DevOps 보너스 대응) |
+| [18-terms-of-service-draft.md](./18-terms-of-service-draft.md) | 서비스 이용약관 초안 (정본은 `src/lib/legal/terms.json`, 화면 `/terms`) |
 
 ## 표기 규칙
 
@@ -35,6 +36,10 @@ MEMOAMO(가제 CMMS, Creator Message Management System)의 기획 문서 모음�
 | 문서 | 내용 | 기획 문서 |
 |---|---|---|
 | [auth.md](../dev/auth.md) | 인증, 역할, 가입 흐름 | 06 |
+| [migrations.md](../dev/migrations.md) | 마이그레이션 전체 목록과 공유 DB 주의 사항 | 07 |
+| [analytics.md](../dev/analytics.md) | GA 이벤트(GTM), 이벤트 목록, 추가할 때 지킬 것 | |
+| [docs-audit-2026-12-07.md](../dev/docs-audit-2026-12-07.md) | 문서와 코드가 어긋난 곳 목록 (고치지 않은 것) | 04 |
+| [withdrawal.md](../dev/withdrawal.md) | 탈퇴 및 계정 삭제 (흐름, 파일, 아직 없는 것) | 12, 14 |
 | [bubble.md](../dev/bubble.md) | 버블 채팅, (보류) 크리에이터 톡·AI 미리보기 | 02 |
 | [moderation.md](../dev/moderation.md) | AI 스크리닝 코드 구조, 흐름도, 바꿀 때 지킬 것 | 12 |
 | [moderation-korean.md](../dev/moderation-korean.md) | 한국어 스크리닝 보강 작업 지시서 (구현 전) | 12 |
