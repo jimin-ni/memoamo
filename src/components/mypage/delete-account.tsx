@@ -1,8 +1,8 @@
 "use client";
 
 // 마이페이지 ACCOUNT 의 "탈퇴 및 계정 삭제" 단추와 안내창.
-// 순서: 단추 → 삭제 확인(되돌릴 수 없음) → 경고·제재 이력이 있으면 보관 안내 → 삭제 → 로그아웃 상태로 첫 화면.
-// 서버(src/lib/withdrawal)가 로그인, 관리자 제외, 안내 확인을 다시 본다.
+// 순서: 단추 → 삭제 확인(되돌릴 수 없음) → 경고·제재 이력이 있으면 보관 안내 → 비밀번호 다시 입력 → 삭제 → 로그아웃 상태로 첫 화면.
+// 비밀번호 칸은 마지막 안내창에 있다. 서버(src/lib/withdrawal)가 로그인, 관리자 제외, 비밀번호, 안내 확인을 다시 본다.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -33,6 +33,7 @@ const TEXT = {
     retentionRest: "닉네임, 작성한 글을 포함한 나머지 정보는 지금 모두 삭제돼요. 보관 기간이 지나면 보관 정보도 삭제돼요.",
     deleteAnyway: "그래도 삭제하겠습니다",
     deleting: "삭제하는 중…",
+    passwordLabel: "본인 확인을 위해 비밀번호를 다시 입력해 주세요",
     errorTitle: "삭제하지 못했어요",
     errors: {
       "not-signed-in": "로그인이 풀렸어요. 다시 로그인한 뒤 눌러 주세요.",
@@ -40,6 +41,10 @@ const TEXT = {
       "not-found": "이미 삭제된 계정이에요.",
       "retention-ack": "보관 안내를 확인한 뒤 다시 눌러 주세요.",
       failed: "잠시 뒤 다시 눌러 주세요. 계속되면 관리자에게 문의해 주세요.",
+    } as Record<string, string>,
+    passwordErrors: {
+      "wrong-password": "비밀번호가 맞지 않아요.",
+      "too-many-attempts": "비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.",
     } as Record<string, string>,
     close: "닫기",
   },
@@ -62,6 +67,7 @@ const TEXT = {
     retentionRest: "Everything else, including your nickname and posts, is deleted now. The kept information is deleted when the period ends.",
     deleteAnyway: "Delete anyway",
     deleting: "Deleting…",
+    passwordLabel: "Enter your password again to confirm it’s you",
     errorTitle: "Couldn’t delete the account",
     errors: {
       "not-signed-in": "You’re signed out. Please sign in again and retry.",
@@ -69,6 +75,10 @@ const TEXT = {
       "not-found": "This account is already deleted.",
       "retention-ack": "Please read the notice about kept information and try again.",
       failed: "Please try again in a moment. If it keeps failing, contact the admin.",
+    } as Record<string, string>,
+    passwordErrors: {
+      "wrong-password": "That password is incorrect.",
+      "too-many-attempts": "Too many wrong passwords. Please try again in 10 minutes.",
     } as Record<string, string>,
     close: "Close",
   },
@@ -82,6 +92,8 @@ export function DeleteAccountButton() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [errorKey, setErrorKey] = useState("failed");
   const [pending, setPending] = useState(false);
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   useEffect(() => {
     const el = dialog.current;
@@ -97,6 +109,8 @@ export function DeleteAccountButton() {
 
   async function open() {
     if (pending) return;
+    setPassword("");
+    setPasswordError(null);
     setPending(true);
     try {
       const res = await previewAccountDeletionAction();
@@ -112,12 +126,16 @@ export function DeleteAccountButton() {
   }
 
   async function remove(acknowledgedRetention: boolean) {
-    if (pending) return;
+    if (pending || password.length === 0) return;
+    setPasswordError(null);
     setPending(true);
     try {
-      const res = await deleteAccountAction(acknowledgedRetention);
+      const res = await deleteAccountAction(password, acknowledgedRetention);
       if (!res.ok) {
-        fail(res.error);
+        if (res.error === "wrong-password" || res.error === "too-many-attempts") {
+          setPassword("");
+          setPasswordError(res.error);
+        } else fail(res.error);
         return;
       }
       // 세션은 계정과 함께 지워졌다. 남은 쿠키를 정리하고 첫 화면으로 간다.
@@ -131,9 +149,34 @@ export function DeleteAccountButton() {
     }
   }
 
+  const passwordField = (
+    <label className="cb-dialog-field">
+      <span className="cb-dialog-text">{t.passwordLabel}</span>
+      <input
+        type="password"
+        className="cb-dialog-input"
+        autoComplete="current-password"
+        maxLength={256}
+        value={password}
+        disabled={pending}
+        onChange={(e) => {
+          setPassword(e.target.value);
+          setPasswordError(null);
+        }}
+      />
+      {passwordError && (
+        <span className="cb-dialog-text cb-dialog-strong" role="alert">
+          {t.passwordErrors[passwordError]}
+        </span>
+      )}
+    </label>
+  );
+
   const days = WITHDRAWAL_POLICY.retentionDays;
   const dismiss = () => {
-    if (!pending) setStep("closed");
+    if (pending) return;
+    setPassword("");
+    setStep("closed");
   };
 
   return (
@@ -165,6 +208,7 @@ export function DeleteAccountButton() {
             <p className="cb-dialog-text">{t.confirmLead}</p>
             {preview.hasRoom && <p className="cb-dialog-text">{t.confirmRoom}</p>}
             <p className="cb-dialog-text cb-dialog-strong">{t.irreversible}</p>
+            {!preview.hasHistory && passwordField}
             <div className="cb-dialog-actions">
               <button type="button" className="cb-btn" onClick={dismiss} disabled={pending} autoFocus>
                 {t.cancel}
@@ -172,7 +216,7 @@ export function DeleteAccountButton() {
               <button
                 type="button"
                 className="cb-btn danger"
-                disabled={pending}
+                disabled={pending || (!preview.hasHistory && password.length === 0)}
                 onClick={() => (preview.hasHistory ? setStep("retention") : remove(false))}
               >
                 {pending ? t.deleting : t.delete}
@@ -193,11 +237,17 @@ export function DeleteAccountButton() {
             </ul>
             <p className="cb-dialog-text">{t.retentionRest}</p>
             <p className="cb-dialog-text cb-dialog-strong">{t.irreversible}</p>
+            {passwordField}
             <div className="cb-dialog-actions">
               <button type="button" className="cb-btn" onClick={dismiss} disabled={pending} autoFocus>
                 {t.cancel}
               </button>
-              <button type="button" className="cb-btn danger" disabled={pending} onClick={() => remove(true)}>
+              <button
+                type="button"
+                className="cb-btn danger"
+                disabled={pending || password.length === 0}
+                onClick={() => remove(true)}
+              >
                 {pending ? t.deleting : t.deleteAnyway}
               </button>
             </div>

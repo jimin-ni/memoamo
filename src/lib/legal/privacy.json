@@ -216,7 +216,7 @@
         {
           "ul": [
             { "ko": "이용자는 언제든지 자기 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 요구는 아래 7번 연락처로 합니다.", "en": "You can ask at any time to see, correct, delete or stop the processing of your personal information. Contact us as described in section 7." },
-            { "ko": "탈퇴는 로그인한 뒤 마이페이지의 \"탈퇴 및 계정 삭제\" 버튼으로 직접 할 수 있습니다. 삭제한 계정은 되돌릴 수 없습니다.", "en": "After signing in, you can leave by yourself with the \"Delete account\" button on My Page. A deleted account cannot be restored." },
+            { "ko": "탈퇴는 로그인한 뒤 마이페이지의 \"탈퇴 및 계정 삭제\" 버튼으로 직접 할 수 있습니다. 본인 확인을 위해 비밀번호를 다시 입력해야 하며, 삭제한 계정은 되돌릴 수 없습니다.", "en": "After signing in, you can leave by yourself with the \"Delete account\" button on My Page. You must enter your password again to confirm it is you, and a deleted account cannot be restored." },
             { "ko": "경고나 차단 기록이 있는 계정은 탈퇴할 때 2번의 탈퇴 후 보관 정보가 보관된다는 안내를 먼저 보여 드립니다.", "en": "If an account has warnings or blocks, we show a notice about the information kept after leaving (section 2) before the account is deleted." }
           ]
         }

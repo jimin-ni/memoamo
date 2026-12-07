@@ -378,6 +378,24 @@
   font-size: calc(19 * var(--u));
   line-height: 1.5;
 }
+.cb-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+}
+.cb-dialog-input {
+  height: calc(41 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border: calc(2 * var(--u)) solid #2a2422;
+  border-radius: calc(5 * var(--u));
+  background: #fff;
+  color: var(--brown);
+  font-size: calc(19 * var(--u));
+}
+.cb-dialog-input:focus-visible {
+  outline: 2px solid var(--brown);
+  outline-offset: 2px;
+}
 .cb-dialog-actions {
   display: flex;
   flex-wrap: wrap;

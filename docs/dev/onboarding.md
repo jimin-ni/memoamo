@@ -1,9 +1,18 @@
 # 온보딩 컨셉 B, C 개발 메모
 
-- 상태: 시안 비교 중 (2026-11-15). 글과 이미지는 임시이고, 모션의 느낌을 비교하는 단계입니다.
+- 상태: 컨셉 C가 첫 화면(`/`)으로 쓰이고 있음 (2026-12-07 기준). 처음 문서는 2026-11-15 시안 비교 단계에서 썼고, 아래 "현재 흐름" 절이 최신입니다. 아래 표와 구조 절의 컨셉 C 설명 중 스크롤 단계 수와 글은 이 절이 우선합니다.
 - 브랜치: `jimins-claude/feature-onboarding-c` → `jimins-claude/feature-onboarding-b` (B는 C 위에서 만들었습니다. B 브랜치에 C도 들어 있습니다)
 - 머지 순서: C 먼저, 그다음 B
 - 기획 근거: `docs/planning/08-design.md` §7-1 (최초 접속자 흐름 A1~A4, B1~B3)
+
+## 현재 흐름 (컨셉 C, 2026-12-07)
+
+1. 대기 화면: 방(힙 엔진)이 `heap:ready`를 보낼 때까지 덮고 스크롤을 막는다 (`loading-screen.tsx`).
+2. 스크롤 글 **3단계**: `memories`(01 · MEMORIES), `comfort`, `together`. 단계마다 글 하나와 가구 묶음이 떨어진다 (`story.ts`의 `STEPS`, `TIMELINE`).
+3. "Ready to Start?": 보일 때 클릭하거나 키를 누르면 방 안으로 확대된다.
+4. 방 안 둘러보기 (`room-tour.tsx`). 오른쪽 위 메뉴에서 함께 있기 팝업(`together-popup.tsx`)을 연다.
+5. Esc: 언제든 온보딩을 끝내고 방 안으로 들어간다.
+- GA로 보내는 `onboarding_step` 값은 `memories`, `comfort`, `together`, `ready`, `enter`, `skip` (`docs/dev/analytics.md`).
 
 ## 화면
 
