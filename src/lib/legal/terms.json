@@ -1,0 +1,148 @@
+{
+  "title": { "ko": "서비스 이용약관", "en": "Terms of Service" },
+  "intro": [
+    {
+      "ko": "이 약관은 MEMOAMO(이하 \"서비스\")를 운영하는 운영팀(이하 \"운영자\")과 서비스를 이용하는 사람(이하 \"이용자\") 사이의 권리와 의무를 정합니다.",
+      "en": "These terms set out the rights and duties between the MEMOAMO operating team (the \"Operator\"), which runs MEMOAMO (the \"Service\"), and the people who use it (\"Users\")."
+    },
+    { "ko": "시행일: 확정 예정", "en": "Effective date: to be announced" }
+  ],
+  "sections": [
+    {
+      "title": { "ko": "1. 서비스", "en": "1. The Service" },
+      "blocks": [
+        {
+          "p": {
+            "ko": "서비스는 크리에이터와 구독자(팬)가 1:1로 소통하는 공간입니다. 채팅, 쪽지, 방명록, 미니게임과 순위, 크리에이터의 방(미니룸) 같은 기능을 제공합니다. 기능은 운영 사정에 따라 추가, 변경, 중단될 수 있습니다.",
+            "en": "The Service is a place where creators and subscribers (fans) talk one to one. It offers features such as chat, notes, a guestbook, minigames with rankings, and creators' rooms (mini rooms). Features may be added, changed or stopped depending on how the Service is run."
+          }
+        }
+      ]
+    },
+    {
+      "title": { "ko": "2. 계정과 역할", "en": "2. Accounts and roles" },
+      "blocks": [
+        {
+          "ul": [
+            { "ko": "이메일, 닉네임, 비밀번호로 가입합니다. 정확한 정보를 입력해야 하고, 비밀번호는 스스로 안전하게 관리해야 합니다.", "en": "You sign up with an email, a nickname and a password. Give accurate information and keep your password safe." },
+            { "ko": "역할은 관리자, 크리에이터, 구독자 세 가지입니다. 역할에 따라 쓸 수 있는 기능이 다릅니다.", "en": "There are three roles: admin, creator and subscriber. The features you can use depend on your role." },
+            { "ko": "가입할 때 만 14세 이상인지 묻습니다. 만 14세 미만이라고 답한 이용자는 채팅, 쪽지, 방명록을 쓸 수 없습니다.", "en": "At sign-up we ask whether you are 14 or older. Users who answer that they are under 14 cannot write chats, notes or guestbook entries." },
+            { "ko": "다른 사람의 계정을 쓰거나 계정을 다른 사람에게 넘겨서는 안 됩니다.", "en": "Do not use another person's account or hand your account over to someone else." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": { "ko": "3. 이용자가 지킬 일", "en": "3. What Users must do" },
+      "blocks": [
+        {
+          "p": {
+            "ko": "다음 내용을 쓰거나 하는 것은 금지됩니다.",
+            "en": "The following is not allowed."
+          }
+        },
+        {
+          "ul": [
+            { "ko": "욕설, 비난, 혐오, 괴롭힘, 성희롱 같은 다른 사람을 해치는 글", "en": "Posts that hurt others, such as insults, blame, hate, harassment or sexual remarks" },
+            { "ko": "전화번호, 이메일, 메신저·SNS 아이디 같은 연락처를 주고받는 일", "en": "Exchanging contact information such as phone numbers, emails or messenger/SNS IDs" },
+            { "ko": "다른 사람의 개인정보를 허락 없이 올리는 일", "en": "Posting another person's personal information without permission" },
+            { "ko": "법령을 어기는 글이나 행동, 서비스를 속이거나 방해하는 행동(자동 확인을 피하려는 글 포함)", "en": "Posts or acts that break the law, and acts that deceive or disrupt the Service (including posts meant to avoid the automatic check)" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": { "ko": "4. 글과 권리", "en": "4. Posts and rights" },
+      "blocks": [
+        {
+          "ul": [
+            { "ko": "이용자가 쓴 글의 책임은 쓴 사람에게 있습니다.", "en": "The author is responsible for what they write." },
+            { "ko": "글의 저작권은 쓴 사람에게 있습니다. 운영자는 서비스를 운영하고 보여 주는 데 필요한 범위에서만 글을 쓸 수 있습니다.", "en": "The author keeps the copyright to a post. The Operator may use posts only as needed to run and display the Service." },
+            { "ko": "본인이 쓴 메시지는 정해진 시간 안에 삭제할 수 있습니다. 삭제할 수 있는 시간과 글자 수, 쓰는 간격은 서비스 화면에 안내합니다.", "en": "You can delete your own messages within a set time. The time limit, length limits and writing intervals are shown in the Service." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": { "ko": "5. 자동 확인, 신고, 제재", "en": "5. Automatic review, reports and sanctions" },
+      "blocks": [
+        {
+          "ul": [
+            { "ko": "구독자가 쓴 글은 공개되기 전에 자동으로 확인됩니다. 규칙을 어기면 글이 공개되지 않고 경고가 쌓일 수 있습니다.", "en": "Subscribers' posts are checked automatically before they are published. A post that breaks the rules may be withheld and may add a warning." },
+            { "ko": "크리에이터나 관리자가 글을 신고하면 그 글은 삭제된 것으로 표시되고 경고가 쌓입니다.", "en": "If a creator or admin reports a post, it is shown as removed and a warning is added." },
+            { "ko": "경고가 3회 이상이 되면 채팅, 쪽지, 방명록 쓰기가 자동으로 막힙니다. 크리에이터나 관리자가 검토해 차단을 유지하거나 풀 수 있고, 차단된 이용자는 재검토를 요청할 수 있습니다.", "en": "At three or more warnings, writing chats, notes and guestbook entries is blocked automatically. A creator or admin reviews the block and may keep or lift it, and a blocked user can ask for a re-review." },
+            { "ko": "자동 확인은 틀릴 수 있습니다. 잘못 판단됐다고 생각하면 재검토를 요청해 주세요.", "en": "The automatic review can be wrong. If you think a decision was mistaken, please ask for a re-review." },
+            { "ko": "자동 확인과 개인정보 처리에 대한 자세한 내용은 개인정보 처리방침에 있습니다.", "en": "Details about the automatic review and how personal information is handled are in the Privacy Policy." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": { "ko": "6. 크리에이터", "en": "6. Creators" },
+      "blocks": [
+        {
+          "ul": [
+            { "ko": "크리에이터는 자기 방에서 생긴 위반 글, 신고한 글, 경고·차단 상태 같은 정보를 볼 수 있습니다. 이 정보는 서비스를 운영하는 목적으로만 쓰고 밖으로 알리거나 다른 곳에 쓰면 안 됩니다.", "en": "Creators can see information from their own room, such as rule-breaking posts, posts they reported, and warning and block status. They may use it only to run their room and must not share it or use it elsewhere." },
+            { "ko": "크리에이터는 이 약관과 커뮤니티 규칙에 맞게 방을 운영해야 합니다.", "en": "Creators must run their room in line with these terms and the community rules." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": { "ko": "7. 유료 기능", "en": "7. Paid features" },
+      "blocks": [
+        {
+          "p": {
+            "ko": "유료 기능이 있으면 가격, 결제 방법, 환불 조건은 해당 화면에서 따로 안내합니다. 법령이 정한 이용자의 권리는 이 약관으로 줄어들지 않습니다.",
+            "en": "If a feature is paid, its price, payment method and refund terms are shown on the relevant screen. These terms do not reduce any User rights set by law."
+          }
+        }
+      ]
+    },
+    {
+      "title": { "ko": "8. 탈퇴와 이용 제한", "en": "8. Leaving and restrictions" },
+      "blocks": [
+        {
+          "ul": [
+            { "ko": "이용자는 로그인한 뒤 마이페이지의 \"탈퇴 및 계정 삭제\" 버튼으로 언제든 탈퇴할 수 있습니다. 탈퇴하면 계정과 작성한 글이 삭제되고 되돌릴 수 없습니다.", "en": "After signing in, a User can leave at any time with the \"Delete account\" button on My Page. Leaving deletes the account and its posts and cannot be undone." },
+            { "ko": "경고나 차단 기록이 있는 계정은 탈퇴한 뒤 일정 기간 일부 정보가 보관됩니다. 보관하는 정보와 기간은 개인정보 처리방침에 있습니다.", "en": "For accounts with warnings or blocks, some information is kept for a set period after leaving. What is kept and for how long is in the Privacy Policy." },
+            { "ko": "운영자는 이 약관을 크게 어기거나 서비스 운영을 방해하는 이용자의 이용을 제한할 수 있습니다.", "en": "The Operator may restrict Users who seriously break these terms or disrupt the Service." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": { "ko": "9. 책임의 범위", "en": "9. Limits of responsibility" },
+      "blocks": [
+        {
+          "ul": [
+            { "ko": "운영자는 서비스를 있는 그대로 제공하며, 점검, 장애, 외부 서비스의 문제로 서비스가 멈추거나 달라질 수 있습니다.", "en": "The Service is provided as it is, and it may stop or change because of maintenance, outages or problems with outside services." },
+            { "ko": "이용자끼리 또는 이용자와 크리에이터 사이에서 생긴 다툼은 당사자가 먼저 풀어야 합니다. 운영자의 고의나 과실로 생긴 손해에 대한 책임은 법령에 따릅니다.", "en": "Disputes between Users, or between a User and a creator, should first be settled by the parties. The Operator's liability for harm caused by its intent or negligence follows the law." }
+          ]
+        }
+      ]
+    },
+    {
+      "title": { "ko": "10. 문의와 분쟁", "en": "10. Contact and disputes" },
+      "blocks": [
+        {
+          "p": {
+            "ko": "문의 연락처: 확정 예정. 이 약관은 대한민국 법령에 따르며, 분쟁이 생기면 법령이 정한 관할 법원에서 다룹니다.",
+            "en": "Contact: to be announced. These terms are governed by the laws of the Republic of Korea, and disputes are handled by the court that has jurisdiction under the law."
+          }
+        }
+      ]
+    },
+    {
+      "title": { "ko": "11. 약관 변경", "en": "11. Changes to these terms" },
+      "blocks": [
+        {
+          "p": {
+            "ko": "약관이 바뀌면 시행 전에 서비스 화면으로 알립니다. 바뀐 약관이 시행된 뒤에도 서비스를 계속 이용하면 바뀐 약관에 동의한 것으로 봅니다. 동의하지 않으면 탈퇴할 수 있습니다.",
+            "en": "If these terms change, we will tell you on the Service before the change takes effect. Continuing to use the Service after the change means you accept the new terms. If you do not agree, you can leave."
+          }
+        }
+      ]
+    }
+  ]
+}

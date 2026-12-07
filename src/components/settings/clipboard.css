@@ -330,6 +330,67 @@
   font-size: calc(22 * var(--u));
   color: #a3261b;
 }
+/* 붉은 단추: 되돌릴 수 없는 동작 (탈퇴 안내창의 삭제) */
+.cb-btn.danger {
+  background: #a3261b;
+  border-color: #a3261b;
+  color: #fff;
+}
+.cb-btn.danger:hover {
+  background: #8a1f16;
+}
+
+/* ─── 탈퇴 안내창 (native dialog) ─── */
+.cb-dialog {
+  width: min(calc(560 * var(--u)), 92vw);
+  padding: 0;
+  border: calc(2 * var(--u)) solid #2a2422;
+  border-radius: calc(5 * var(--u));
+  background: #fff;
+  color: var(--brown);
+}
+.cb-dialog::backdrop {
+  background: rgba(42, 36, 34, 0.55);
+}
+.cb-dialog-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  padding: calc(28 * var(--u));
+}
+.cb-dialog-title {
+  margin: 0;
+  font-size: calc(26 * var(--u));
+  font-weight: 700;
+}
+.cb-dialog-text {
+  margin: 0;
+  font-size: calc(19 * var(--u));
+  line-height: 1.5;
+}
+.cb-dialog-strong {
+  font-weight: 700;
+  color: #a3261b;
+}
+.cb-dialog-list {
+  margin: 0;
+  padding-left: calc(24 * var(--u));
+  font-size: calc(19 * var(--u));
+  line-height: 1.5;
+}
+.cb-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(12 * var(--u));
+  margin-top: calc(8 * var(--u));
+}
+.cb-dialog-actions .cb-btn {
+  width: auto;
+  min-width: calc(150 * var(--u));
+  padding: 0 calc(18 * var(--u));
+}
+
 /* 금색 단추: 새로 시작하는 동작 (마이페이지 public 의 CREATE MY ROOM, Figma "MYPAGE - public") */
 .cb-btn.gold {
   background: #b68207;
