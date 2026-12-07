@@ -8,7 +8,7 @@ MEMOAMO(가제 CMMS, Creator Message Management System)의 기획 문서 모음�
 | [02-features.md](./02-features.md) | 기능 범위, MVP, 기능별 상세 |
 | [03-tech-stack.md](./03-tech-stack.md) | Next.js 기반 기술 설계 초안, 실시간 구조 비교 |
 | [04-roadmap-and-team.md](./04-roadmap-and-team.md) | 역할 분담, 진행 순서, 리스크, 결정 사항 |
-| [05-github-workflow.md](./05-github-workflow.md) | 브랜치 규칙, GitHub Actions, GitHub Projects 운영 |
+| [05-github-workflow.md](./05-github-workflow.md) | 브랜치 규칙, GitHub Actions, GitHub Projects 운영, QA 보드 |
 | [06-auth.md](./06-auth.md) | 인증 방식 비교 (Better Auth, Supabase Auth, Clerk) |
 | [07-database.md](./07-database.md) | 데이터베이스 선택 이유 (관계형, PostgreSQL) |
 | [08-design.md](./08-design.md) | 현재 화면의 디자인 토큰, 컴포넌트, 사용자 흐름, Figma 파일 구조 |
