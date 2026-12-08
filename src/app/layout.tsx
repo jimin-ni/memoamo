@@ -4,6 +4,7 @@ import "./globals.css";
 import { nunito, oswald, titleAir, titleFit, titleMax } from "@/app/fonts/brand";
 import { pretendard } from "@/app/fonts/onboarding";
 import { LanguageSync } from "@/components/language-sync";
+import { AutoFullscreen } from "@/components/auto-fullscreen";
 
 // 링크 미리보기 기본 그림은 같은 폴더의 opengraph-image.png 이고, 방 링크는 room/[roomId] 의 그림이 덮어쓴다.
 export const metadata: Metadata = {
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-full flex-col">
         <LanguageSync />
+        <AutoFullscreen />
         {children}
       </body>
     </html>

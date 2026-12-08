@@ -120,7 +120,7 @@ export const HEAP_FUNNEL_POLICY = {
   claimAttemptsPer10Min: 10,
 
   // /rooms의 추천 방. 이 slug 목록을 바꾸면 된다. 없는 방은 건너뛴다.
-  featuredSlugs: ["lovesoo", "dname", "sample"],
+  featuredSlugs: ["lovesoo", "david", "sample"],
   roomsFollowedMax: 30,
   roomsFeaturedMax: 12,
   roomsSearchMax: 24,

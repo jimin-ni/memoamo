@@ -34,7 +34,7 @@
 .heap-room, .heap-room * { box-sizing: content-box; }
 .heap-room #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 /* 집어 든 카드 (engine/card-view.js). 엔진이 시안 px 크기의 카드를 translate + scale 로 3D 카드 자리에 맞춘다. */
-.heap-room #cardview { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: pointer; perspective: 1400px; } /* 원근: 뒤집을 때 당긴 가장자리가 다가와 도는 방향이 보인다 */
+.heap-room #cardview { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: var(--cur-pointer); perspective: 1400px; } /* 원근: 뒤집을 때 당긴 가장자리가 다가와 도는 방향이 보인다 */
 .heap-room #cardview[hidden] { display: none; }
 .heap-room #cardview .cv-card { position: relative; transform-style: preserve-3d; transition: transform 0.35s ease; }
 .heap-room #cardview .cv-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
@@ -42,7 +42,7 @@
 .heap-room #cardview .cv-back { transform: rotateY(180deg); }
 .heap-room #cardview .cv-photo { object-fit: cover; background: #2b2530; }
 .heap-room #cardview .cv-text { color: #000; line-height: 1; white-space: nowrap; transform: translateY(-50%); }
-.heap-room #cardview .cv-link { cursor: pointer; }
+.heap-room #cardview .cv-link { cursor: var(--cur-pointer); }
 .heap-room #cardview .cv-link:focus-visible { outline: 3px solid var(--clay); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .heap-room #cardview .cv-card { transition: none; } }
 .heap-room .hud {
@@ -73,7 +73,7 @@
 .heap-room #hint[data-k="held"] { top: 14%; transform: translate(-50%, 0); }
 .heap-room.editing #hint { display: none; }
 /* 단추: 가이드의 button-primary (짙은 갈색 바탕, 흰 글자, 4px 모서리, 35px 높이, 대문자 Nunito Extra Bold) */
-.heap-room .btn { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; height: 33px; font: 800 15px/1 var(--cp-ui); text-transform: uppercase; letter-spacing: 0.02em; color: var(--cp-white); background: var(--cp-ink); border: 1px solid #000; border-radius: 4px; padding: 0 12px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.heap-room .btn { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; height: 33px; font: 800 15px/1 var(--cp-ui); text-transform: uppercase; letter-spacing: 0.02em; color: var(--cp-white); background: var(--cp-ink); border: 1px solid #000; border-radius: 4px; padding: 0 12px; cursor: var(--cur-pointer); text-decoration: none; white-space: nowrap; }
 .heap-room .btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--cp-ink-soft); }
 /* 보조 단추: 가이드의 button-secondary-outline (흰 바탕, 갈색 글자와 테두리) */
 .heap-room .btn.ghost { background: var(--cp-white); color: var(--cp-ink); border-color: var(--cp-ink); }
@@ -82,16 +82,16 @@
 .heap-room .btn[hidden] { display: none; }
 .heap-room .btn:focus-visible { outline: 2px solid var(--cp-white); outline-offset: 2px; box-shadow: 0 0 0 4px var(--cp-ink); }
 /* 쪽지 트리: 나온 쪽지 옆의 ‹ › (tree.js). HUD 는 pointer-events 가 꺼져 있어 단추만 받는다. */
-.heap-room .tree-step { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--cp-ink); border-radius: 4px; font: 700 28px/1 var(--cp-ui); color: var(--cp-ink); background: var(--cp-white); cursor: pointer; }
+.heap-room .tree-step { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--cp-ink); border-radius: 4px; font: 700 28px/1 var(--cp-ui); color: var(--cp-ink); background: var(--cp-white); cursor: var(--cur-pointer); }
 .heap-room .tree-step.prev { left: max(16px, env(safe-area-inset-left, 0px)); }
 .heap-room .tree-step.next { right: max(16px, env(safe-area-inset-right, 0px)); }
 .heap-room .tree-step[hidden] { display: none; }
 .heap-room .tree-step:focus-visible { outline: 2px solid var(--cp-white); outline-offset: 2px; box-shadow: 0 0 0 4px var(--cp-ink); }
 /* 임시 디버그 사이드바 (debug-flags.js). 오른쪽 가장자리, ‹ › 단추보다 위. */
 .heap-room .debug-side { position: absolute; top: 22%; right: 0; display: flex; align-items: flex-start; pointer-events: auto; z-index: 30; }
-.heap-room .debug-tab { writing-mode: vertical-rl; font: 600 12px var(--ui); color: var(--paper); background: rgba(47, 44, 36, 0.78); border: 0; border-radius: 8px 0 0 8px; padding: 12px 6px; cursor: pointer; }
+.heap-room .debug-tab { writing-mode: vertical-rl; font: 600 12px var(--ui); color: var(--paper); background: rgba(47, 44, 36, 0.78); border: 0; border-radius: 8px 0 0 8px; padding: 12px 6px; cursor: var(--cur-pointer); }
 .heap-room .debug-body { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: rgba(47, 44, 36, 0.88); border-radius: 0 0 0 10px; }
-.heap-room .debug-body button { font: 600 13px var(--ui); color: var(--paper); background: rgba(243, 234, 219, 0.12); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; text-align: left; white-space: nowrap; }
+.heap-room .debug-body button { font: 600 13px var(--ui); color: var(--paper); background: rgba(243, 234, 219, 0.12); border: 0; border-radius: 999px; padding: 8px 14px; cursor: var(--cur-pointer); text-align: left; white-space: nowrap; }
 .heap-room .debug-body button[aria-pressed="true"] { background: var(--clay); }
 .heap-room .debug-side button:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 .heap-room .debug-select { display: flex; align-items: center; gap: 8px; font: 600 13px var(--ui); color: var(--paper); padding: 4px 6px; white-space: nowrap; }
@@ -141,7 +141,7 @@
 .heap-room #player.fit { transform: none; display: block; }
 .heap-room #player.fit .player-bar { position: absolute; transform: translateY(-100%); }
 .heap-room #player.fit #player-title { display: none; }
-.heap-room #player-shade { position: absolute; inset: 0; cursor: pointer; }
+.heap-room #player-shade { position: absolute; inset: 0; cursor: var(--cur-pointer); }
 .heap-room #player-shade[hidden] { display: none; }
 /* the player's title bar reaches up to the HUD's meta line, so that line steps aside while the player is open */
 .heap-room:has(#player:not([hidden])) .who .meta { visibility: hidden; }
@@ -177,7 +177,7 @@
 .heap-room .bubble a { color: var(--clay); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .heap-room .bubble small { color: rgba(47, 44, 36, 0.62); font-size: 12px; overflow-wrap: anywhere; }
 .heap-room .bubble img { width: 120px; border-radius: 4px; }
-.heap-room .bubble .copy { align-self: flex-start; font: 600 12px var(--ui); border: 1px solid var(--clay); color: var(--clay); background: none; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.heap-room .bubble .copy { align-self: flex-start; font: 600 12px var(--ui); border: 1px solid var(--clay); color: var(--clay); background: none; border-radius: 4px; padding: 4px 10px; cursor: var(--cur-pointer); }
 .heap-room .email { user-select: all; }
 /* PC 링크 목록과 기념품 패널: 말풍선 꼴의 줄을 패널 폭에 맞춘다 */
 .heap-room .pc-list .bubble { align-self: stretch; max-width: none; }
@@ -192,7 +192,7 @@
 .heap-room .pc-row:last-child { border-bottom: 0; }
 .heap-room .pc-label { grid-area: label; font: 500 15px/1.3 var(--font-display); text-transform: uppercase; color: var(--pc-ink); overflow-wrap: anywhere; }
 .heap-room .pc-value { grid-area: value; min-width: 0; font: 400 14px/1.35 var(--font-oc-body), var(--font-text); color: #6b625b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.heap-room .pc-btn { grid-area: btn; display: inline-flex; align-items: center; justify-content: center; min-width: 92px; height: 30px; padding: 0 12px; border: 1.5px solid #2a2422; border-radius: 4px; background: #fff; color: var(--pc-brown); font: 700 12px/1 var(--font-nunito), var(--font-oc-body), sans-serif; letter-spacing: 0.02em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.15s; }
+.heap-room .pc-btn { grid-area: btn; display: inline-flex; align-items: center; justify-content: center; min-width: 92px; height: 30px; padding: 0 12px; border: 1.5px solid #2a2422; border-radius: 4px; background: #fff; color: var(--pc-brown); font: 700 12px/1 var(--font-nunito), var(--font-oc-body), sans-serif; letter-spacing: 0.02em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: var(--cur-pointer); transition: background-color 0.15s; }
 .heap-room .pc-btn:hover { background: #f3ebe4; }
 .heap-room .pc-btn:focus-visible { outline: 2px solid var(--pc-brown); outline-offset: 2px; }
 .heap-room .pc-empty { margin: 0; font: 400 14px/1.45 var(--font-oc-body), var(--font-text); color: #6b625b; }
@@ -213,7 +213,7 @@
 .heap-room .big { font-family: var(--hand); font-size: 48px; text-align: center; color: var(--clay); line-height: 1; }
 .heap-room .note { margin: 0; font: 600 13px/1.4 var(--cp-ui); color: var(--cp-ash); }
 .heap-room .note a { color: var(--cp-ink); font-weight: 800; }
-.heap-room .note .link-btn { font: inherit; font-weight: 800; color: var(--cp-ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.heap-room .note .link-btn { font: inherit; font-weight: 800; color: var(--cp-ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: var(--cur-pointer); }
 /* 다녀간 뒤 바뀐 방의 점 */
 .heap-room .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--cp-ink); margin-left: 8px; vertical-align: middle; }
 .heap-room .note .dot { margin: 0 6px 0 0; }
@@ -234,7 +234,7 @@
 .heap-room.editing #scene { left: var(--ed-l); top: 0; width: calc(100% - var(--ed-l) - var(--ed-r)); height: 100%; }
 .heap-room.editing .hud, .heap-room.editing #toast { display: none; }
 .heap-room .btn.small { height: 27px; font-size: 12px; padding: 0 10px; }
-.heap-room .btn:disabled { opacity: 0.45; cursor: default; }
+.heap-room .btn:disabled { opacity: 0.45; cursor: var(--cur-default); }
 .heap-room .ed-top {
   position: absolute; top: 8px; left: calc(var(--ed-l) + (100% - var(--ed-l) - var(--ed-r)) / 2); transform: translateX(-50%); z-index: 3;
   max-width: calc(100% - var(--ed-l) - var(--ed-r) - 24px); height: 44px; box-sizing: border-box;
@@ -252,9 +252,9 @@
   position: absolute; top: calc(var(--ed-top) + 4px); z-index: 8; width: 220px; box-sizing: border-box;
   display: flex; flex-direction: column; padding: 4px; border-radius: 4px; background: var(--paper); border: 2px solid var(--olive); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
-.heap-room .ed-menu button { display: flex; justify-content: space-between; align-items: center; font: 600 13px var(--ui); color: var(--ink); background: none; border: 0; border-radius: 4px; padding: 7px 10px; text-align: left; cursor: pointer; }
+.heap-room .ed-menu button { display: flex; justify-content: space-between; align-items: center; font: 600 13px var(--ui); color: var(--ink); background: none; border: 0; border-radius: 4px; padding: 7px 10px; text-align: left; cursor: var(--cur-pointer); }
 .heap-room .ed-menu button:hover:not(:disabled) { background: rgba(86, 83, 68, 0.12); }
-.heap-room .ed-menu button:disabled { opacity: 0.45; cursor: default; }
+.heap-room .ed-menu button:disabled { opacity: 0.45; cursor: var(--cur-default); }
 .heap-room .ed-menu button:focus-visible { outline: 2px solid var(--clay); }
 .heap-room .ed-menu kbd { font: 11px var(--ui); color: rgba(47, 44, 36, 0.55); }
 /* 좁은 방 자리: 위 막대의 저장 상태 글을 덜어 낸다 */
@@ -297,11 +297,11 @@
 .heap-room .ed-btn {
   display: inline-flex; align-items: center; justify-content: center; width: calc(206 * var(--u)); min-height: calc(41 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u));
   font: 700 calc(17 * var(--u)) / 1.1 var(--cp-ui); text-transform: uppercase; letter-spacing: 0.02em; color: var(--cp-ink); text-align: center;
-  background: #fff; border: 1px solid #000; border-radius: calc(5 * var(--u)); cursor: pointer;
+  background: #fff; border: 1px solid #000; border-radius: calc(5 * var(--u)); cursor: var(--cur-pointer);
 }
 .heap-room .ed-btn:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--cp-cream); }
 .heap-room .ed-btn[aria-pressed="true"] { background: var(--cp-ink); color: #fff; border-color: #000; }
-.heap-room .ed-btn:disabled { opacity: 0.45; cursor: default; }
+.heap-room .ed-btn:disabled { opacity: 0.45; cursor: var(--cur-default); }
 .heap-room .ed-btn:focus-visible, .heap-room .ed-cat:focus-visible, .heap-room .ed-side .ed-tile:focus-visible, .heap-room .ed-palcard:focus-visible, .heap-room .ed-acc-h:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
 .heap-room .ed-row2 { display: grid; grid-template-columns: repeat(2, calc(206 * var(--u))); column-gap: calc(108 * var(--u)); row-gap: calc(10 * var(--u)); }
 /* 글 칸: 시안의 290 × 40 */
@@ -318,7 +318,7 @@
 .heap-room .ed-cat {
   width: calc(212 * var(--u)); height: calc(212 * var(--u)); padding: calc(28 * var(--u)) calc(8 * var(--u)) 0;
   display: flex; flex-direction: column; align-items: center; gap: calc(14 * var(--u));
-  background: #fff; color: var(--cp-ink); border: 1px solid #9c8a82; border-radius: calc(5 * var(--u)); cursor: pointer;
+  background: #fff; color: var(--cp-ink); border: 1px solid #9c8a82; border-radius: calc(5 * var(--u)); cursor: var(--cur-pointer);
 }
 .heap-room .ed-cat:hover:not([aria-pressed="true"]) { border-color: var(--cp-ink); }
 .heap-room .ed-cat[aria-pressed="true"] { background: var(--cp-ink); color: #fff; border-color: var(--cp-ink); }
@@ -330,7 +330,7 @@
 /* 가구 칸: 그림만 보이고, 올리거나(초점) 고른 칸은 이름이 덮인다 (시안의 BED A) */
 .heap-room .ed-side .ed-tile {
   position: relative; width: calc(212 * var(--u)); height: calc(212 * var(--u)); padding: calc(14 * var(--u)); display: grid; place-items: center; overflow: hidden;
-  background: #fff; color: #fff; border: 1px solid #9c8a82; border-radius: calc(5 * var(--u)); cursor: pointer;
+  background: #fff; color: #fff; border: 1px solid #9c8a82; border-radius: calc(5 * var(--u)); cursor: var(--cur-pointer);
 }
 .heap-room .ed-side .ed-tile img, .heap-room .ed-side .ed-tile .ed-pic { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; }
 .heap-room .ed-side .ed-tile .ed-pic { border-radius: calc(5 * var(--u)); background: #efebe9; }
@@ -341,7 +341,7 @@
 }
 .heap-room .ed-side .ed-tile:hover .ed-name, .heap-room .ed-side .ed-tile:focus-visible .ed-name, .heap-room .ed-side .ed-tile[aria-pressed="true"] .ed-name { opacity: 1; }
 .heap-room .ed-side .ed-tile[aria-pressed="true"] { border: 2px solid var(--cp-ink); }
-.heap-room .ed-side .ed-tile:disabled { opacity: 0.5; cursor: default; }
+.heap-room .ed-side .ed-tile:disabled { opacity: 0.5; cursor: var(--cur-default); }
 .heap-room .ed-side .ed-tile .ed-tag { position: absolute; right: calc(8 * var(--u)); top: calc(8 * var(--u)); padding: 0 calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--cp-ink); color: #fff; font-size: calc(16 * var(--u)); line-height: 1.5; }
 .heap-room .ed-side .ed-search { width: calc(290 * var(--u)); }
 .heap-room .ed-side .ed-credit { margin-top: calc(48 * var(--u)); font-size: calc(15 * var(--u)); color: var(--cp-ash); text-decoration: none; }
@@ -373,9 +373,9 @@
 
 /* 색: 카드 290 × 80, 줄무늬 위에 이름. 하나를 누르면 그것만 남고 아래에 자세히가 열린다 */
 .heap-room .ed-palgrid { grid-template-columns: repeat(2, calc(290 * var(--u))); column-gap: calc(24 * var(--u)); row-gap: calc(12 * var(--u)); }
-.heap-room .ed-palcard { position: relative; width: calc(290 * var(--u)); height: calc(80 * var(--u)); padding: 0; border: 0; background: #e8e4e2; cursor: pointer; overflow: hidden; }
+.heap-room .ed-palcard { position: relative; width: calc(290 * var(--u)); height: calc(80 * var(--u)); padding: 0; border: 0; background: #e8e4e2; cursor: var(--cur-pointer); overflow: hidden; }
 .heap-room .ed-palcard[aria-pressed="true"] { outline: calc(3 * var(--u)) solid var(--cp-ink); outline-offset: calc(2 * var(--u)); }
-.heap-room .ed-palcard:disabled { opacity: 0.5; cursor: default; }
+.heap-room .ed-palcard:disabled { opacity: 0.5; cursor: var(--cur-default); }
 .heap-room .ed-sw { position: absolute; inset: 0; display: flex; }
 .heap-room .ed-sw i { flex: 1; }
 .heap-room .ed-palname {
@@ -385,27 +385,27 @@
 .heap-room .ed-coldetail .ed-sub { margin-top: calc(14 * var(--u)); }
 .heap-room .ed-brand { display: flex; flex-direction: column; gap: calc(8 * var(--u)); margin-bottom: calc(10 * var(--u)); }
 .heap-room .ed-brandrow { display: flex; align-items: center; gap: calc(10 * var(--u)); }
-.heap-room .ed-brandrow input[type="color"] { width: calc(40 * var(--u)); height: calc(32 * var(--u)); padding: 0; border: 1px solid #8f7d75; border-radius: calc(4 * var(--u)); background: none; cursor: pointer; }
+.heap-room .ed-brandrow input[type="color"] { width: calc(40 * var(--u)); height: calc(32 * var(--u)); padding: 0; border: 1px solid #8f7d75; border-radius: calc(4 * var(--u)); background: none; cursor: var(--cur-pointer); }
 .heap-room .ed-brandrow input[type="text"] { width: calc(160 * var(--u)); font: calc(26 * var(--u)) var(--cp-ui); color: var(--cp-ink); background: none; border: 0; border-bottom: 1px solid transparent; padding: 0; }
 .heap-room .ed-brandrow input[type="text"]:focus-visible { outline: 0; border-bottom-color: var(--cp-ink); }
 .heap-room .ed-brandrow .ed-x { margin-left: 0; width: calc(30 * var(--u)); height: calc(30 * var(--u)); font-size: calc(24 * var(--u)); color: var(--cp-ink); }
 /* 직접 고르는 칸: 칸 전체가 그 색이고, 누르면 색 고르기가 열린다 (WALL, ACCENT, FLOOR, WOOD) */
 .heap-room .ed-wells { display: grid; grid-template-columns: repeat(2, calc(280 * var(--u))); column-gap: calc(34 * var(--u)); row-gap: calc(12 * var(--u)); margin-bottom: calc(10 * var(--u)); }
-.heap-room .ed-well { position: relative; height: calc(30 * var(--u)); display: flex; align-items: center; padding: 0 calc(10 * var(--u)); color: var(--cp-ink); cursor: pointer; }
+.heap-room .ed-well { position: relative; height: calc(30 * var(--u)); display: flex; align-items: center; padding: 0 calc(10 * var(--u)); color: var(--cp-ink); cursor: var(--cur-pointer); }
 .heap-room .ed-well.dark { color: #f2ece8; }
 .heap-room .ed-well span { font: calc(24 * var(--u)) / 1 var(--cp-ui); text-transform: uppercase; pointer-events: none; }
-.heap-room .ed-well input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.heap-room .ed-well input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: var(--cur-pointer); border: 0; padding: 0; }
 .heap-room .ed-well:has(input:focus-visible) { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
-.heap-room .ed-link { padding: 0; border: 0; background: none; font: 700 calc(16 * var(--u)) var(--cp-ui); color: var(--cp-ink); text-decoration: underline; cursor: pointer; }
-.heap-room .ed-link:disabled, .heap-room .ed-dot:disabled { opacity: 0.5; cursor: default; }
+.heap-room .ed-link { padding: 0; border: 0; background: none; font: 700 calc(16 * var(--u)) var(--cp-ui); color: var(--cp-ink); text-decoration: underline; cursor: var(--cur-pointer); }
+.heap-room .ed-link:disabled, .heap-room .ed-dot:disabled { opacity: 0.5; cursor: var(--cur-default); }
 .heap-room .ed-bdrow { display: flex; align-items: center; gap: calc(10 * var(--u)); }
-.heap-room .ed-dot { width: calc(30 * var(--u)); height: calc(30 * var(--u)); padding: 0; border: 1px solid #8f7d75; border-radius: 50%; cursor: pointer; }
+.heap-room .ed-dot { width: calc(30 * var(--u)); height: calc(30 * var(--u)); padding: 0; border: 1px solid #8f7d75; border-radius: 50%; cursor: var(--cur-pointer); }
 
 /* 펼침 목록 (VIEW VIDEO LIST, LINKS & CARDS): 위아래 선, 오른쪽 세모 */
 .heap-room .ed-acc { border-top: 1px solid #b59e94; border-bottom: 1px solid #b59e94; }
 .heap-room .ed-acc-h {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); padding: calc(10 * var(--u)) 0; text-align: left;
-  font: 400 calc(24 * var(--u)) / 1.2 var(--cp-display); text-transform: uppercase; color: var(--cp-ink); background: none; border: 0; cursor: pointer;
+  font: 400 calc(24 * var(--u)) / 1.2 var(--cp-display); text-transform: uppercase; color: var(--cp-ink); background: none; border: 0; cursor: var(--cur-pointer);
 }
 .heap-room .ed-acc-h span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heap-room .ed-acc-h i { flex: none; margin-right: calc(14 * var(--u)); width: 0; height: 0; border-left: calc(9 * var(--u)) solid transparent; border-right: calc(9 * var(--u)) solid transparent; border-top: calc(9 * var(--u)) solid #6b4a3d; }
@@ -420,12 +420,12 @@
 .heap-room .ed-rank li b { flex: none; font-variant-numeric: tabular-nums; }
 
 /* 바뀐 가구 고르기 목록(#ed-bar 의 모양 바꾸기)과 기능 말풍선의 작은 단추 */
-.heap-room .ed-chip { font: 12.5px var(--ui); color: var(--ink); background: #fff8ec; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; padding: 1px 9px; cursor: pointer; white-space: nowrap; }
+.heap-room .ed-chip { font: 12.5px var(--ui); color: var(--ink); background: #fff8ec; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; padding: 1px 9px; cursor: var(--cur-pointer); white-space: nowrap; }
 .heap-room .ed-chip[aria-pressed="true"] { background: var(--olive); color: var(--paper); border-color: var(--olive); }
-.heap-room .ed-chip:disabled { opacity: 0.5; cursor: default; }
+.heap-room .ed-chip:disabled { opacity: 0.5; cursor: var(--cur-default); }
 .heap-room .ed-tile {
   position: relative; flex: none; width: 86px; height: 86px; box-sizing: border-box; padding: 3px; display: flex; flex-direction: column; align-items: center; gap: 1px;
-  text-align: center; word-break: keep-all; font: 600 11.5px/1.2 var(--ui); color: var(--ink); background: #fff8ec; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; cursor: pointer;
+  text-align: center; word-break: keep-all; font: 600 11.5px/1.2 var(--ui); color: var(--ink); background: #fff8ec; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; cursor: var(--cur-pointer);
 }
 .heap-room .ed-tile img, .heap-room .ed-tile .ed-pic { flex: none; width: 76px; height: 56px; display: block; }
 .heap-room .ed-tile .ed-pic { border-radius: 4px; background: rgba(86, 83, 68, 0.08); }
@@ -433,14 +433,14 @@
 .heap-room .ed-tile .ed-tag { position: absolute; right: 3px; top: 3px; padding: 0 4px; border-radius: 4px; background: var(--clay); color: #fff; font-size: 10.5px; line-height: 1.5; }
 .heap-room .ed-tile:hover { border-color: var(--clay); }
 .heap-room .ed-tile[aria-pressed="true"] { border: 2px solid var(--clay); color: var(--clay); background: #fff; }
-.heap-room .ed-tile:disabled { opacity: 0.5; cursor: default; }
+.heap-room .ed-tile:disabled { opacity: 0.5; cursor: var(--cur-default); }
 .heap-room .ed-busy { position: absolute; left: calc(var(--ed-l) + (100% - var(--ed-l) - var(--ed-r)) / 2); top: calc(var(--ed-top) + 16px); transform: translateX(-50%); z-index: 6; margin: 0; padding: 6px 16px; border-radius: 4px; background: var(--ink); color: var(--paper); font-size: 14px; }
 .heap-room .ed-bar {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(-100% - 10px)); z-index: 4;
   display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 4px; background: var(--ink); white-space: nowrap;
 }
 .heap-room .ed-bar .lbl { font-size: 12px; color: var(--paper-dim); padding: 0 6px 0 4px; }
-.heap-room .ed-bar button { font: 600 13px var(--ui); color: var(--paper); background: #4a4338; border: 0; border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+.heap-room .ed-bar button { font: 600 13px var(--ui); color: var(--paper); background: #4a4338; border: 0; border-radius: 4px; padding: 5px 10px; cursor: var(--cur-pointer); }
 .heap-room .ed-bar button:hover, .heap-room .ed-bar button.fn { background: var(--clay); }
 .heap-room .ed-bar button:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
 /* 모양 바꾸기: 막대 위에 뜨는 같은 기능의 모양들 */
@@ -455,17 +455,17 @@
 .heap-room .ed-bar .ed-plbl i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(47, 44, 36, 0.35); }
 .heap-room .ed-bar .ed-pdots { display: inline-flex; gap: 3px; flex: none; }
 .heap-room .ed-bar .ed-pdots.mine { padding-left: 6px; border-left: 1px solid rgba(86, 83, 68, 0.3); }
-.heap-room .ed-bar .ed-paint .ed-pdot { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid rgba(47, 44, 36, 0.35); cursor: pointer; }
+.heap-room .ed-bar .ed-paint .ed-pdot { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid rgba(47, 44, 36, 0.35); cursor: var(--cur-pointer); }
 .heap-room .ed-bar .ed-paint .ed-pdot:hover { outline: 2px solid var(--clay); outline-offset: 1px; }
 .heap-room .ed-bar .ed-paint .ed-pdot[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
-.heap-room .ed-bar .ed-paint input[type="color"] { flex: none; width: 28px; height: 22px; padding: 0; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; background: none; cursor: pointer; }
+.heap-room .ed-bar .ed-paint input[type="color"] { flex: none; width: 28px; height: 22px; padding: 0; border: 1px solid rgba(86, 83, 68, 0.3); border-radius: 4px; background: none; cursor: var(--cur-pointer); }
 .heap-room .ed-bar .ed-paint .ed-preset { flex: none; padding: 2px 8px; font: 600 11.5px var(--ui); color: var(--clay); background: none; border: 1px solid var(--clay); border-radius: 4px; }
 .heap-room .ed-bar .ed-paint .ed-preset:hover { color: var(--paper); background: var(--clay); }
 .heap-room .ed-bar .ed-pnote { flex: none; font-size: 11px; color: rgba(47, 44, 36, 0.55); }
 /* 기능 표: 가구 윗면 위. 채운 표는 쓰는 중, 점선 + 는 달 수 있는 빈 가구 */
 .heap-room .ed-badge {
   position: absolute; left: 0; top: 0; z-index: 3; transform: translate(-50%, calc(-100% - 6px)); width: 24px; height: 24px; padding: 0; border-radius: 50%;
-  display: grid; place-items: center; font: 700 13px var(--ui); color: var(--clay); background: var(--paper); border: 2px dashed var(--clay); cursor: pointer;
+  display: grid; place-items: center; font: 700 13px var(--ui); color: var(--clay); background: var(--paper); border: 2px dashed var(--clay); cursor: var(--cur-pointer);
 }
 .heap-room .ed-badge.set { color: #fff; background: var(--clay); border: 2px solid var(--paper); }
 .heap-room .ed-badge:hover { transform: translate(-50%, calc(-100% - 6px)) scale(1.12); }
@@ -477,7 +477,7 @@
 }
 .heap-room .ed-bubble-head { display: flex; align-items: center; gap: 4px; }
 .heap-room .ed-kinds { display: flex; gap: 4px; flex-wrap: wrap; }
-.heap-room .ed-x { margin-left: auto; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.heap-room .ed-x { margin-left: auto; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 18px; line-height: 1; cursor: var(--cur-pointer); }
 .heap-room .ed-x:hover { background: rgba(86, 83, 68, 0.12); }
 .heap-room .ed-bubble .ed-fn { padding-top: 0; border-top: 0; }
 .heap-room .ed-bubble .note { margin: 0; }
@@ -496,7 +496,7 @@
 }
 .heap-room .ed-toast span { text-wrap: balance; }
 .heap-room .ed-toast button { flex: none; }
-.heap-room .ed-toast button { font: 600 13px var(--ui); color: var(--paper); background: var(--clay); border: 0; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.heap-room .ed-toast button { font: 600 13px var(--ui); color: var(--paper); background: var(--clay); border: 0; border-radius: 4px; padding: 4px 10px; cursor: var(--cur-pointer); }
 /* 꾸미기: 고른 가구에 기능을 달아 내용을 적는 칸 */
 .heap-room .ed-fn { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid #d4cbc7; }
 .heap-room .ed-fn b { font-size: 13px; }
@@ -533,7 +533,7 @@
 .heap-room.editing .setup-check, .heap-room.editing .setup-pill { left: 12px; top: calc(var(--ed-top) + 10px); }
 .heap-room .setup-check { width: 236px; box-sizing: border-box; padding: 10px 10px 8px; border-radius: 12px; background: rgba(243, 234, 219, 0.96); color: var(--ink); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
 .heap-room .setup-check h3 { margin: 0 0 6px; font-size: 14px; display: flex; align-items: center; gap: 4px; }
-.heap-room .setup-check h3 button { border: 0; background: none; cursor: pointer; color: rgba(47, 44, 36, 0.62); font: 12px var(--ui); padding: 1px 4px; border-radius: 4px; }
+.heap-room .setup-check h3 button { border: 0; background: none; cursor: var(--cur-pointer); color: rgba(47, 44, 36, 0.62); font: 12px var(--ui); padding: 1px 4px; border-radius: 4px; }
 .heap-room .setup-check h3 button:first-of-type { margin-left: auto; }
 .heap-room .setup-check h3 button:hover { background: rgba(86, 83, 68, 0.12); }
 .heap-room .setup-meter { height: 5px; border-radius: 3px; background: rgba(86, 83, 68, 0.18); overflow: hidden; margin-bottom: 6px; }
@@ -545,20 +545,20 @@
 .heap-room .setup-check li.done .setup-dot { background: var(--olive); color: var(--paper); }
 .heap-room .setup-label { min-width: 0; display: flex; flex-direction: column; }
 .heap-room .setup-label small { font-size: 11px; color: rgba(47, 44, 36, 0.55); overflow-wrap: anywhere; }
-.heap-room .setup-check li button { margin-left: auto; flex: none; border: 0; background: var(--clay); color: #fff; border-radius: 4px; padding: 1px 8px; cursor: pointer; font: 600 12px var(--ui); }
+.heap-room .setup-check li button { margin-left: auto; flex: none; border: 0; background: var(--clay); color: #fff; border-radius: 4px; padding: 1px 8px; cursor: var(--cur-pointer); font: 600 12px var(--ui); }
 /* 완료 안내: 4초 보인 뒤 0.6초에 걸쳐 사라진다 (setup-checklist.tsx 의 DONE_SHOW_MS, DONE_FADE_MS) */
 .heap-room .setup-done p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; }
 .heap-room .setup-done { animation: setup-done-in 0.25s ease-out; transition: opacity 0.6s ease, transform 0.6s ease; }
 .heap-room .setup-done.leaving { opacity: 0; transform: translateY(-6px); }
 @keyframes setup-done-in { from { opacity: 0; transform: translateY(4px); } }
-.heap-room .setup-pill { position: absolute; overflow: hidden; border: 0; border-radius: 4px; padding: 6px 14px 8px; background: rgba(243, 234, 219, 0.96); color: var(--ink); font: 600 13px var(--ui); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+.heap-room .setup-pill { position: absolute; overflow: hidden; border: 0; border-radius: 4px; padding: 6px 14px 8px; background: rgba(243, 234, 219, 0.96); color: var(--ink); font: 600 13px var(--ui); cursor: var(--cur-pointer); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
 .heap-room .setup-pill i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--olive); }
 
 /* 공유 (J5, share-button.tsx): 글자 없는 아이콘 단추. 바닥에서 띄워 가운데에 두고 위아래로 20px 오르내린다. 마우스를 올리면 멈춘다 */
 .heap-room .share-fab {
   position: absolute; left: 50%; bottom: 88px; z-index: 4; pointer-events: auto;
   display: inline-flex; align-items: center; justify-content: center; padding: 12px; margin: 0;
-  border: 0; background: transparent; color: #EEE7E4; cursor: pointer;
+  border: 0; background: transparent; color: #EEE7E4; cursor: var(--cur-pointer);
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
   transform: translateX(-50%); animation: share-bob 2.4s ease-in-out infinite;
 }
@@ -586,10 +586,10 @@
 .heap-room .ch-inputrow textarea.ed-input { height: calc(40 * var(--u)); min-height: calc(40 * var(--u)); max-height: calc(200 * var(--u)); padding-top: calc(9 * var(--u)); resize: vertical; line-height: 1.4; font-family: var(--cp-ui); }
 .heap-room .ch-go {
   position: absolute; right: calc(4 * var(--u)); top: calc(4 * var(--u)); width: calc(32 * var(--u)); height: calc(32 * var(--u)); padding: 0;
-  font: 700 calc(18 * var(--u)) / 1 var(--cp-ui); color: var(--cp-ink); background: none; border: 0; border-radius: calc(4 * var(--u)); cursor: pointer;
+  font: 700 calc(18 * var(--u)) / 1 var(--cp-ui); color: var(--cp-ink); background: none; border: 0; border-radius: calc(4 * var(--u)); cursor: var(--cur-pointer);
 }
 .heap-room .ch-go:hover:not(:disabled) { background: var(--cp-cream); }
-.heap-room .ch-go:disabled { opacity: 0.45; cursor: default; }
+.heap-room .ch-go:disabled { opacity: 0.45; cursor: var(--cur-default); }
 .heap-room .ch-note { margin: calc(10 * var(--u)) 0 0 !important; overflow-wrap: anywhere; color: var(--cp-ink) !important; }
 .heap-room .ch-totals { margin: calc(12 * var(--u)) 0 0; font-size: calc(16 * var(--u)); color: var(--cp-ash); }
 .heap-room .ch-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -611,7 +611,7 @@
 .heap-room .ch-reels li.out .ch-title { text-decoration: line-through; opacity: 0.6; }
 /* 유튜브 영상 고르기: 이미 있거나 넣은 후보는 흐리게만 */
 .heap-room .ch-reels li.taken { opacity: 0.6; }
-.heap-room .ch-pick { display: flex; align-items: center; gap: calc(8 * var(--u)); cursor: pointer; }
+.heap-room .ch-pick { display: flex; align-items: center; gap: calc(8 * var(--u)); cursor: var(--cur-pointer); }
 .heap-room .ch-reels input[type="checkbox"] { flex: none; margin: 0; width: calc(20 * var(--u)); height: calc(20 * var(--u)); accent-color: var(--cp-ink); }
 .heap-room .ch-kind { flex: none; font: 500 calc(22 * var(--u)) / 1.2 var(--cp-display); text-transform: uppercase; color: #2a1a12; }
 .heap-room .ch-line { display: flex; flex-direction: column; width: 100%; min-width: 0; }
@@ -631,7 +631,7 @@
 .heap-room .ts-lab { font: 700 12px/13px var(--cp-ui); text-transform: uppercase; letter-spacing: 0.02em; color: var(--cp-ash); }
 .heap-room .ts-drag p { margin: 0; font: 600 13px/1.4 var(--cp-ui); text-align: center; text-wrap: balance; }
 .heap-room .ts-tints { display: flex; gap: 6px; }
-.heap-room .ts-tints button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--cp-hair); cursor: pointer; }
+.heap-room .ts-tints button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--cp-hair); cursor: var(--cur-pointer); }
 .heap-room .ts-tints button[aria-pressed="true"] { border-color: var(--cp-white); box-shadow: 0 0 0 2px var(--cp-ink); }
 .heap-room .ts-swatches button { width: 22px; height: 22px; }
 .heap-room .ts-size { display: flex; align-items: center; gap: 6px; font: 600 13px var(--cp-ui); color: var(--cp-ash); }
@@ -642,11 +642,11 @@
 .heap-room .ts-sig input:focus { border-bottom-color: var(--clay); }
 .heap-room .ts-sig input::placeholder { color: rgba(74, 64, 52, 0.45); }
 .heap-room .ts-seg { display: flex; border-radius: 4px; overflow: hidden; border: 1px solid var(--cp-ink); }
-.heap-room .ts-seg button { font: 700 13px var(--cp-ui); color: var(--cp-ink); background: transparent; border: 0; padding: 6px 12px; cursor: pointer; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heap-room .ts-seg button { font: 700 13px var(--cp-ui); color: var(--cp-ink); background: transparent; border: 0; padding: 6px 12px; cursor: var(--cur-pointer); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heap-room .ts-seg button + button { border-left: 1px solid var(--cp-ink); }
 .heap-room .ts-seg button[aria-pressed="true"] { background: var(--cp-ink); color: var(--cp-white); }
 .heap-room .ts-fonts { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
-.heap-room .ts-fonts button { flex: none; font-size: 20px; line-height: 1.1; color: var(--cp-ink); background: var(--cp-white); border: 1px solid var(--cp-hair); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+.heap-room .ts-fonts button { flex: none; font-size: 20px; line-height: 1.1; color: var(--cp-ink); background: var(--cp-white); border: 1px solid var(--cp-hair); border-radius: 4px; padding: 3px 10px; cursor: var(--cur-pointer); }
 .heap-room .ts-fonts button[aria-pressed="true"] { border-color: var(--cp-ink); box-shadow: inset 0 0 0 1px var(--cp-ink); }
 .heap-room .ts-count { font: 600 13px var(--cp-ui); font-variant-numeric: tabular-nums; color: var(--cp-ash); margin-right: auto; }
 .heap-room .ts-count.full { color: var(--cp-ink); font-weight: 800; }
@@ -655,7 +655,7 @@
 .heap-room #tree-tools { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: none; }
 .heap-room #tree-tools[hidden], .heap-room #tree-tools .btn[hidden] { display: none; }
 /* 애니메이션이 막고 있는 단추는 숨기지 않고 흐리게 둔다 (눌러도 아무 일이 없다) */
-.heap-room .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.heap-room .btn[aria-disabled="true"] { opacity: 0.45; cursor: var(--cur-default); }
 /* 답장 쓰기 (tree-owner.js): 글상자는 답장 종이 위에 정확히 겹치고, 자리와 기울기와 글자 크기는 엔진이 정한다. */
 .heap-room #tree-rsheet { position: absolute; inset: 0; pointer-events: none; }
 .heap-room #tree-rsheet[hidden] { display: none; }
@@ -665,9 +665,9 @@
 /* 답장 조작 줄은 쪽지 쓰기 판의 줄(.ts-ctl)과 같은 모양이다: 아래 가운데 */
 /* 쪽지함 목록 (tree-box.js) */
 .heap-room .tb-list { display: flex; flex-direction: column; gap: 6px; }
-.heap-room .tb-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 12px; text-align: left; font: 400 14px var(--cp-ui); color: var(--cp-ink); background: var(--cp-white); border: 1px solid var(--cp-hair); border-radius: 4px; cursor: pointer; }
+.heap-room .tb-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 12px; text-align: left; font: 400 14px var(--cp-ui); color: var(--cp-ink); background: var(--cp-white); border: 1px solid var(--cp-hair); border-radius: 4px; cursor: var(--cur-pointer); }
 .heap-room .tb-row:hover { border-color: var(--cp-ink); }
-.heap-room .tb-row[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.heap-room .tb-row[aria-disabled="true"] { opacity: 0.55; cursor: var(--cur-default); }
 .heap-room .tb-row:focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
 .heap-room .tb-meta { font: 600 13px var(--cp-ui); color: var(--cp-ash); }
 .heap-room .tb-text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

@@ -22,6 +22,17 @@
   --color-brand-gold-deep: #976500;
   --color-rewards-red: #ad2118;
   --color-rewards-red-deep: #9c1f16;
+  /* 새 소식 배지의 깜빡임 (3초에 한 번) */
+  --animate-alert-blink: alert-blink 3s ease-in-out infinite;
+  @keyframes alert-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
+  }
 }
 
 /* 글꼴 묶음 (src/app/fonts/brand.ts). 영문 글꼴이 먼저, 한글은 뒤 글꼴이 맡는다.
@@ -31,6 +42,9 @@
   --font-display: var(--font-oswald), var(--font-title-max), "Helvetica Neue", Arial, sans-serif;
   --font-display-sub: var(--font-oswald), var(--font-title-fit), "Helvetica Neue", Arial, sans-serif;
   --font-text: var(--font-nunito), var(--font-oc-body), "Helvetica Neue", Arial, sans-serif;
+  /* 커서 두 가지: 기본 화살표와 누를 수 있는 것 위의 손 (public/cursors). 그림을 못 읽으면 브라우저 커서를 쓴다 */
+  --cur-default: url("/cursors/default.svg") 4 3, default;
+  --cur-pointer: url("/cursors/pointer.svg") 13 2, pointer;
 }
 
 body {
@@ -57,5 +71,25 @@ body {
   h2,
   h3 {
     font-family: var(--font-display-sub);
+  }
+}
+
+/* 사이트 전체의 커서. 레이어 안이라 화면별 CSS 와 Tailwind 클래스가 이긴다 (그쪽도 var(--cur-pointer) 를 쓴다) */
+@layer base {
+  html {
+    cursor: var(--cur-default);
+  }
+  a[href],
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select,
+  label:has(> input[type="checkbox"], > input[type="radio"]) {
+    cursor: var(--cur-pointer);
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
   }
 }

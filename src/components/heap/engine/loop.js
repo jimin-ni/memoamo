@@ -1,6 +1,7 @@
 // 카메라 구도, 크기 맞춤, 프레임 루프.
 import * as THREE from 'three';
 import { HEAP_SIT_Y, SIT_LEGS, SETTLE_TIME, poseSettle } from './figure.js';
+import { stepAlertDots } from './chip.js';
 
 export function setupLoop(ctx) {
   const {
@@ -149,6 +150,7 @@ export function setupLoop(ctx) {
     if (ctx.toastTimer > 0 && (ctx.toastTimer -= rawDt) <= 0) $('toast').textContent = '';
     const blink = Math.sin(t * 3) > -0.2; // 휴대폰 가구의 화면 점 (fixtures.js)
     for (const d of ctx.build.phoneDots ?? []) d.visible = blink;
+    stepAlertDots(t); // 방명록, 쪽지 트리 위의 새 소식 표지 (chip.js)
     tickClock();
     const lampNow = Math.max(0, ctx.lampBase + Math.sin(t * 1.3) * 0.05);
     for (const l of ctx.build.lamps) if (l.light) l.light.intensity = l.fixed ?? lampNow; // 작은 빛(fixed)은 주인이 고른 세기 그대로

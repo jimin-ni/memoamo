@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { HEAP_SIT_Y } from './figure.js';
 
+// 집어 든 카드 앞면에서 누르면 뒤집히는 양옆 너비 (카드 가로 비율). 가운데 남는 자리는 두 번 눌러 재생한다 (card-view.js).
+export const FLIP_EDGE = 0.4;
+
 export function setupModes(ctx) {
   const {
     controls, me, SEAT, setHint, SIT_CAM, syncUI, requestPile, NEAR, settle, request, CLOSE, clampPlace,
@@ -56,10 +59,10 @@ export function setupModes(ctx) {
   }
   // dir 1: 왼쪽 가장자리를 앞으로 당겨 왼쪽으로 돈다 · -1: 오른쪽으로. heldTurn 은 반 바퀴를 센 값이라 도는 방향이 남는다
   function flip(dir = 1) { if (!ctx.held) return; ctx.heldTurn += dir; ctx.heldFlipped = !ctx.heldFlipped; }
-  // 집어 든 카드를 누른 자리(fx: 카드 가로의 0~1, 화면 기준). 앞면은 20 · 60 · 20 으로 나눠 양옆 20 만 뒤집고
-  // 가운데 60 은 두 번 눌러 재생한다 (card-view.js). 뒷면은 어디를 눌러도 뒤집는다. 누른 쪽으로 당겨 돈다.
+  // 집어 든 카드를 누른 자리(fx: 카드 가로의 0~1, 화면 기준). 앞면은 양옆 FLIP_EDGE 만 뒤집고
+  // 가운데는 두 번 눌러 재생한다 (card-view.js). 뒷면은 어디를 눌러도 뒤집는다. 누른 쪽으로 당겨 돈다.
   function flipAt(fx) {
-    if (!ctx.heldFlipped && fx >= 0.2 && fx <= 0.8) return;
+    if (!ctx.heldFlipped && fx >= FLIP_EDGE && fx <= 1 - FLIP_EDGE) return;
     flip(fx < 0.5 ? 1 : -1);
   }
   on($('flip'), 'click', () => flip());

@@ -11,7 +11,7 @@
 3. **브랜치에만 있는 번호가 있습니다.** `0026_heap_note_recheck.sql`, `0027_payments.sql`은 `yoon-claude/payment-cleanup`에 있고 `main`에는 없습니다. 이 둘이 병합되기 전에 다른 `0026`, `0027`을 만들지 않습니다.
 4. **`0022`는 비어 있습니다** (파일 없음). 러너는 번호가 건너뛰어도 문제없이 돕니다.
 5. **적용하면 팀원에게 알립니다.** 스키마가 바뀌면 `src/lib/schema.ts`도 맞추고, 각자 `npm run db:bubble`을 돌려야 합니다.
-6. **데이터를 가정하는 파일이 있습니다.** `0010`(lovesoo 방과 계정), `0025`(dname 방)는 해당 방이 없으면 실패하고 전체가 취소됩니다. 새 DB에서는 `npm run heap:seed` 등으로 방을 먼저 넣어야 합니다. 일회용 DB로 전체를 돌릴 때도 같습니다.
+6. **데이터를 가정하는 파일이 있습니다.** `0010`(lovesoo 방과 계정), `0025`(dname 방), `0029`(dname → david)는 해당 방이 없으면 실패하고 전체가 취소됩니다. 새 DB에서는 `npm run heap:seed` 등으로 방을 먼저 넣어야 합니다. 일회용 DB로 전체를 돌릴 때도 같습니다.
 7. **삭제가 따라가는 외래키.** 사용자를 지우면 대부분의 표가 `on delete cascade`로 함께 지워집니다 (일부는 `set null`). 새 표에 사용자 외래키를 넣을 때는 계정 삭제(`docs/dev/withdrawal.md`)에서 어떻게 되는지 정하세요. 탈퇴 후에도 남겨야 하는 표(`0028`)는 사용자 외래키를 두지 않습니다.
 8. **적용 전 확인.** 제약을 바꾸는 파일(`0023`처럼)은 기존 데이터가 새 제약에 걸리면 실패하고 전체가 취소됩니다. 공유 DB의 데이터를 먼저 세어 보세요.
 
@@ -47,3 +47,4 @@
 | 0026 | `0026_heap_note_recheck.sql` | **`yoon-claude/payment-cleanup`에만 있음.** 쪽지 재판정 칸 |
 | 0027 | `0027_payments.sql` | **`yoon-claude/payment-cleanup`에만 있음.** 결제 표 |
 | 0028 | `0028_withdrawn_accounts.sql` | 탈퇴 후 보관 정보 (이 브랜치) |
+| 0029 | `0029_dname_slug_david.sql` | dname 방 주소를 david 로 변경 (데이터 의존, 옛 주소는 `next.config.ts`가 새 주소로 보냄) |

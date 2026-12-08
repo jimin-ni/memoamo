@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { flat, makeCanvas, canvasTexture } from './draw.js';
 import { tone, mark } from './palette.js';
-import { makeChip } from './chip.js';
+import { makeAlertDot } from './chip.js';
 import { buildSnowGlobe, GLOBE_HEIGHT } from '../../snow-globe/model.js';
 import { buildLowTable, buildRug, RUG_DEFAULT } from './low-table.js';
 
@@ -70,8 +70,8 @@ export function setupFixtures(ctx) {
     pageL.rotation.z = 0.12; pageR.rotation.z = -0.12;
     const pen = box(0.015, 0.015, 0.16, tone(C, 'accent'), 0.14, by + 0.05, 0.02, { parent: g }); pen.rotation.y = 0.5;
     parts.push(pageL, pageR, pen);
-    // "새 방명록 N": 방 주인에게만, 아직 보지 않은 이름이 있을 때 공책 위에 뜬다 (live.js 가 칠하고 숨긴다). 누르면 방명록을 연다
-    const chip = makeChip(C.ink); chip.sp.position.y = by + 0.5; g.add(chip.sp); parts.push(chip.sp);
+    // 새 방명록 표지: 방 주인에게만, 아직 보지 않은 이름이 있을 때 공책 위에 빨간 원이 뜬다 (live.js 가 켜고 끈다). 누르면 방명록을 연다
+    const chip = makeAlertDot(); chip.sp.position.y = by + 0.4; g.add(chip.sp); parts.push(chip.sp);
     (build.gbChips ??= []).push(chip);
     ctx.paintGbChips?.();
     tap(build, it, 'guestbook', parts);

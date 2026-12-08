@@ -79,13 +79,13 @@ export function setupInput(ctx) {
     }
     if (ev.buttons) return;
     rayFrom(ev);
-    if (ctx.mode === 'sort') { canvas.style.cursor = ctx.shelf && ray.intersectObjects(ctx.shelf.albums.flatMap(a => [a.mesh, a.label]), false).length ? 'pointer' : 'default'; return; }
-    if (ctx.mode === 'globe') { canvas.style.cursor = ctx.globeHover(ray) ? 'pointer' : 'grab'; return; }
-    if (ctx.mode === 'room') { canvas.style.cursor = ray.intersectObjects([...ctx.build.slotMeshes, ...ctx.build.seatMeshes], false).length ? 'pointer' : ''; return; }
+    if (ctx.mode === 'sort') { canvas.style.cursor = ctx.shelf && ray.intersectObjects(ctx.shelf.albums.flatMap(a => [a.mesh, a.label]), false).length ? 'var(--cur-pointer)' : 'var(--cur-default)'; return; }
+    if (ctx.mode === 'globe') { canvas.style.cursor = ctx.globeHover(ray) ? 'var(--cur-pointer)' : 'grab'; return; }
+    if (ctx.mode === 'room') { canvas.style.cursor = ray.intersectObjects([...ctx.build.slotMeshes, ...ctx.build.seatMeshes], false).length ? 'var(--cur-pointer)' : ''; return; }
     if (ctx.mode !== 'sit' || ctx.camGoal) return;
     const hit = ray.intersectObjects([...pickables, ...ctx.build.slotMeshes], false)[0];
     ctx.hovered = hit && !ctx.held && hit.object.userData.card ? hit.object.userData.card : null;
-    canvas.style.cursor = hit ? 'pointer' : 'grab';
+    canvas.style.cursor = hit ? 'var(--cur-pointer)' : 'grab';
   });
   canvas.addEventListener('pointerup', ev => {
     const wasDrag = ctx.dragging;
