@@ -256,7 +256,7 @@ function Message({
     </>
   );
   const bubble = onClick ? (
-    <button type="button" onClick={onClick} className={`${bubbleClass} cursor-pointer`} aria-pressed={selected}>
+    <button type="button" onClick={onClick} className={`${bubbleClass} cursor-(--cur-pointer)`} aria-pressed={selected}>
       {content}
     </button>
   ) : (

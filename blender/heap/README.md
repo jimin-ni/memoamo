@@ -5,7 +5,7 @@
 
 ## 들어 있는 것
 
-- `rooms/dname.glb`: 디네임 방(`/room/dname`) 장면 전체. 온보딩 C 는 지금 러브쑤 방을 띄워요.
+- `rooms/dname.glb`: 디네임 방(`/room/david`) 장면 전체. 온보딩 C 는 지금 러브쑤 방을 띄워요.
 - `rooms/lovesoo.glb`: 러브쑤 방(`/room/lovesoo`) 장면 전체.
   - 벽, 창(하늘 상자), 문, 바닥, 가구, 사진 탁자, 사진 더미, 조명 위치까지 엔진이 지은 그대로예요.
   - 가구 묶음의 이름은 `item<번호>-<종류>`입니다. 번호는 그 방 `layout.items`의 순서예요.

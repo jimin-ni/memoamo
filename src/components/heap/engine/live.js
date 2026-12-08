@@ -154,7 +154,7 @@ export function setupLive(ctx) {
     }
     if (!list.childElementCount) list.appendChild(el('p', 'gb-empty', tr('아직 남긴 이름이 없어요.', 'No names yet.')));
   }
-  // 방 주인의 "새 방명록 N" (fixtures.js 의 방명록 위 표지). 본 시각은 주인의 브라우저(localStorage)에만 남는다:
+  // 방 주인의 새 방명록 표지 (fixtures.js 의 방명록 위 빨간 원). 본 시각은 주인의 브라우저(localStorage)에만 남는다:
   // 다른 기기에서 열어 봐도 여기의 표지는 줄지 않는다. 처음이면(기록 없음) 모든 이름이 새것이다.
   const GB_SEEN = `heap-gb-seen:${opts.roomUuid}`;
   let gbSeen = '';
@@ -162,7 +162,7 @@ export function setupLive(ctx) {
   const gbNew = () => (opts.isOwner ? [...gbRows.values()].filter(e => e.createdAt > gbSeen).length : 0);
   function paintGbChips() {
     const n = ctx.mode === 'edit' ? 0 : gbNew();
-    for (const c of ctx.build?.gbChips ?? []) c.paint(n > 0 ? tr(`새 방명록 ${n}`, `New guestbook ${n}`) : '');
+    for (const c of ctx.build?.gbChips ?? []) c.show(n > 0);
   }
   // 열린 방명록에 보이는 이름은 모두 본 것이다. 기준은 가장 최근 이름의 시각 (기기 시계와 상관없게)
   function markGbSeen() {

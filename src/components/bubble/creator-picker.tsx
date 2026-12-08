@@ -44,7 +44,7 @@ export function CreatorPicker({ creators, maxPick }: { creators: CreatorCard[]; 
           return (
             <li key={creator.id}>
               <label
-                className={`flex cursor-pointer items-center gap-3 rounded-sm border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
+                className={`flex cursor-(--cur-pointer) items-center gap-3 rounded-sm border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
                   checked ? "border-ink bg-cream" : "border-hairline hover:bg-cream"
                 }`}
               >

@@ -227,7 +227,7 @@
   font-weight: 500;
   line-height: 1.2;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .oc-ready button:hover {
   background: var(--color-ink-soft);
@@ -373,7 +373,7 @@
   border-radius: 4px;
   background: transparent;
   color: #eee7e4; /* 받은 SVG 의 색. 바탕이 없어 어두운 방 위에 바로 놓인다 */
-  cursor: pointer;
+  cursor: var(--cur-pointer);
   opacity: 1; /* 늘 완전히 불투명하게. 마우스를 올리면 흐려지는 대신 흰색이 된다 */
   transition: color 0.15s;
 }
@@ -483,7 +483,7 @@
   font-size: 16px;
   font-weight: 700;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .oc-primary:hover:not(:disabled) {
   background: var(--color-ink-soft);
@@ -552,7 +552,7 @@
   color: var(--color-ink);
   font: inherit;
   font-size: 15px;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .oc-toggle button[aria-pressed="true"] {
   border-color: var(--color-ink);
@@ -583,7 +583,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .oc-secondary:disabled { opacity: 0.6; }
 /* 비밀번호 칸과 보기 단추 */
@@ -603,7 +603,7 @@
   border: 0;
   background: none;
   color: var(--color-ash);
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .oc-password button:hover { color: var(--color-ink); }
 .oc-agree {
@@ -626,7 +626,7 @@
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .oc-close {
   position: absolute;
@@ -636,7 +636,7 @@
   border: 0;
   background: none;
   color: var(--color-ink);
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 
 /* 8. 함께 있기 팝업 (together-popup.tsx): 로그인 팝업과 같은 종이에, 이름·설명과 켬/끔 단추 한 줄씩 */
@@ -656,7 +656,7 @@
 }
 .oc-name-rule .oc-toggle button { font-size: 13px; }
 .oc-name-rule:disabled { opacity: 0.5; }
-.oc-name-rule:disabled button { cursor: default; }
+.oc-name-rule:disabled button { cursor: var(--cur-default); }
 .oc-switch-row[aria-disabled="true"] .oc-switch-text { opacity: 0.5; }
 .oc-switch-text {
   flex: 1;
@@ -688,14 +688,14 @@
   font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .oc-switch[aria-checked="true"] {
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: #ffffff;
 }
-.oc-switch:disabled { opacity: 0.5; cursor: default; }
+.oc-switch:disabled { opacity: 0.5; cursor: var(--cur-default); }
 .oc-switch:focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;

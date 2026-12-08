@@ -233,7 +233,7 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
   transition: background-color 0.15s, color 0.15s;
 }
 .cb-btn:hover {
@@ -245,7 +245,7 @@
   color: #fff;
 }
 .cb-btn:disabled {
-  cursor: default;
+  cursor: var(--cur-default);
   opacity: 0.6;
 }
 .cb-btn:focus-visible {
@@ -277,7 +277,7 @@
   border: 0;
   background: none;
   font-size: calc(27 * var(--u));
-  cursor: pointer;
+  cursor: var(--cur-pointer);
   text-align: left;
 }
 .cb-toggle:focus-visible {

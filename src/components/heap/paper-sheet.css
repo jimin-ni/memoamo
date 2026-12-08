@@ -126,7 +126,7 @@
   border: 0;
   padding: 0;
   text-decoration: underline;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .cb-root .dot {
   display: inline-block;
@@ -142,7 +142,7 @@
 }
 .cb-root .roomlist .cb-btn:disabled {
   opacity: 1;
-  cursor: default;
+  cursor: var(--cur-default);
 }
 
 /* ─── 방명록: 이름 칸 + 단추 한 줄, 카드 세 칸 ─── */
@@ -230,7 +230,7 @@
   padding: calc(2 * var(--u)) calc(4 * var(--u));
   font: 600 max(11px, calc(16 * var(--u))) / 1.4 var(--font-text);
   color: #786259;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

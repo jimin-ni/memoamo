@@ -42,7 +42,7 @@ Esc(컨셉 C): 온보딩 중 언제든 누르면 온보딩을 끝냅니다. 방 
 
 | 영역 | 파일 | 내용 |
 |---|---|---|
-| 페이지 | `src/app/onboarding/[concept]/page.tsx` | B, C는 실제 2번 방(`dname`)을 읽어 화면 전체를 덮음 |
+| 페이지 | `src/app/onboarding/[concept]/page.tsx` | B, C는 실제 2번 방(`david`)을 읽어 화면 전체를 덮음 |
 | 방 데이터 | `src/lib/heap/room-view.ts` | `loadRoomView`. `/room/[roomId]`에서 옮긴 변환 함수. 동작은 같음 |
 | 컨셉 C | `src/components/onboarding-c/concept-c.tsx`, `story.ts` | 스크롤 시간표, 단계별 글, 둘러볼 곳, Esc 건너뛰기 |
 | 방 읽기 | `src/components/onboarding-c/onboarding-room.tsx` | `/`와 `/onboarding/[concept]`가 함께 쓰는 서버 컴포넌트 |
@@ -85,4 +85,4 @@ npm run dev
 ## 알려진 점
 
 - 이 PC에서는 메모리가 부족해 `npm run build`가 빌드 작업 단계에서 실패했습니다. 빌드 작업 수를 2로 줄이면 통과합니다 (`next.config.ts`의 `experimental.cpus`, 커밋하지 않음).
-- dev 콘솔의 404 한 건은 2번 방의 유튜브 썸네일입니다. `/room/dname`에서도 같습니다.
+- dev 콘솔의 404 한 건은 2번 방의 유튜브 썸네일입니다. `/room/david`에서도 같습니다.

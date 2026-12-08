@@ -247,7 +247,7 @@ Figma "Components" 프레임에 있는 컴포넌트와 코드 위치입니다. �
 
 | Figma | 크기 | 원본 |
 |---|---|---|
-| `3D/Room · Dname` | 1440×838 | `/room/dname`의 three.js 캔버스(`#scene`). HUD를 숨기고 캡처 |
+| `3D/Room · Dname` | 1440×838 | `/room/david`의 three.js 캔버스(`#scene`). HUD를 숨기고 캡처 |
 | `3D/Room · Dname · 꾸미기` | 1440×636 | 꾸미기 모드의 캔버스 |
 | `3D/Template · Studio` | 1440×838 (원본 1280×660) | `public/heap/templates/studio.png` |
 
@@ -457,7 +457,7 @@ flowchart LR
 |---|---|---|---|---|
 | adminTest01 | admin | 없음 | 없음 | 관리자 화면·삭제 메시지 조회 시험용 (2026-11-18 생성) |
 | MainCreator01 | creator | `lovesoo` | 없음 | 러브쑤 방 주인 (`0010` 마이그레이션) |
-| creatorTest02 | creator | `dname` | 열린 방 1 | 2번 방 주인. Flow 3 캡처 |
+| creatorTest02 | creator | `david` | 열린 방 1 | 2번 방 주인. Flow 3 캡처 |
 | creatorTest03 | creator | `sample` | 열린 방 1 | 3번 방 주인 |
 | test01 | public | | `sample` 주인의 열린 방 참여 | 구독자 시험용. 미니홈 방명록·쪽지 있음 |
 

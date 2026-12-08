@@ -8,7 +8,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "me", "new", "edit", "admin", "administrator", "api", "app", "auth", "bubble", "creator", "creators",
   "features", "help", "heap", "home", "index", "login", "logout", "minigame", "moderator", "null",
   "official", "root", "room", "rooms", "sample", "search", "settings", "signin", "signout", "signup",
-  "sicham", "static", "support", "system", "undefined", "www", "lovesoo", "dname",
+  "sicham", "static", "support", "system", "undefined", "www", "lovesoo", "dname", "david",
 ]);
 
 export type SlugFailure = "length" | "charset" | "hyphen" | "reserved";

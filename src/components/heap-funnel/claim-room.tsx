@@ -85,7 +85,7 @@ export function ClaimRoom({
             {templates.map((template) => (
               <label
                 key={template.id}
-                className={`flex cursor-pointer flex-col rounded-sm border px-4 py-3 text-sm transition ${
+                className={`flex cursor-(--cur-pointer) flex-col rounded-sm border px-4 py-3 text-sm transition ${
                   template.id === templateId ? "border-ink bg-cream" : "border-ash hover:bg-cream"
                 }`}
               >
