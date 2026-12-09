@@ -14,3 +14,8 @@ export function nextFromLocation(): string | null {
 export function withNext(href: "/login" | "/signup", next: string | null): string {
   return next ? `${href}?next=${encodeURIComponent(next)}` : href;
 }
+
+// 로그인이 필요한 화면에 로그인 없이 들어온 사람을 보낼 주소: 홈 방에서 로그인 팝업을 띄우고, 로그인하면 next 로 간다 (room-tour.tsx)
+export function signInHomeHref(next: string): string {
+  return `/home?next=${encodeURIComponent(next)}`;
+}

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { getViewer } from "@/lib/session";
 import { ReviewBoard } from "@/components/moderation/review-board";
 import { T } from "@/components/t";
@@ -18,7 +19,7 @@ export default function AdminModerationPage() {
 
 async function Content() {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref("/admin/moderation"));
   if (viewer.role !== "admin") redirect("/");
   return (
     <div className="flex flex-col gap-4">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { L, T, TInput } from "@/components/t";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { BUBBLE_POLICY } from "@/lib/bubble/policy";
 import { canUseTalk, chatDisplayName, listChatsFor, listCreators } from "@/lib/bubble/talk-repo";
 import { getViewer } from "@/lib/session";
@@ -30,7 +31,7 @@ async function CreatorTalkContent({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref("/bubble/talk"));
   if (!canUseTalk(viewer)) redirect("/bubble");
 
   const { q } = await searchParams;

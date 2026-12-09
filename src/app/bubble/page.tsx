@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { T } from "@/components/t";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { canAccessRoom, canJoinRoom, listRoomsFor } from "@/lib/bubble/repo";
 import { getViewer } from "@/lib/session";
 import { JoinRoomButton } from "@/components/bubble/room-forms";
@@ -21,7 +22,7 @@ export default function BubbleListPage() {
 
 async function BubbleListContent() {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref("/bubble"));
 
   const rooms = await listRoomsFor(viewer);
 

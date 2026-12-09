@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { getViewer } from "@/lib/session";
 
 // 나만의 방 결제 안내 (08 문서 §6의 /plan). 가격과 결제 방식은 아직 정하지 않아 안내만 보여 준다 (01 문서 §8 [미정]).
 async function PlanContent() {
   const viewer = await getViewer();
   if (!viewer) {
-    redirect("/login");
+    redirect(signInHomeHref("/plan"));
   }
 
   return (

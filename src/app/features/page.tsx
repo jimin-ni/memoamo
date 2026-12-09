@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
@@ -8,7 +9,7 @@ import { FEATURES } from "@/lib/features";
 async function FeaturesContent() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
-    redirect("/login");
+    redirect(signInHomeHref("/features"));
   }
 
   return (
