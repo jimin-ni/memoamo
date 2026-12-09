@@ -1,6 +1,6 @@
 "use client";
 
-// 화면 하나가 그리다 멈췄을 때의 오류 화면. 오류는 app_errors 에 기록한다 (lib/qa/report.ts).
+// 오류 화면. 오류 기록; (lib/qa/report.ts).
 import { useEffect } from "react";
 import { reportVisibleError } from "@/lib/qa/report";
 import { useTx } from "@/lib/i18n/use-localize";

@@ -15,10 +15,7 @@ import { FollowedRooms } from "@/components/heap-funnel/followed-rooms";
 import { RoomsSearch } from "@/components/heap-funnel/rooms-search";
 import { T } from "@/components/t";
 
-// 미니홈 목록. 시참 플랫폼 화면의 틀(제목 아래 가로 줄, 그 아래 카드 격자)을 따른다.
-// 위: 따라가는 방(로그인한 사람만). 아래: 추천 방. 맨 위: 검색 상자.
-// 검색은 주소의 ?q= 로 한다. 로그인 전에도 추천 방과 검색을 쓸 수 있다.
-// searchParams와 세션은 요청 시점 값이라 Suspense 안에서 읽는다 (cacheComponents).
+// 미니홈 목록 및 검색
 type RoomsPageProps = {
   searchParams: Promise<{ q?: string | string[] }>;
 };

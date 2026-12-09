@@ -4,7 +4,7 @@ import doc from "@/lib/legal/terms.json";
 
 export const metadata: Metadata = { title: "서비스 이용약관" };
 
-// 회원가입 화면과 로그인 팝업의 가입 쪽, 동의 문장에서 여는 안내 화면 (새 탭). 본문은 src/lib/legal/terms.json 이다.
+// 본문 src/lib/legal/terms.json 
 export default function TermsPage() {
   return <LegalDocument doc={doc} />;
 }

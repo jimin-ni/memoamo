@@ -1,7 +1,7 @@
 "use client";
 
 // 맨 위 레이아웃까지 멈췄을 때의 오류 화면. 레이아웃의 스타일과 언어 설정이 없으므로 두 언어를 함께 적고 인라인 스타일을 쓴다.
-// 오류는 app_errors 에 기록한다 (lib/qa/report.ts).
+// 오류 기록; (lib/qa/report.ts).
 import { useEffect } from "react";
 import { reportVisibleError } from "@/lib/qa/report";
 
