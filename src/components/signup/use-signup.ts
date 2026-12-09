@@ -1,6 +1,6 @@
 "use client";
 
-// 회원가입 양식의 상태와 처리. 가입 화면(/signup)과 로그인 팝업의 가입 쪽(onboarding-c/login-popup.tsx)이 함께 쓴다.
+// 회원가입 양식의 상태와 처리. 로그인 팝업의 가입 쪽(onboarding-c/login-popup.tsx)이 쓴다.
 // 모양은 쓰는 쪽이 그린다. 가입이 끝나면 onSignedUp(is14OrOlder) 를 부른다 (Better Auth 가 가입과 함께 로그인한다).
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";

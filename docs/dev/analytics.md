@@ -12,7 +12,7 @@
 | 이벤트 | 매개변수 | 언제 |
 |---|---|---|
 | `sign_up` | `method`, `user_role` | 가입 성공 (`user_role`은 늘 `public`) |
-| `login` | `method`, `user_role` | 로그인 성공 (`/login` 화면과 로그인 팝업) |
+| `login` | `method`, `user_role` | 로그인 성공 (로그인 팝업) |
 | `chat_message_send` | `chat_type` (`bubble_room`, `creator_talk`) | 채팅 전송 |
 | `onboarding_step` | `step` (`memories`, `comfort`, `together`, `ready`, `enter`, `skip`) | 온보딩에서 그 단계에 도달 |
 | `login_popup_open` | `trigger` (`menu`, `chat`, `guestbook`, `note`, `other`) | 로그인 팝업이 열림 |

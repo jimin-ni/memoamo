@@ -39,8 +39,8 @@
 |---|---|---|
 | `/` | 로그아웃 | 로그인 안내 |
 | `/` | 로그인 | 닉네임, 역할, 이메일, 기능 화면 링크 |
-| `/login`, `/signup` | 공통 | 이메일과 비밀번호 로그인, 가입 |
-| `/features` | 로그인 필요 | 주요 기능 3종 임시 카드 (로그아웃 상태면 `/login`으로 이동) |
+| (팝업) | 공통 | 이메일과 비밀번호 로그인, 가입은 방 안의 로그인 팝업(`onboarding-c/login-popup.tsx`)으로만 한다. `/login`, `/signup` 페이지는 2026-12-09에 없앰 |
+| `/features` | 로그인 필요 | 주요 기능 3종 임시 카드 (로그아웃 상태면 `/home?next=/features`로 이동해 로그인 팝업이 뜸) |
 | `/creator` | 크리에이터 | 대화방 열기, 프로필 사진, 성격 저장 (`docs/dev/bubble.md`) |
 | `/bubble`, `/bubble/[roomId]` | 로그인 필요 | 버블 대화방 목록과 대화 화면. 크리에이터에게는 "구독자"/"크리에이터 톡" 탭 |
 | `/bubble/talk`, `/bubble/talk/[chatId]` | 크리에이터 | 크리에이터 톡 목록·검색과 대화 화면. 다른 역할은 `/bubble`로 이동 (PR #27) |
@@ -50,7 +50,7 @@
 - 가입 시 역할은 `public`. 크리에이터로 가입하면 `/creator`로 이동하고 역할이 `creator`가 됨 (2026-11-11 브라우저 테스트. 가입의 크리에이터 선택은 2026-11-14에 없앰)
 - `public` 계정은 `/api/auth/admin/list-users` 호출 시 403
 - `admin` 계정은 같은 API 호출 시 사용자 목록 반환
-- 로그아웃 상태에서 `/features` 접근 시 `/login`으로 리다이렉트
+- 로그아웃 상태에서 로그인이 필요한 화면(`/mypage`, `/room/me`, `/bubble/*`, `/creator/*`, `/admin/*`, `/features`, `/plan`) 접근 시 `/home?next=<원래 주소>`로 리다이렉트. 홈 방이 로그인 팝업을 띄우고, 로그인하면 원래 주소로 간다 (`lib/next-path.ts`의 `signInHomeHref`, `room-tour.tsx`)
 
 ## 디자인 키 컬러 (로고 이미지 기준, HEX는 추정값)
 
