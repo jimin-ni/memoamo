@@ -232,9 +232,12 @@ function SignupSide({ onClose, onSignedIn, onLogin }: { onClose: () => void; onS
               {f.checking ? t.checking : t.check}
             </button>
           </div>
-          <small id="oc-signup-name-rules" className="oc-bad">
-            {nickText.rulesNotice}
-          </small>
+          {/* 닉네임 확인을 통과하면 규칙 경고를 거둔다. 닉네임을 고치면 통과가 풀려 다시 보인다 */}
+          {!f.nicknameOk && (
+            <small id="oc-signup-name-rules" className="oc-bad">
+              {nickText.rulesNotice}
+            </small>
+          )}
           <small id="oc-signup-name-status" aria-live="polite" className="oc-good">
             {f.nicknameOk ? nickText.ok : ""}
           </small>
