@@ -585,7 +585,8 @@ export function HeapRoom({
       <div className="hud">
         <header className="who">
           <span className="name" id="cname" />
-          <span className="meta" id="meta" />
+          {/* TODAY·TOTAL 방문 수: 이용자가 적은 지금은 낮은 숫자가 이탈을 부를 수 있어 숨긴다. 집계는 계속한다 (04 문서 결정 로그) */}
+          <span className="meta" id="meta" hidden />
           <span className="meta" id="visit" hidden />
           <span className="meta" id="reels" hidden />
         </header>
