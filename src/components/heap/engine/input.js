@@ -24,6 +24,12 @@ export function setupInput(ctx) {
     _pe.set(c.userData.d.w / 2, 0, 0).applyQuaternion(camera.quaternion).add(c.position).project(camera);
     return (ndc.x - _pc.x) / (2 * Math.abs(_pe.x - _pc.x)) + 0.5;
   }
+  // 걷는 방에서 손 모양 커서를 띄우는 물건: 가구 기능, 앉는 자리, 책장, 문, 사진 더미.
+  // 현관 매트는 문 바로 앞 바닥에 깔려 문보다 먼저 잡히므로 뺀다.
+  const roomHoverables = () => [
+    ...ctx.build.slotMeshes, ...ctx.build.seatMeshes.filter(m => m.userData.seats?.[0]?.item.model !== 'rugDoormat'),
+    ...shelfParts, ...doorParts, ...pickables, ...(ctx.heapBoxParts || []),
+  ];
   const keys = new Set();
   const OVERLAYS = ['phone', 'pc', 'keepsake', 'calendar', 'grid', 'rooms', 'guestbook'];
   const anyOverlay = () => OVERLAYS.some(id => !$(id).hidden);
@@ -81,7 +87,7 @@ export function setupInput(ctx) {
     rayFrom(ev);
     if (ctx.mode === 'sort') { canvas.style.cursor = ctx.shelf && ray.intersectObjects(ctx.shelf.albums.flatMap(a => [a.mesh, a.label]), false).length ? 'var(--cur-pointer)' : 'var(--cur-default)'; return; }
     if (ctx.mode === 'globe') { canvas.style.cursor = ctx.globeHover(ray) ? 'var(--cur-pointer)' : 'grab'; return; }
-    if (ctx.mode === 'room') { canvas.style.cursor = ray.intersectObjects([...ctx.build.slotMeshes, ...ctx.build.seatMeshes], false).length ? 'var(--cur-pointer)' : ''; return; }
+    if (ctx.mode === 'room') { canvas.style.cursor = ray.intersectObjects(roomHoverables(), false).length ? 'var(--cur-pointer)' : ''; return; }
     if (ctx.mode !== 'sit' || ctx.camGoal) return;
     const hit = ray.intersectObjects([...pickables, ...ctx.build.slotMeshes], false)[0];
     ctx.hovered = hit && !ctx.held && hit.object.userData.card ? hit.object.userData.card : null;

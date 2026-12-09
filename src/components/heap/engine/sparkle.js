@@ -7,6 +7,7 @@ import { makeCanvas, canvasTexture } from './draw.js';
 
 const LIFT = 0.22; // 물건 윗면에서 빛까지의 높이 (m)
 const SIZE = 0.2; // 빛의 크기 (m)
+const DOOR_OUT = 0.3; // 문의 빛을 벽에서 방 쪽으로 내어 두는 거리 (m)
 
 // 네 갈래 별과 둥근 번짐
 function starTexture() {
@@ -56,7 +57,7 @@ export function setupSparkle(ctx) {
     else if (ctx.heapBoxParts?.length) out.push(ctx.heapBoxParts);
     return out;
   }
-  const box = new THREE.Box3(), mid = new THREE.Vector3();
+  const box = new THREE.Box3(), mid = new THREE.Vector3(), toRoom = new THREE.Vector3();
   function place() {
     let n = 0;
     for (const meshes of targets()) {
@@ -64,7 +65,10 @@ export function setupSparkle(ctx) {
       for (const m of meshes) if (m.visible !== false) box.expandByObject(m);
       if (box.isEmpty()) continue;
       box.getCenter(mid);
-      sprite(n++).position.set(mid.x, box.max.y + LIFT, mid.z);
+      mid.y = box.max.y + LIFT;
+      // 문짝은 벽 두께 안에 있어 빛이 벽에 묻힌다: 문 앞 바닥 자리(doorSpot) 쪽으로 방 안에 내어 둔다
+      if (meshes === ctx.doorParts && ctx.doorSpot) mid.add(toRoom.set(ctx.doorSpot.x - mid.x, 0, ctx.doorSpot.z - mid.z).setLength(DOOR_OUT));
+      sprite(n++).position.copy(mid);
     }
     for (let i = 0; i < sprites.length; i++) sprites[i].userData.live = i < n;
   }

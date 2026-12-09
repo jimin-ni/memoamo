@@ -189,15 +189,15 @@ export function setupShell(ctx) {
     const plank = DOOR.wall === 'left' ? 0 : Math.min(Math.max(Math.floor(DOOR.at + RX), 0), Math.ceil(2 * RX) - 1);
     box(1.0, 0.1, WALL_T, tone(C, `floor:${plank}`), 0, -0.05, -WALL_T / 2, { parent: g, cast: false });
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), flat('#d8b27a', { metalness: 0.4, roughness: 0.4 })); knob.position.set(0.34, 1.0, -0.04); g.add(knob);
-    const sign = makeCanvas(256, 96);
+    const sign = makeCanvas(320, 96);
     const st = canvasTexture(sign);
     // 문패: 종이 색 바탕에 잉크 색 글씨. 팔레트가 바뀌면 recolour.js 가 다시 그린다
     const paintSign = () => {
-      const sgc = sign.getContext('2d'); sgc.fillStyle = C.paper; sgc.fillRect(0, 0, 256, 96); sgc.fillStyle = C.ink; sgc.font = '44px "Nanum Pen Script", cursive'; sgc.textAlign = 'center'; sgc.textBaseline = 'middle'; sgc.fillText(tr('다른 방', 'Other rooms'), 128, 50);
+      const sgc = sign.getContext('2d'); sgc.fillStyle = C.paper; sgc.fillRect(0, 0, 320, 96); sgc.fillStyle = C.ink; sgc.font = '44px "Nanum Pen Script", cursive'; sgc.textAlign = 'center'; sgc.textBaseline = 'middle'; sgc.fillText(tr('다른 방', 'Other rooms'), 160, 50);
       st.needsUpdate = true;
     };
     paintSign();
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.16), new THREE.MeshStandardMaterial({ map: st })); plate.position.set(0, 1.62, -0.065); g.add(plate);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.525, 0.16), new THREE.MeshStandardMaterial({ map: st })); plate.position.set(0, 1.62, -0.065); g.add(plate);
     plate.material.userData.repaint = paintSign;
     onWall(DOOR.wall, DOOR.at, 0, 0, g);
     doorParts.push(panel, knob, plate);

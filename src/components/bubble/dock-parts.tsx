@@ -3,7 +3,7 @@
 // 채팅 창을 펴는 window 이벤트. 방 안의 휴대폰(heap-room.tsx)과 로그인 팝업(room-tour.tsx)이 보낸다.
 export const CHAT_DOCK_OPEN = "chat-dock:open";
 
-// 빨간 새 소식 배지. 3초에 한 번 깜빡인다 (움직임 줄이기를 켠 사람에게는 멈춰 있다).
+// 빨간 새 소식 배지. 1초에 한 번 깜빡인다 (움직임 줄이기를 켠 사람에게는 멈춰 있다).
 export function Badge({ count, className = "" }: { count: number; className?: string }) {
   const text = count > 999 ? "999+" : String(count);
   return (
