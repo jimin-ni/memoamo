@@ -100,7 +100,7 @@ export function ChatDock({ room, signedIn, onAskSignIn }: { room: string; signed
         className="relative flex h-[29px] shrink-0 items-center rounded-t-[6px] bg-ink px-[11.5px] text-left font-[family-name:var(--font-display)] [&:lang(ko)]:tracking-[-0.01em] text-[13px] leading-[19.5px] font-bold text-white"
       >
         {expanded ? data.ownerName : data.label}
-        {!expanded && badge > 0 && <Badge count={badge} className="absolute -top-[9px] right-[5.5px]" />}
+        {!expanded && badge > 0 && <Badge count={badge} className="absolute -top-[9px] left-[5.5px]" />}
       </button>
 
       <div className="flex min-h-0 flex-1 flex-col bg-cream">

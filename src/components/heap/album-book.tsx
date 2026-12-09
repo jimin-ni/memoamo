@@ -17,7 +17,12 @@ export function AlbumBook({ album, onClose }: { album: Album; onClose: () => voi
   const { name, items } = album;
   const pageCount = Math.max(1, Math.ceil(items.length / PER_PAGE));
   return (
-    <Book heading={name} closeLabel={tx("앨범 닫기", "Close album")} onClose={onClose}>
+    <Book
+      heading={name}
+      closeLabel={tx("앨범 닫기", "Close album")}
+      onClose={onClose}
+      hint={tx("스크롤해서 페이지를 넘겨 보세요", "Scroll to turn the pages")}
+    >
       {Array.from({ length: pageCount }, (_, p) => {
         const chunk = items.slice(p * PER_PAGE, (p + 1) * PER_PAGE);
         const first = p * PER_PAGE + 1;

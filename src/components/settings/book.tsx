@@ -44,16 +44,18 @@ const TEXT = {
 };
 
 // heading: 위 막대의 제목. closeLabel: 닫기 단추의 읽어 주는 이름. children: BookPage 들 (쪽 순서대로)
-// onClose: 닫을 때 부른다 (방 안의 앨범처럼 화면 위에 띄운 수첩). 없으면 홈으로 간다
+// onClose: 닫을 때 부른다 (방 안의 앨범처럼 화면 위에 띄운 수첩). 없으면 홈으로 간다. hint: 스크롤 안내 문구 (없으면 기본 문구)
 export function Book({
   heading,
   closeLabel,
   onClose,
+  hint,
   children,
 }: {
   heading: string;
   closeLabel: string;
   onClose?: () => void;
+  hint?: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -215,7 +217,7 @@ export function Book({
             <h1 className="ob-pixel">{heading}</h1>
             <div ref={hintRef} className="sb-hint" aria-hidden="true">
               <PixelIcon name="mouse" size={20} />
-              <span>{t.hint}</span>
+              <span>{hint ?? t.hint}</span>
             </div>
             <button type="button" className="sb-close" onClick={close} aria-label={closeLabel}>
               <span aria-hidden="true">×</span>
