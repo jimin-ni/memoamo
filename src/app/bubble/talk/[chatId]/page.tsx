@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { L, T } from "@/components/t";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { BUBBLE_POLICY } from "@/lib/bubble/policy";
 import { dbNowMs } from "@/lib/bubble/repo";
 import { chatDisplayName, getChatFor, listChatMessages } from "@/lib/bubble/talk-repo";
@@ -22,7 +23,7 @@ export default function CreatorChatPage({ params }: { params: Promise<{ chatId: 
 async function CreatorChatContent({ params }: { params: Promise<{ chatId: string }> }) {
   const { chatId } = await params;
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref(`/bubble/talk/${encodeURIComponent(chatId)}`));
 
   // 크리에이터이고 이 대화에 참여한 사람만 들어올 수 있다.
   const chat = await getChatFor(chatId, viewer);

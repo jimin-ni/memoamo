@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { loadMyPageData } from "@/lib/mypage/data";
 import { MyBook } from "@/components/mypage/my-book";
 import { LoadingScreen } from "@/components/onboarding-c/loading-screen";
@@ -9,7 +10,7 @@ import { pretendard } from "@/app/fonts/onboarding";
 // 세션과 DB 읽기는 요청 시점 값이라 Suspense 안에서 읽는다 (cacheComponents).
 async function MyPageContent() {
   const data = await loadMyPageData();
-  if (!data) redirect("/login");
+  if (!data) redirect(signInHomeHref("/mypage"));
   return <MyBook {...data} />;
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { listRoomsFor } from "@/lib/bubble/repo";
 import { getViewer } from "@/lib/session";
 import { OpenRoomForm } from "@/components/bubble/room-forms";
@@ -24,7 +25,7 @@ export default function CreatorPage() {
 
 async function CreatorContent() {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref("/creator"));
   if (viewer.role !== "creator") redirect("/");
 
   const [rooms, persona, avatarUrl] = await Promise.all([

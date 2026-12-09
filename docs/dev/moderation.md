@@ -14,7 +14,7 @@
 | 버블 채팅 (`chat`) | `src/lib/bubble/actions.ts` 전송 | `moderation/repo.ts` `saveChatMessage` | `components/bubble/*`, `components/moderation/chat-moderation.tsx` | `0011` | 본인 |
 | 쪽지 (`note`) | `src/lib/heap/actions.ts` `screenForHeap` → `addNoteAction` | `heap/notes-repo.ts` | 힙 방 엔진 패널 | `0013` | 힙 담당 |
 | 방명록 (`guestbook`) | 같은 `screenForHeap` → `addGuestbookAction` | `heap/repo.ts` | 힙 방 엔진 패널 | `0013` | 힙 담당 |
-| 닉네임 (`nickname`) | `api/signup/nickname` → `moderation/nickname.ts` | 저장 안 함 (판정만) | `app/signup/page.tsx` | 없음 | 본인 |
+| 닉네임 (`nickname`) | `api/signup/nickname` → `moderation/nickname.ts` | 저장 안 함 (판정만) | `onboarding-c/login-popup.tsx` (`signup/use-signup.ts`) | 없음 | 본인 |
 | 사후 재판정 (버블) | Render Workflow `moderation.recheck` | `moderation/persist.ts` `recheckChatMessage` | 폴링으로 반영 | `0014` | 본인 |
 
 ## 2. 파일 지도

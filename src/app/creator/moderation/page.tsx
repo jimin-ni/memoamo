@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { getViewer } from "@/lib/session";
 import { canModerateOwnRoom } from "@/lib/moderation/repo";
 import { ReviewBoard } from "@/components/moderation/review-board";
@@ -19,7 +20,7 @@ export default function CreatorModerationPage() {
 
 async function Content() {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref("/creator/moderation"));
   // 크리에이터와 방을 만든 구독자(public). 관리자는 /admin/moderation 을 쓴다.
   if (viewer.role === "admin" || !(await canModerateOwnRoom(viewer))) redirect("/");
   return (

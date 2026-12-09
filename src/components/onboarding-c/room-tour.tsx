@@ -5,7 +5,7 @@
 // [임시] 2026-11-29 안내 팝업은 SHOW_GUIDE 로 꺼 두었다. 되살리려면 true 로 바꾼다.
 // 온보딩 컨셉 B와 C가 함께 쓴다. 둘러보기는 엔진의 모드(heap:mode)와 열린 창(overlay 의 hidden)을 읽어서 센다. 엔진은 고치지 않는다.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { MODE_SPOT, NAV_AFTER, PANEL_IDS, PANEL_SPOT, SPOTS, spotsFor, type SpotId } from "./story";
 import { Paper } from "./paper";
 import { MenuIcon } from "./menu-icons";
@@ -17,6 +17,7 @@ import { MyPageSheet } from "@/components/mypage/my-page-sheet";
 import { useLanguage, usePrefs } from "@/lib/settings/prefs";
 import { Logo } from "@/components/brand/logo";
 import { trackEvent } from "@/lib/analytics";
+import { safeNext } from "@/lib/next-path";
 
 const LOGIN_REASON = "Sign in to leave your mark in this room.";
 // 로그인 전에 방 안에서 로그인이 필요한 것을 누를 때 (HeapRoom 이 보내는 heap:signin 의 detail)
@@ -87,7 +88,13 @@ export function RoomTour({
   // 로그인 팝업. null 이면 닫힘. reason: 까닭 글.
   // action: 방 안에서 로그인이 필요한 것을 눌러 뜬 경우 그 일(heap:signin 의 detail). 내비게이션 바의 로그인이면 null.
   // 로그인하거나 가입하고 나면 그 일을 하던 화면으로 돌아간다.
-  const [login, setLogin] = useState<{ reason: string; action: string | null } | null>(null);
+  // 로그인이 필요한 화면에서 보낸 경우(/home?next=...): 처음부터 로그인 팝업을 띄우고, 로그인하면 그 화면으로 간다 (next-path.ts 의 signInHomeHref)
+  const searchParams = useSearchParams();
+  const [signInNext] = useState(() => (signedIn ? null : safeNext(searchParams.get("next"))));
+  const nextRef = useRef(signInNext);
+  const [login, setLogin] = useState<{ reason: string; action: string | null } | null>(() =>
+    signInNext ? { reason: LOGIN_REASON, action: null } : null,
+  );
   // 방 위에 띄운 설정·마이페이지. null 이면 닫힘
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -188,12 +195,28 @@ export function RoomTour({
     };
   }, [centered]);
 
-  const closeLogin = useCallback(() => setLogin(null), []);
+  // 주소로 띄운 팝업도 방이 보일 때 한 번 센다
+  useEffect(() => {
+    if (live && signInNext) trackEvent({ event: "login_popup_open", trigger: "other" });
+  }, [live, signInNext]);
+  // 팝업을 그냥 닫으면 돌아갈 곳을 버리고 주소를 /home 으로 되돌린다
+  const closeLogin = useCallback(() => {
+    setLogin(null);
+    if (!nextRef.current) return;
+    nextRef.current = null;
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   // 로그인하면 서버가 닉네임과 로그인 상태를 다시 읽는다 (방명록 쓰기도 켜진다).
   // 방 안의 일 때문에 뜬 팝업이면 방에 heap:signedin 으로 알린다: 엔진이 다시 뜬 뒤 그 화면을 다시 연다 (heap-room.tsx).
   const loginAction = login?.action ?? null;
   const onSignedIn = useCallback(() => {
     setLogin(null);
+    const next = nextRef.current;
+    if (next) {
+      nextRef.current = null;
+      router.push(next);
+      return;
+    }
     // 채팅 창에서 뜬 팝업이면 로그인 뒤 채팅 창을 다시 펼친다. 그 밖의 일은 방이 그 화면을 다시 연다.
     if (loginAction === "chat" && chatRoom) window.dispatchEvent(new Event(CHAT_DOCK_OPEN));
     else if (loginAction) hostRef.current?.querySelector(".heap-room")?.dispatchEvent(new CustomEvent("heap:signedin", { detail: loginAction }));

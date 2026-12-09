@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { withNext } from "@/lib/next-path";
+import { signInHomeHref } from "@/lib/next-path";
 import {
   addGuestbookAction,
   addNoteAction,
@@ -182,7 +182,7 @@ export function HeapRoom({
   canEdit?: boolean;
   // 방 주인에게만: 체크리스트가 읽는 닉네임, 채널 탭이 읽는 채널과 영상
   owner?: HeapOwnerData | null;
-  // 온보딩: 로그인 전에 휴대폰의 대화를 누르면 로그인 화면으로 가지 않고 방에 heap:signin 을 보낸다 (둘러보기가 로그인 팝업을 띄운다)
+  // 로그인 전에 로그인이 필요한 것을 누르면 홈으로 가지 않고 방에 heap:signin 을 보낸다 (둘러보기가 로그인 팝업을 띄운다)
   signInHere?: boolean;
   // 방 함께 있기를 켤지. /room 페이지와 온보딩 방이 true 를 넘긴다
   presence?: boolean;
@@ -541,10 +541,10 @@ export function HeapRoom({
             : result;
         },
         // 로그인이 없는 사람이 쪽지 쓰기를 누르면: 온보딩 방(signInHere)은 방 안의 로그인 팝업을 띄우고(heap:signin),
-        // 다른 방은 로그인 화면으로 보낸다. next 는 돌아올 주소다 (로그인 화면이 읽으면 그리로 돌아온다).
+        // 그 밖의 방은 홈 방의 로그인 팝업으로 보낸다. 로그인하면 쪽지 쓰기를 연 채로 이 방에 돌아온다.
         signIn: signInHere
           ? () => root.dispatchEvent(new CustomEvent("heap:signin", { detail: "note" }))
-          : () => router.push(`/login?next=${encodeURIComponent(`/room/${encodeURIComponent(roomId)}?write=1`)}`),
+          : () => router.push(signInHomeHref(`/room/${encodeURIComponent(roomId)}?write=1`)),
         openWrite: signedIn && writeOnLoad.current === true,
         consumeWrite: () => {
           writeOnLoad.current = false;
@@ -964,7 +964,7 @@ export function HeapRoom({
                         {t("로그인", "log in")}
                       </button>
                     ) : (
-                      <Link href={withNext("/login", `/room/${encodeURIComponent(roomId)}`)}>{t("로그인", "log in")}</Link>
+                      <Link href={signInHomeHref(`/room/${encodeURIComponent(roomId)}`)}>{t("로그인", "log in")}</Link>
                     )}
                     {t("이 필요해요.", ".")}
                   </p>

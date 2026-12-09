@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { T } from "@/components/t";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { BUBBLE_POLICY, maxCharsFor } from "@/lib/bubble/policy";
 import { FEATURE_ON } from "@/lib/features";
 import {
@@ -31,7 +32,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 async function RoomContent({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = await params;
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref(`/bubble/${encodeURIComponent(roomId)}`));
 
   // 참여하지 않은 구독자는 목록에서 참여 버튼을 먼저 눌러야 한다.
   const room = await getRoom(roomId, viewer.id);

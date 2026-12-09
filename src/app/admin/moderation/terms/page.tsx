@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { T, TInput } from "@/components/t";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { signInHomeHref } from "@/lib/next-path";
 import { getViewer } from "@/lib/session";
 import { readDictionary, summarize, type Dictionary } from "@/lib/moderation/dictionary-repo";
 import { AddAllowForm, RemoveAllowButton } from "@/components/moderation/dictionary-controls";
@@ -23,7 +24,7 @@ export default function AdminDictionaryPage({ searchParams }: { searchParams: Pr
 
 async function Content({ searchParams }: { searchParams: Promise<Search> }) {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(signInHomeHref("/admin/moderation/terms"));
   if (viewer.role !== "admin") redirect("/");
   const dict = await readDictionary(viewer);
   if (!dict) redirect("/");

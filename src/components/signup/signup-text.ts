@@ -1,4 +1,4 @@
-// 회원가입 글 (설정의 언어). 가입 화면(/signup)과 로그인 팝업의 가입 쪽(onboarding-c/login-popup.tsx)이 함께 쓴다.
+// 회원가입 글 (설정의 언어). 로그인 팝업의 가입 쪽(onboarding-c/login-popup.tsx)이 쓴다.
 // 영어는 영어화(2026-11-27) 때의 글 그대로다
 export const SIGNUP_TEXT = {
   ko: {
