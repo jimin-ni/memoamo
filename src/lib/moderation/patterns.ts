@@ -27,6 +27,22 @@ const PATTERNS: { name: string; pattern: RegExp }[] = [
   },
 ];
 
+// 자기 자신을 해치려는 뜻의 문장 틀. 사전에 걸린 글을 경고로 처리하기 전에만 쓴다.
+const SELF_HARM_PATTERNS: RegExp[] = [
+  /\b(?:kill(?:ing)?|hurt(?:ing)?|cut(?:ting)?) myself\b/,
+  /\bend(?:ing)? my (?:own )?life\b/,
+  /\bi (?:really |just )*(?:want to|wanna) die\b/,
+  /\bi (?:really |just )*(?:do not|don ?t) (?:want to|wanna) (?:live|be alive)\b/,
+  /죽고 ?싶(?!냐|니|나|으면)/,
+  /자살 ?(?:하고 ?싶|할래|할 ?거|하려고|생각)/,
+  /자해 ?(?:하고 ?싶|했|할래|할 ?거|하려고)/,
+  /살기 ?싫/,
+];
+
+export function findSelfHarm(normalizedText: string): boolean {
+  return SELF_HARM_PATTERNS.some((re) => re.test(normalizedText));
+}
+
 export function findPattern(normalizedText: string): string | null {
   for (const t of PATTERNS) if (t.pattern.test(normalizedText)) return t.name;
   return null;

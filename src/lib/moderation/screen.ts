@@ -1,12 +1,12 @@
 // 판정 모듈 (문서 5-5). 세 표면(채팅, 쪽지, 방명록)이 같은 결과를 내도록 판정은 이 함수 하나로만 한다.
 // DB에 쓰지 않고 결과만 돌려준다. 방 주인인지, 연락처가 처음인지는 결과를 받은 repo 계층이 정한다.
 import { createHash } from "node:crypto";
-import { findContact } from "./contact";
+import { findContact, maskContact } from "./contact";
 import { matchLexicon, type Lexicon } from "./lexicon";
 import { normalize } from "./normalize";
 import type { Moderate, OpenAIModeration } from "./openai";
 import { MODERATION_POLICY } from "./policy";
-import { findPattern } from "./patterns";
+import { findPattern, findSelfHarm } from "./patterns";
 
 export type Surface = "chat" | "note" | "guestbook" | "nickname";
 
@@ -108,11 +108,10 @@ export async function screen(input: ScreenInput, deps: ScreenDeps): Promise<Scre
     return r;
   };
 
-  // 싼 것부터. 앞에서 걸리면 뒤는 부르지 않는다.
+  // 싼 것부터 본다. 사전·regex에 걸린 글은 OpenAI에 보내지 않는다.
   const term = matchLexicon(deps.lexicon, n);
   const lexiconHit = term ? `lexicon:${term.lang}:${term.tag}` : null;
   trace({ stage: "lexicon", hit: lexiconHit });
-  if (lexiconHit) return done(early("block", lexiconHit));
 
   let patternHit: string | null = null;
   const pattern = findPattern(n.text);
@@ -122,17 +121,28 @@ export async function screen(input: ScreenInput, deps: ScreenDeps): Promise<Scre
     if (db) patternHit = `regex:db:${db.name}`;
   }
   trace({ stage: "regex", hit: patternHit });
+
+  if (lexiconHit) {
+    // 욕설이 섞인 자해 글은 경고하지 않는다. 사전에 걸린 글은 외부로 보내지 않으므로 여기서 가린다.
+    // 상대를 향한 위협 틀에도 걸렸으면 위반으로 둔다.
+    if (!patternHit && findSelfHarm(n.text)) {
+      return done({ ...early("hold_self_harm", "regex:self_harm"), reasons: ["regex:self_harm", lexiconHit] });
+    }
+    return done(early("block", lexiconHit));
+  }
   if (patternHit) return done(early("block", patternHit));
 
   const contact = findContact(input.text);
   const contactHit = contact ? `regex:contact:${contact}` : null;
   trace({ stage: "contact", hit: contactHit });
-  if (contactHit) return done(early("contact", contactHit));
+  // 채팅과 쪽지는 연락처가 있어도 위협·자해를 확인한다. 닉네임과 방명록 이름은 여기서 끝낸다.
+  if (contactHit && input.surface !== "chat" && input.surface !== "note") return done(early("contact", contactHit));
 
   const started = Date.now();
-  const ai = await deps.moderate(input.text, input.authorId);
+  const ai = await deps.moderate(contactHit ? maskContact(input.text) : input.text, input.authorId);
   if (ai.status !== "called") {
     trace({ stage: "openai", status: ai.status, ms: Date.now() - started });
+    if (contactHit) return done({ ...early("contact", contactHit), openai: ai.status });
     // 판정 실패: 사전·regex를 통과했으므로 공개 (문서 6-4)
     return done({ ...base, outcome: "publish", reasons: [], scores: null, openai: ai.status });
   }
@@ -144,7 +154,13 @@ export async function screen(input: ScreenInput, deps: ScreenDeps): Promise<Scre
       .filter(([, v]) => v)
       .map(([c]) => `${c}=${(ai.scores[c] ?? 0).toFixed(2)}`),
   });
-  const decided = decideOpenAI(ai);
+  const aiDecision = decideOpenAI(ai);
+  // 연락처는 위반과 자해보다 뒤, 검토 숨김보다 앞이다. 검토에서 풀려 연락처가 공개되는 일을 막는다.
+  const decided: { outcome: ScreenOutcome; reasons: string[] } = !contactHit
+    ? aiDecision
+    : aiDecision.outcome === "block" || aiDecision.outcome === "hold_self_harm"
+      ? { outcome: aiDecision.outcome, reasons: [...aiDecision.reasons, contactHit] }
+      : { outcome: "contact", reasons: [contactHit] };
   return done({
     ...base,
     versions: { ...base.versions, model: P.openai.model },

@@ -303,7 +303,8 @@ export async function recheckChatMessage(
   }
 
   const result = await runScreen(row.body, row.senderId);
-  if (result.openai !== "called" && result.openai !== "skipped_earlier_hit") {
+  // 서버 안의 검사에서 이미 걸린 글은 OpenAI 결과가 없어도 바로 반영한다.
+  if (result.outcome === "publish" && result.openai !== "called") {
     const attempts = row.recheckAttempts + 1;
     const gaveUp = attempts >= RECHECK_MAX_ATTEMPTS;
     await db

@@ -24,6 +24,15 @@ export function findContact(raw: string): ContactKind | null {
   return null;
 }
 
+const MASKS = [KR_MOBILE, NANP, EMAIL, EMAIL_SPELLED, new RegExp(`${MESSENGER.source}\\S*`, "i")].map(
+  (re) => new RegExp(re.source, `${re.flags}g`),
+);
+
+// 연락처를 가린 글을 만든다. 연락처가 든 글을 외부 판정에 보낼 때 쓴다.
+export function maskContact(raw: string): string {
+  return MASKS.reduce((text, re) => text.replace(re, "[contact]"), raw.normalize("NFKC"));
+}
+
 const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]{2,63}\.(?:com|net|org|io|me|gg|kr|co|ly|tv|app)(?:\/\S*)?/gi;
 
 export function countLinks(raw: string): number {

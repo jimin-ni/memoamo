@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { countLinks, findContact } from "./contact";
+import { countLinks, findContact, maskContact } from "./contact";
 import { buildLexicon, matchLexicon } from "./lexicon";
 import { normalize } from "./normalize";
 import type { Moderate, OpenAIModeration } from "./openai";
 import { decideOpenAI, screen } from "./screen";
-import { findPattern } from "./patterns";
+import { findPattern, findSelfHarm } from "./patterns";
 
 // 테스트용 가짜 사전. 실제 사전은 DB(moderation_terms)에만 둔다.
 const lexicon = buildLexicon(
@@ -115,6 +115,36 @@ describe("threats", () => {
   });
 });
 
+describe("self-harm patterns", () => {
+  it.each(["I want to die", "i don't want to live", "gonna end my life", "killing myself", "죽고 싶어", "살기 싫다"])(
+    "잡는다: %s",
+    (text) => {
+      expect(findSelfHarm(normalize(text).text)).toBe(true);
+    },
+  );
+  it.each(["you want to die?", "I'm gonna kill you", "너 죽고 싶냐", "자살 예방 상담", "love my life"])(
+    "잡지 않는다: %s",
+    (text) => {
+      expect(findSelfHarm(normalize(text).text)).toBe(false);
+    },
+  );
+});
+
+describe("maskContact", () => {
+  it.each(["010-1234-5678", "+82 10-1234-5678", "(555) 123-4567", "a.b@example.com", "me at gmail dot com", "open.kakao.com/o/abc"])(
+    "연락처를 남기지 않는다: %s",
+    (contact) => {
+      const masked = maskContact(`before ${contact} after`);
+      expect(findContact(masked)).toBeNull();
+      expect(masked).toContain("[contact]");
+      expect(masked).toMatch(/after$/);
+    },
+  );
+  it("여러 개를 모두 가린다", () => {
+    expect(findContact(maskContact("010-1234-5678 010-8765-4321 a@b.com c@d.com"))).toBeNull();
+  });
+});
+
 describe("decideOpenAI", () => {
   const d = (c: Record<string, boolean>) =>
     decideOpenAI(called(c) as Extract<OpenAIModeration, { status: "called" }>);
@@ -163,6 +193,51 @@ describe("screen", () => {
     expect(r.reasons).toEqual(["lexicon:en:sev5"]);
     expect(r.openai).toBe("skipped_earlier_hit");
     expect(calledCount).toBe(0);
+  });
+  it("욕설이 섞인 자해 글은 경고 없이 보류하고 OpenAI에 보내지 않는다", async () => {
+    const sent: string[] = [];
+    const r = await screen(
+      { text: "badword I want to die", surface: "chat", authorId: "u1" },
+      { lexicon, moderate: async (t) => (sent.push(t), called()) },
+    );
+    expect(r.outcome).toBe("hold_self_harm");
+    expect(r.reasons).toEqual(["regex:self_harm", "lexicon:en:sev5"]);
+    expect(sent).toEqual([]);
+  });
+  it("상대를 향한 위협이 함께 있으면 자해 문장이 있어도 위반", async () => {
+    expect((await run("badword im gonna kill you then kill myself")).outcome).toBe("block");
+    expect((await run("badword kys")).outcome).toBe("block");
+  });
+  it("연락처와 위협이 함께 있으면 위반이고 근거를 둘 다 남긴다", async () => {
+    const r = await run("watch your back 010-1234-5678", called({ "harassment/threatening": true }));
+    expect(r.outcome).toBe("block");
+    expect(r.reasons).toEqual(["openai:harassment/threatening", "regex:contact:phone"]);
+  });
+  it("연락처와 자해가 함께 있으면 자해 보류", async () => {
+    expect((await run("goodbye 010-1234-5678", called({ "self-harm/intent": true }))).outcome).toBe("hold_self_harm");
+  });
+  it("연락처는 검토 숨김보다 먼저 본다", async () => {
+    expect((await run("hey 010-1234-5678", called({ harassment: true }))).outcome).toBe("contact");
+  });
+  it("OpenAI에는 연락처를 가리고 보낸다", async () => {
+    const sent: string[] = [];
+    await screen(
+      { text: "call me 010-1234-5678", surface: "note", authorId: "u1" },
+      { lexicon, moderate: async (t) => (sent.push(t), called()) },
+    );
+    expect(sent).toEqual(["call me [contact]"]);
+  });
+  it("OpenAI가 실패해도 연락처는 공개하지 않는다", async () => {
+    const r = await run("010-1234-5678", { status: "timeout" });
+    expect(r.outcome).toBe("contact");
+    expect(r.openai).toBe("timeout");
+  });
+  it("닉네임과 방명록의 연락처는 OpenAI를 부르지 않는다", async () => {
+    for (const surface of ["nickname", "guestbook"] as const) {
+      const r = await screen({ text: "a@b.com", surface, authorId: "u1" }, { lexicon, moderate: moderateWith(called()) });
+      expect(r.outcome).toBe("contact");
+      expect(r.openai).toBe("skipped_earlier_hit");
+    }
   });
   it("연락처는 contact", async () => {
     expect((await run("010-1234-5678")).outcome).toBe("contact");

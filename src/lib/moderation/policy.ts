@@ -55,7 +55,7 @@ export const MODERATION_POLICY = {
   lexiconReloadMs: 5 * 60 * 1000,
 
   // 판정 기록에 남기는 버전. 기준을 바꾸면 올린다.
-  versions: { patterns: "2026-11-20.2", thresholds: "2026-11-20.2" },
+  versions: { patterns: "2026-12-23.1", thresholds: "2026-11-20.2" },
 } as const;
 
 // 로그인 화면 "관리자 문의" 받는 주소. 값은 환경 변수에 두고, 없으면 버튼을 숨긴다.
