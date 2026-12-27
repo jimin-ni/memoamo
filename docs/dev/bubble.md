@@ -18,7 +18,7 @@
 | 크리에이터 톡 | `src/lib/bubble/talk-repo.ts`, `talk-actions.ts`, `src/app/bubble/talk/`, `src/app/api/bubble/talk/[chatId]/messages/route.ts`, `src/components/bubble/creator-picker.tsx` | 크리에이터끼리 1:1·그룹 대화. 역할과 참여 여부를 서버에서 매번 확인 |
 | 프로필 사진 | `src/lib/creator/avatar.ts`, `src/app/api/creator/avatar/[userId]/route.ts`, `src/components/avatar.tsx`, `src/components/creator/avatar-form.tsx` | 크리에이터만 등록. 사진이 없으면 이름 첫 글자 |
 | AI 미리보기 | `src/lib/bubble/ai-preview.ts`, `src/app/api/bubble/preview/route.ts` | Jev 호출. 방 주인이 아닌 사람만 사용 (다른 방에 간 크리에이터 포함, 2026-11-30) |
-| 채팅 창 | `src/lib/bubble/dock.ts`, `src/components/bubble/chat-dock.tsx` | 방 오른쪽 아래 채팅. 언제나 지금 들어와 있는 방 주인의 대화방 (2026-11-30, #151) |
+| 채팅 창 | `src/lib/bubble/dock.ts`, `src/components/bubble/chat-dock.tsx` | 방 오른쪽 아래 채팅. 언제나 지금 들어와 있는 방 주인의 대화방 (2026-11-30, #151). 로그아웃한 방문자는 방 주인의 글만 읽고(폴링 없음), 보내기나 Enter를 누르면 로그인 팝업이 뜸. 쓰던 글은 로그인 뒤 입력창에 되살림 (2026-12-27) |
 | 반응 목록 | `src/lib/bubble/reactions.ts` | 얼굴 이모지 14개. `kind`로 이모지와 이미지를 구분 |
 | 크리에이터 성격 | `src/lib/creator/`, `src/components/creator/persona-form.tsx` | `/creator`에서 저장. 다른 사람에게 보이지 않음 |
 

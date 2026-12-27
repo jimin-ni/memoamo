@@ -19,6 +19,7 @@ import type { Viewer } from "@/lib/session";
 export type DockChat = {
   roomId: string;
   ownerId: string;
+  // 로그아웃한 방문자는 빈 문자열
   viewerId: string;
   messages: MessageRow[];
   cursor: string;
@@ -55,8 +56,7 @@ export async function loadDock(slug: string, viewer: Viewer | null): Promise<Doc
   const ownerName = heapRoom.creatorName;
   const label = viewer?.id === ownerId ? "Chat" : ownerName;
   const openId = await getOpenBubbleRoomId(ownerId);
-  // 로그아웃한 방문자에게는 열렸는지만 알린다. 사진 주소는 로그인한 사람에게만 열려 있다 (/api/creator/avatar).
-  if (!viewer) return { label, ownerName, ownerAvatarUrl: null, signedIn: false, open: openId !== null, chat: null };
+  if (!viewer) return loadGuestDock(openId, label, ownerName);
 
   const room = openId ? await getRoom(openId, viewer.id) : null;
   if (!room) return { label, ownerName, ownerAvatarUrl: null, signedIn: true, open: false, chat: null };
@@ -88,6 +88,33 @@ export async function loadDock(slug: string, viewer: Viewer | null): Promise<Doc
       writeBlock,
       previewRoomId:
         FEATURE_ON.aiPreview && viewer.role !== "admin" && viewer.id !== room.creator_id ? room.id : null,
+    },
+  };
+}
+
+// 로그아웃한 방문자의 채팅 창. 열린 방에서 방 주인이 쓴 글만 보여 주고, 보내기를 누르면 화면이 로그인 팝업을 띄운다.
+async function loadGuestDock(openId: string | null, label: string, ownerName: string): Promise<DockData> {
+  // 사진 주소는 로그인한 사람에게만 열려 있다 (/api/creator/avatar).
+  const base = { label, ownerName, ownerAvatarUrl: null, signedIn: false };
+  const room = openId ? await getRoom(openId, "") : null;
+  if (!room) return { ...base, open: false, chat: null };
+  const nowMs = await dbNowMs();
+  return {
+    ...base,
+    open: true,
+    chat: {
+      roomId: room.id,
+      ownerId: room.creator_id,
+      viewerId: "",
+      messages: await listMessages(room, null, BUBBLE_POLICY.deleteWindowMs),
+      cursor: new Date(nowMs).toISOString(),
+      joined: false,
+      canJoin: false,
+      canSend: true,
+      maxChars: maxCharsFor(false),
+      moderator: false,
+      writeBlock: null,
+      previewRoomId: null,
     },
   };
 }

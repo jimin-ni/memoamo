@@ -3,6 +3,7 @@
 // 미니룸 오른쪽 아래의 채팅 창 (Figma "Creators' mini rooms" 5차).
 // 갈색 배너를 누르면 창이 위로 올라오고, 배너나 창 바깥을 누르면 배너만 남기고 아래로 내려간다.
 // 구독자와 로그아웃한 방문자는 지금 들어와 있는 방 주인과의 대화를, 크리에이터는 언제나 자기 대화방을 본다 (lib/bubble/dock.ts).
+// 로그아웃한 방문자는 방 주인의 글만 읽고, 글을 보내려 할 때 로그인 팝업이 뜬다.
 // 방 안의 휴대폰에서 대화를 열 때(heap-room.tsx)와 로그인 팝업으로 로그인한 뒤(room-tour.tsx)에는 CHAT_DOCK_OPEN 이벤트로 연다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DockData } from "@/lib/bubble/dock";
@@ -26,6 +27,8 @@ export function ChatDock({ room, signedIn, onAskSignIn }: { room: string; signed
   const [unread, setUnread] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const joining = useRef(false);
+  // 로그인 팝업이 뜰 때 쓰던 글. 로그인한 뒤 같은 방의 입력창에 되살린다.
+  const [savedDraft, setSavedDraft] = useState({ room, text: "" });
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/bubble/dock?room=${encodeURIComponent(room)}`, { cache: "no-store" });
@@ -104,7 +107,7 @@ export function ChatDock({ room, signedIn, onAskSignIn }: { room: string; signed
       </button>
 
       <div className="flex min-h-0 flex-1 flex-col bg-cream">
-        {chat && chat.joined ? (
+        {chat && (chat.joined || !data.signedIn) ? (
           <DockChat
             // 방이 닫히거나 쓰기 차단이 바뀌어 새로 읽으면 대화 상태도 새로 시작한다.
             key={`${chat.roomId}:${chat.cursor}`}
@@ -114,14 +117,22 @@ export function ChatDock({ room, signedIn, onAskSignIn }: { room: string; signed
             expanded={expanded}
             onUnread={setUnread}
             onReload={load}
+            initialDraft={savedDraft.room === room ? savedDraft.text : ""}
+            onSent={() => setSavedDraft({ room, text: "" })}
+            onAskSignIn={
+              data.signedIn
+                ? undefined
+                : (text) => {
+                    setSavedDraft({ room, text });
+                    onAskSignIn();
+                  }
+            }
           />
         ) : (
           <StatusCard
             name={data.ownerName}
             avatarUrl={data.ownerAvatarUrl}
             open={data.open}
-            showBadge={!data.signedIn}
-            onClick={data.signedIn ? undefined : onAskSignIn}
           />
         )}
       </div>
@@ -129,38 +140,26 @@ export function ChatDock({ room, signedIn, onAskSignIn }: { room: string; signed
   );
 }
 
-// 로그아웃했거나 대화방이 없을 때: 방 주인 사진과 "Chat Open" / "Chat Close"
+// 대화방이 없거나 아직 참여하는 중일 때: 방 주인 사진과 "Chat Open" / "Chat Close"
 function StatusCard({
   name,
   avatarUrl,
   open,
-  showBadge,
-  onClick,
 }: {
   name: string;
   avatarUrl: string | null;
   open: boolean;
-  showBadge: boolean;
-  onClick?: () => void;
 }) {
   const tx = useTx();
-  const body = (
-    <>
+  return (
+    <div className="mt-[52px] flex flex-col items-center self-center">
       <span className="relative">
         <DockAvatar name={name} url={avatarUrl} size={90.5} />
         {!open && <span className="absolute inset-0 rounded-full bg-cream/40" aria-hidden />}
-        {open && showBadge && <Badge count={1} className="absolute top-[72.5px] left-[68px]" />}
       </span>
       <span className="mt-[8.5px] font-[family-name:var(--font-display)] [&:lang(ko)]:tracking-[-0.01em] text-[24px] leading-[36px] font-normal text-ink">
         {open ? tx("채팅 열림", "Chat Open") : tx("채팅 닫힘", "Chat Close")}
       </span>
-    </>
-  );
-  return onClick ? (
-    <button type="button" onClick={onClick} className="mt-[52px] flex flex-col items-center self-center">
-      {body}
-    </button>
-  ) : (
-    <div className="mt-[52px] flex flex-col items-center self-center">{body}</div>
+    </div>
   );
 }

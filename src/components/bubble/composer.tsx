@@ -20,6 +20,8 @@ export function Composer({
   variant = "page",
   reply = null,
   onCancelReply,
+  initialDraft = "",
+  onAskSignIn,
 }: {
   // 버블과 크리에이터 톡이 같은 입력창을 쓰고, 보내기 동작과 대상 id만 다르다.
   sendAction: SendAction;
@@ -33,6 +35,10 @@ export function Composer({
   // 인용 답장할 메시지. 보낼 때 replyTo 로 함께 보낸다.
   reply?: { id: string; senderName: string; body: string } | null;
   onCancelReply?: () => void;
+  // 입력창의 처음 글. 로그인하기 전에 쓰던 글을 되살릴 때 쓴다.
+  initialDraft?: string;
+  // 로그아웃한 방문자에게만 넘긴다. 보내는 대신 쓰던 글과 함께 부른다.
+  onAskSignIn?: (draft: string) => void;
 }) {
   const router = useRouter();
   const tx = useTx();
@@ -40,7 +46,7 @@ export function Composer({
   const formRef = useRef<HTMLFormElement>(null);
   // AI 스크리닝 안내. 확인을 누를 때까지 입력창 위에 둔다.
   const [notice, setNotice] = useState<ModerationNotice | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
 
@@ -95,6 +101,12 @@ export function Composer({
   }, [draft, length, maxChars, previewRoomId]);
 
   const dock = variant === "dock";
+  const askSignIn = onAskSignIn
+    ? (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (length > 0) onAskSignIn(draft);
+      }
+    : undefined;
   const sendOnEnter = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter는 보내기, Shift+Enter는 줄바꿈. 한글 조합 중인 Enter는 무시한다.
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -150,7 +162,7 @@ export function Composer({
       )}
 
       {dock ? (
-        <form ref={formRef} action={formAction} className="flex flex-col gap-[3px]">
+        <form ref={formRef} action={formAction} onSubmit={askSignIn} className="flex flex-col gap-[3px]">
           <input type="hidden" name={target.name} value={target.value} />
           {reply && <input type="hidden" name="replyTo" value={reply.id} />}
           <div className="flex items-center gap-[7px]">
@@ -188,7 +200,7 @@ export function Composer({
           </div>
         </form>
       ) : (
-      <form ref={formRef} action={formAction} className="flex flex-col gap-1">
+      <form ref={formRef} action={formAction} onSubmit={askSignIn} className="flex flex-col gap-1">
         <input type="hidden" name={target.name} value={target.value} />
         {reply && <input type="hidden" name="replyTo" value={reply.id} />}
         <div className="flex items-end gap-2">

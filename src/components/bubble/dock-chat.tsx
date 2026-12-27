@@ -45,6 +45,9 @@ export function DockChat({
   expanded,
   onUnread,
   onReload,
+  initialDraft,
+  onSent,
+  onAskSignIn,
 }: {
   chat: DockChatData;
   ownerName: string;
@@ -52,6 +55,11 @@ export function DockChat({
   expanded: boolean;
   onUnread: (count: number) => void;
   onReload: () => void;
+  // 로그인하기 전에 쓰던 글
+  initialDraft: string;
+  onSent: () => void;
+  // 로그아웃한 방문자에게만 넘긴다. 새 글을 폴링하지 않고, 보내기를 누르면 부른다.
+  onAskSignIn?: (draft: string) => void;
 }) {
   const tx = useTx();
   const { roomId, viewerId, moderator } = chat;
@@ -68,7 +76,7 @@ export function DockChat({
     pollUrl: `/api/bubble/rooms/${roomId}/messages`,
     initialMessages: chat.messages,
     initialCursor: chat.cursor,
-    enabled: true,
+    enabled: !onAskSignIn,
     onMeta,
   });
 
@@ -182,7 +190,12 @@ export function DockChat({
           previewRoomId={chat.previewRoomId}
           reply={reply}
           onCancelReply={() => setReply(null)}
-          onSent={sync}
+          onSent={() => {
+            onSent();
+            sync();
+          }}
+          initialDraft={initialDraft}
+          onAskSignIn={onAskSignIn}
         />
       ) : (
         <p className="px-2.5 py-3 text-center font-[family-name:var(--font-text)] text-[12px] text-[#9b8c85]">
