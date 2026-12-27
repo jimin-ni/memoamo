@@ -1,6 +1,6 @@
 "use client";
 
-// 마이페이지 (/mypage): 설정과 같은 클립보드 종이 (틀은 settings/clipboard.tsx, Figma "6차" MYPAGE).
+// 마이페이지: 설정과 같은 클립보드 종이 (틀은 settings/clipboard.tsx, Figma "6차" MYPAGE).
 // 모든 계정: ACCOUNT, PAYMENT HISTORY, BLOCKED. 방이 있는 계정(역할 무관)과 크리에이터·관리자: MY ROOM, LETTERS 도.
 // 채널 링크는 마이페이지에 두지 않는다: 방의 PC(링크 모음)가 맡는다.
 // 크리에이터와 관리자만 CHAT. 방이 없는 계정: ACCOUNT 다음에 MY ROOM (내 방 만들기 단추 하나, 역할은 바뀌지 않는다).
@@ -125,14 +125,14 @@ const TEXT = {
 };
 type MyText = (typeof TEXT)["en"];
 
-// onClose: 방 위에 띄운 경우 닫기 (없으면 홈으로 간다). onRefresh: 값이 바뀐 뒤 다시 읽기 (없으면 router.refresh)
+// onRefresh: 값이 바뀐 뒤 다시 읽기 (없으면 router.refresh)
 export function MyBook({
   account,
   creator,
   blocks,
   onClose,
   onRefresh,
-}: MyPageData & { onClose?: () => void; onRefresh?: () => void }) {
+}: MyPageData & { onClose: () => void; onRefresh?: () => void }) {
   const language = useLanguage();
   const t = TEXT[language];
   const role = account.role ?? "public";

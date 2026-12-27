@@ -1,6 +1,6 @@
 "use client";
 
-// 책상 위에 펼쳐 둔 O링 수첩 한 권. 설정(/settings)과 마이페이지(/mypage)가 함께 쓴다.
+// 책상 위에 펼쳐 둔 O링 수첩 한 권. 방 안의 앨범(heap/album-book.tsx)이 쓴다.
 // - 가운데 O링 줄을 축으로 장(leaf)이 오른쪽에서 왼쪽으로 넘어간다. 장 하나의 앞면과 뒷면에 쪽(BookPage)이 하나씩 붙는다.
 // - 처음에는 오른쪽에 1쪽만 있고 왼쪽은 표지 안쪽이다. 한 장 넘기면 왼쪽에 2쪽, 오른쪽에 3쪽 (양쪽 펼침).
 // - 좁은 화면(700px 이하)은 한 쪽씩 본다: 장을 넘기며 왼쪽 쪽으로 옮겨 가고, 다음 걸음에 오른쪽 쪽으로 옮겨 간다.
@@ -8,7 +8,7 @@
 // - 지금 보이지 않는 쪽은 inert 라서 Tab 이 들어가지 않는다.
 // - 수첩 바깥(책상)을 누르거나 Esc, 닫기 단추를 누르면 닫는다: onClose 가 있으면 그것을 부르고, 없으면 홈(/home)으로 간다.
 import "../onboarding-c/onboarding-c.css";
-import "../onboarding-b/onboarding-b.css";
+import "./book-base.css";
 import "./settings-book.css";
 import { Children, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";

@@ -1,6 +1,6 @@
 "use client";
 
-// 설정 화면 (/settings): 클립보드 종이 한 장 (틀은 clipboard.tsx, Figma "6차" Home - Setting).
+// 방 위에 띄우는 설정 창: 클립보드 종이 한 장 (틀은 clipboard.tsx, Figma "6차" Home - Setting).
 // LANGUAGE: 화면 글을 영어/한국어로 바꾼다. ROOM TIME: 방의 빛 (실시간 또는 아침·점심·저녁·밤).
 // GRAPHICS: 방 그래픽 효과 켬/끔. 고르지 않았으면 데스크톱은 켬, 터치 기기는 끔이 켜져 보인다.
 // 고른 값은 이 브라우저에 남는다 (src/lib/settings/prefs.ts). 갈색 단추가 지금 고른 값이다.
@@ -36,8 +36,7 @@ const LANGUAGE_CHOICES: [Language, string][] = [
 // LIVE 한 줄, 그 아래 두 칸씩
 const TIME_ROWS: Exclude<RoomTime, "auto">[] = ["morning", "noon", "dusk", "night"];
 
-// onClose: 방 위에 띄운 경우 닫기 (room-tour.tsx). 없으면 /settings 주소로 바로 들어온 것이다
-export function SettingsBook({ onClose }: { onClose?: () => void } = {}) {
+export function SettingsBook({ onClose }: { onClose: () => void }) {
   const { language, roomTime } = usePrefs();
   const fxLevel = useFxLevel();
   const t = TEXT[language];

@@ -21,7 +21,6 @@ import type {
 import { classifyReel, type ReelCounts } from "@/lib/heap/caps";
 import { REEL_KEY } from "@/lib/heap/layout";
 import { getNotesState, listNoteChanges, type HeapNote } from "@/lib/heap/notes-repo";
-import { likePattern } from "@/lib/heap/search";
 import type { ImportCandidate } from "@/lib/heap/import";
 import { planScreen, recordScreenEvent, type SaveNotice } from "@/lib/moderation/repo";
 import type { ScreenResult } from "@/lib/moderation/screen";
@@ -1129,65 +1128,6 @@ export async function suggestFreeSlug(base: string): Promise<string | null> {
     .where(inArray(heapRooms.slug, candidates));
   const used = new Set(taken.map((row) => row.slug));
   return candidates.find((slug) => !used.has(slug)) ?? null;
-}
-
-// ---------- 크리에이터 깔때기: 방 목록 (/rooms) ----------
-
-export type HeapRoomCard = { slug: string; name: string; blurb: string; creatorName: string };
-
-const cardSelect = () =>
-  db
-    .select({ slug: heapRooms.slug, name: heapRooms.name, blurb: heapRooms.blurb, creatorName: user.name })
-    .from(heapRooms)
-    .innerJoin(user, eq(user.id, heapRooms.creatorId));
-
-// 따라가는 방: 이 사람이 참여한 버블 대화방(bubble_members)을 연 크리에이터의 방. 본인 방은 뺀다. 최근에 바뀐 방부터.
-// 그런 방이 하나도 없으면 방문 기록(heap_visits)이 있는 방을 최근 방문 순으로 돌려준다. 읽기만 한다.
-export async function listFollowedRooms(
-  viewerId: string,
-  limit: number = HEAP_FUNNEL_POLICY.roomsFollowedMax,
-): Promise<{ source: "joined" | "visited"; rooms: HeapRoomCard[] }> {
-  const joined = await cardSelect()
-    .where(
-      and(
-        sql`${heapRooms.creatorId} <> ${viewerId}`,
-        sql`exists (
-          select 1 from ${bubbleRooms} b
-          join bubble_members m on m.room_id = b.id
-          where b.creator_id = ${heapRooms.creatorId} and m.user_id = ${viewerId}
-        )`,
-      ),
-    )
-    .orderBy(desc(heapRooms.updatedAt), asc(heapRooms.slug))
-    .limit(limit);
-  if (joined.length > 0) return { source: "joined", rooms: joined };
-
-  const visited = await cardSelect()
-    .innerJoin(
-      sql`(select room_id, max(visit_day) as last_day from heap_visits where user_id = ${viewerId} group by room_id) as v`,
-      sql`v.room_id = ${heapRooms.id}`,
-    )
-    .orderBy(sql`v.last_day desc`, asc(heapRooms.slug))
-    .limit(limit);
-  return { source: "visited", rooms: visited };
-}
-
-// 추천 방. slugs의 순서를 지키고, 없는 방은 건너뛴다.
-export async function listFeaturedRooms(slugs: readonly string[]): Promise<HeapRoomCard[]> {
-  const wanted = slugs.slice(0, HEAP_FUNNEL_POLICY.roomsFeaturedMax);
-  if (wanted.length === 0) return [];
-  const rows = await cardSelect().where(inArray(heapRooms.slug, wanted));
-  return wanted.flatMap((slug) => rows.filter((row) => row.slug === slug));
-}
-
-// 크리에이터 닉네임과 방 이름의 부분 일치(대소문자 무시). query는 normalizeSearchQuery를 거친 값이어야 한다.
-// 검색어는 파라미터로만 보내고 %, _, \는 글자 그대로 찾는다. 결과 수는 roomsSearchMax로 끊는다.
-export async function searchRooms(query: string): Promise<HeapRoomCard[]> {
-  const pattern = likePattern(query);
-  return cardSelect()
-    .where(or(sql`${user.name} ilike ${pattern}`, sql`${heapRooms.name} ilike ${pattern}`))
-    .orderBy(asc(heapRooms.name), asc(heapRooms.slug))
-    .limit(HEAP_FUNNEL_POLICY.roomsSearchMax);
 }
 
 // ---------- 크리에이터 깔때기: 영상 가져오기와 빼기 ----------
