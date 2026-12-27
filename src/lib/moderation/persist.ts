@@ -248,8 +248,9 @@ export async function recordScreenEvent(
 // 동기 판정에서 OpenAI 단계를 하지 못해 사전·regex만 보고 공개한 경우. 이 글만 뒤에서 다시 판정한다.
 export const RECHECK_OPENAI_STATUSES = ["error", "timeout", "skipped_rate", "skipped_breaker"] as const;
 
-export function needsRecheck(openai: ScreenResult["openai"], status: ScreenPlan["status"]): boolean {
-  return status === "published" && (RECHECK_OPENAI_STATUSES as readonly string[]).includes(openai);
+// 방 주인·관리자의 글은 걸려도 공개되지만 이미 사후 확인 기록이 있으므로 다시 판정하지 않는다.
+export function needsRecheck({ outcome, openai }: Pick<ScreenResult, "outcome" | "openai">): boolean {
+  return outcome === "publish" && (RECHECK_OPENAI_STATUSES as readonly string[]).includes(openai);
 }
 
 // 다시 판정해도 OpenAI 결과를 못 얻으면 이 횟수까지 시도하고 failed로 둔다.
@@ -303,7 +304,8 @@ export async function recheckChatMessage(
   }
 
   const result = await runScreen(row.body, row.senderId);
-  if (result.openai !== "called" && result.openai !== "skipped_earlier_hit") {
+  // 서버 안의 검사에서 이미 걸린 글은 OpenAI 결과가 없어도 바로 반영한다.
+  if (result.outcome === "publish" && result.openai !== "called") {
     const attempts = row.recheckAttempts + 1;
     const gaveUp = attempts >= RECHECK_MAX_ATTEMPTS;
     await db

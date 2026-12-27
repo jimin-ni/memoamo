@@ -105,10 +105,16 @@ flowchart TD
   F -->|초과| F1[잠시 후 다시 안내]
   F --> N[정규화]
   N --> L[사전]
-  L -->|걸림| V[위반]
+  L -->|걸림| LS{자해 문장 틀인가<br/>위협 regex에는 안 걸림}
+  LS -->|예| H
+  LS -->|아니오| V[위반]
   L --> X[regex]
   X -->|욕설·위협 패턴| V
-  X -->|연락처| CT{연락처 처음인가}
+  X -->|연락처, 채팅·쪽지| CO[연락처를 가리고 OpenAI]
+  CO -->|위반| V
+  CO -->|자해| H
+  CO -->|그 밖, 실패| CT{연락처 처음인가}
+  X -->|연락처, 방명록| CT
   CT -->|처음| CT1[숨김 저장 + 안내, 경고 없음]
   CT -->|2번째부터| V
   X --> O{OpenAI 호출 가능?<br/>사용자 상한, 장애 차단기}
@@ -130,6 +136,7 @@ flowchart TD
 | 정규화 ~ OpenAI | 5장 |
 | 저장 | 공개 글, 위반 글, 확인 필요 글 모두 같은 테이블. `screen_status`로 구분 |
 
+- [결정] 2026-12-28 여러 신호가 함께 걸리면 위협 > 자해 > 연락처 > 검토 숨김 순서로 정합니다 (#235). 표는 `docs/dev/moderation.md` 3-1-1.
 - 경고 기록과 자동 차단은 **한 트랜잭션**에서 만듭니다.
 - 판정은 Server Action 안에서 동기로 합니다. 작성자는 응답으로 결과를 바로 받습니다.
 
@@ -175,6 +182,7 @@ flowchart TD
 | 우회 표기 | 글자 사이에 기호·공백을 끼운 욕설 | DB (`moderation_patterns`) |
 | 위협 문장 틀 | "I'll find/hurt/kill you" 꼴 | 코드 `src/lib/moderation/patterns.ts` |
 | 성적 요구 문장 틀 | 사진 요구, 속옷 질문. OpenAI가 놓친 것을 보완 (18-1) | 코드 `src/lib/moderation/patterns.ts` |
+| 자해 문장 틀 | "죽고 싶어", "kill myself" 꼴. 사전에 걸린 글을 경고로 처리하기 전에만 봄 | 코드 `src/lib/moderation/patterns.ts` (`findSelfHarm`) |
 | 연락처 | 아래 표 | 코드 `src/lib/moderation/contact.ts` |
 
 **연락처 패턴**
@@ -191,7 +199,7 @@ flowchart TD
 
 ### 5-4. OpenAI Moderation
 
-- 모델: `omni-moderation-latest`. 텍스트만 보냅니다. 이름·이메일은 보내지 않습니다.
+- 모델: `omni-moderation-latest`. 텍스트만 보냅니다. 이름·이메일은 보내지 않습니다. 연락처가 든 채팅·쪽지는 연락처를 `[contact]`로 가리고 보냅니다.
 - 키: 서버 환경 변수 `OPENAI_API_KEY`. 키가 비어 있으면 OpenAI 단계를 건너뜁니다.
 - 시간 제한: 1.5초. 넘으면 통과.
 - 사용자당 상한: 10분에 20회. 넘으면 OpenAI 없이 사전·regex 결과로 판정.
@@ -244,6 +252,7 @@ type ScreenResult = {
 };
 ```
 
+- 근거가 둘이면 `reasons`에 모두 남깁니다. 예: `["openai:harassment/threatening", "regex:contact:phone"]`
 - `screen()`은 DB에 쓰지 않습니다. 결과만 돌려줍니다. "연락처 처음인지"는 결과를 받은 쪽(repo 계층)이 경고 기록을 볼 때 정합니다.
 - 판정 모듈, 사전 로더, OpenAI 호출 파일에는 `server-only`를 붙여 브라우저 번들에 들어가지 않게 합니다.
 - 정책 숫자는 `src/lib/moderation/policy.ts` 한 곳에만 둡니다.

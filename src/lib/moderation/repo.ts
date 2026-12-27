@@ -158,7 +158,7 @@ export async function saveChatMessage(args: {
   const { result } = args;
   return db.transaction(async (tx) => {
     const plan = await planScreen(tx, args.senderId, result, args.privileged);
-    const recheck = needsRecheck(result.openai, plan.status);
+    const recheck = needsRecheck(result);
     const [msg] = await tx
       .insert(bubbleMessages)
       .values({
