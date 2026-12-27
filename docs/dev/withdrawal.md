@@ -1,6 +1,6 @@
 # 탈퇴 및 계정 삭제 개발 메모
 
-- 상태: 구현됨, 브랜치 `jimins-claude/legal-docs-withdrawal` (2026-12-07). 머지 전.
+- 상태: 구현됨, `main`에 머지됨 (#221, 2026-12-07).
 - 규칙의 기준: `docs/planning/12-ai-screening.md` 16장. 문구 기준: `docs/planning/14-privacy-policy-draft.md`.
 
 ## 흐름
@@ -22,7 +22,7 @@
 | `src/lib/withdrawal/actions.ts` | 서버 액션. 로그인, 관리자 제외, 비밀번호 확인, 오류 변환 |
 | `src/lib/withdrawal/password.ts` | 비밀번호 틀림 횟수 제한 (사용자당 10분에 5회, 서버 메모리) |
 | `src/components/mypage/delete-account.tsx` | 단추와 안내창 |
-| `scripts/withdrawn-purge.mjs` | 만료 행 정리 (`npm run withdrawn:purge`, `--dry-run`) |
+| `scripts/withdrawn-purge.mjs` | 만료 행 정리 (`npm run withdrawn:purge`, `--dry-run`). 유튜브 하루 점검 크론이 매일 부름 (`docs/dev/cron.md`) |
 
 ## 지킬 것
 
@@ -36,4 +36,3 @@
 
 - 이메일이 아닌 방식(소셜 로그인 등)으로 만든 계정의 본인 확인. 지금은 이메일·비밀번호 가입만 있어 필요 없다.
 - 같은 이메일로 다시 가입할 때 `withdrawn_accounts`를 확인해 이어받는 코드
-- 만료 행 정리의 정기 실행 (Render Cron Job)

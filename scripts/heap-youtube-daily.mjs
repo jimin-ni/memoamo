@@ -5,12 +5,14 @@
 //    가져오기와 같은 거름 규칙을 쓴다 (youtube-api.mjs 의 fetchYoutubeVideos): 결과에 없으면 둘 수 없는 영상이다.
 // 2) 새 영상: 연결된 유튜브 채널마다 업로드 목록 첫 쪽(최근 50개)을 읽어, 힙에 없고 빼 두지 않은 영상을 넣는다.
 //    합계 상한(300, 한 풀)까지만 넣고 오래된 영상은 밀어내지 않는다. 상한 때문에 못 넣은 최근 영상이 있으면 관리자에게 알린다.
+// 3) 보관 기한이 지난 탈퇴 후 보관 정보를 지운다 (withdrawn-purge.mjs). 유튜브 작업과 따로 돌아 한쪽이 실패해도 다른 쪽은 한다.
 // 팬 조각(heap_pieces)은 고치지 않고 볼 수 없게 된 수만 센다.
 // --dry-run: API는 부르되 DB에 쓰지 않고 메일도 보내지 않는다.
 // 출력과 메일에는 건수와 방 주소(slug)만 싣는다. API 키, 사용자 정보는 싣지 않는다.
 import pg from "pg";
 import { createYoutubeClient, fetchYoutubeUploads, fetchYoutubeVideos } from "../src/lib/heap/youtube-api.mjs";
 import { sendAdminMail } from "./admin-mail.mjs";
+import { purgeWithdrawn } from "./withdrawn-purge.mjs";
 
 // src/lib/heap/policy.ts 의 HEAP_FUNNEL_POLICY.importTotalMax 와 같은 값이어야 한다.
 const TOTAL_MAX = 300;
@@ -24,11 +26,22 @@ const DELETE_GUARD = { minRows: 10, maxShare: 0.2 };
 const dryRun = process.argv.includes("--dry-run");
 const log = (...a) => console.log("[youtube-daily]", ...a);
 
-const client = createYoutubeClient(process.env.YOUTUBE_API_KEY);
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
 
 /** @type {string[]} 관리자 메일에 실을 줄 */
 const alerts = [];
+let failed = false;
+
+// 유튜브 키가 없거나 API가 실패해도 정리는 되도록 가장 먼저 한다.
+try {
+  log(`탈퇴 보관 정보 ${dryRun ? "지울 대상" : "지움"}: ${await purgeWithdrawn(db, dryRun)}줄`);
+} catch (error) {
+  failed = true;
+  log("탈퇴 보관 정보 정리 실패:", error instanceof Error ? error.message : "알 수 없음");
+  alerts.push("기한이 지난 탈퇴 보관 정보를 지우지 못했어요. Render 의 claude-cron-youtube 로그를 확인해 주세요.");
+}
+
+const client = createYoutubeClient(process.env.YOUTUBE_API_KEY);
 
 async function refreshAll() {
   const { rows } = await db.query(
@@ -148,7 +161,6 @@ function countBy(list, key) {
   return out;
 }
 
-let failed = false;
 try {
   await refreshAll();
   await countDeadPieces();
