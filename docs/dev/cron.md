@@ -14,7 +14,7 @@
 | 환경 변수 | `DATABASE_URL`, `YOUTUBE_API_KEY`, `ADMIN_MAIL_URL`, `ADMIN_MAIL_SECRET` |
 | 쿼터 | 2026-12-03 기준 하루 약 21유닛 (한도 10,000) |
 
-하는 일 (`scripts/heap-youtube-daily.mjs`)
+하는 일 (`scripts/heap-youtube-daily.mjs`). 유튜브와 관계없는 탈퇴 보관 정보 정리(6번)를 가장 먼저 한다.
 
 1. 힙의 모든 유튜브 영상을 다시 읽어 제목, 조회수, 올린 채널 이름을 고친다.
 2. 더는 힙에 둘 수 없는 영상(지워짐, 비공개, 퍼가기 막힘)의 줄을 지운다. 기준은 가져오기와 같은 `fetchYoutubeVideos`(`src/lib/heap/youtube-api.mjs`)다.
@@ -22,6 +22,7 @@
 3. 연결된 채널마다 업로드 목록 첫 쪽(최근 50개)을 읽어 힙에 없는 영상을 넣는다. 크리에이터가 빼 둔 영상은 넣지 않는다.
 4. 합계 상한(300, 쇼츠·롱폼 한 풀)이 차면 넣지 않는다. 오래된 영상을 밀어내지 않는다. 지난 36시간 안에 올라온 영상을 상한 때문에 못 넣었으면 메일로 알린다.
 5. 팬 조각(`heap_pieces`)은 고치지 않고 볼 수 없게 된 수만 로그에 남긴다.
+6. 보관 기한(90일)이 지난 탈퇴 후 보관 정보(`withdrawn_accounts`)를 지운다 (`scripts/withdrawn-purge.mjs`, #222). 크론을 따로 만들지 않으려고 여기서 부른다. 유튜브 작업이 실패해도 실행되고, 정리가 실패하면 관리자 메일로 알린다. 로그에는 `탈퇴 보관 정보 지움: n줄`이 남는다.
 
 손으로 돌리기: `node --env-file=.env.local scripts/heap-youtube-daily.mjs --dry-run` (DB 쓰기와 메일 없음).
 
