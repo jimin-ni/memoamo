@@ -29,7 +29,7 @@
 | `moderation/patterns.ts` | 코드에 둔 욕설·위협 regex | 〃 |
 | `moderation/contact.ts` | 연락처(전화, 이메일, 메신저 ID)와 링크 수 | 〃 |
 | `moderation/openai.ts` | OpenAI Moderation `fetch`. 사용자당 상한, 장애 차단기(프로세스 메모리) | 〃 |
-| `moderation/screen.ts` | **판정 함수 하나** `screen(input, deps)`. 싼 것부터: 사전 → regex → 연락처 → OpenAI → 결정 | 〃, `eval.live.test.ts` |
+| `moderation/screen.ts` | **판정 함수 하나** `screen(input, deps)`. 싼 것부터: 사전 → regex → 연락처 → OpenAI → 결정. 함께 걸렸을 때의 우선순위는 3-1-1 | 〃, `eval.live.test.ts` |
 
 - 이 파일들은 `server-only`, `@/` 별칭, DB를 쓰지 않습니다. 그래서 Render Workflow도 그대로 import합니다. 이 성질을 깨면 Workflow 빌드가 깨집니다.
 
@@ -96,6 +96,19 @@ sequenceDiagram
   P->>DB: 기록, 경고, 3회면 자동 차단 + 예전 글 내림
   A-->>U: 안내창 (published / blocked n/3 / contact_first / hold_*)
 ```
+
+### 3-1-1. 여러 신호가 함께 걸렸을 때
+
+| 함께 걸린 것 | 결과 | OpenAI |
+|---|---|---|
+| 사전 + 자해 문장 틀(`findSelfHarm`) | `hold_self_harm` | 보내지 않음 |
+| 사전 + 자해 문장 틀 + 위협 regex | `block` | 보내지 않음 |
+| 연락처 + OpenAI 위반 | `block`, 근거 둘 다 기록 | 연락처를 가리고 보냄(`maskContact`) |
+| 연락처 + OpenAI 자해 | `hold_self_harm`, 근거 둘 다 기록 | 〃 |
+| 연락처 + OpenAI 검토 숨김·통과·실패 | `contact` | 〃 |
+
+- 사전에 걸린 글을 OpenAI에 보내지 않는 이유: 개인정보 처리방침이 "금지어 목록에 걸리지 않은 글"만 보낸다고 적고 있습니다.
+- 닉네임과 방명록 이름은 연락처에 걸리면 OpenAI를 부르지 않습니다.
 
 ### 3-2. 판정 결과 → 저장 계획 (`planScreen`)
 
