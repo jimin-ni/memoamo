@@ -140,14 +140,15 @@ export async function joinRoom(roomId: string, userId: string): Promise<void> {
   await db.insert(bubbleMembers).values({ roomId, userId }).onConflictDoNothing();
 }
 
-// 보는 사람에게 보이는 메시지만 고르는 조건. 구독자는 자신과 크리에이터의 메시지만 본다.
+// 보는 사람에게 보이는 메시지만 고르는 조건. 구독자는 자신과 크리에이터의 메시지만, 로그아웃한 방문자(null)는 크리에이터의 메시지만 본다.
 // 판정에서 숨긴 글(blocked, held)은 누구에게도 대화방에 보이지 않는다. 검토 화면에서만 본다.
 function visibleTo(
   room: RoomRow,
-  viewer: Viewer,
+  viewer: Viewer | null,
   msg: { screenStatus: AnyPgColumn; senderId: AnyPgColumn } = bubbleMessages,
 ): SQL | undefined {
   const shown = inArray(msg.screenStatus, ["published", "removed"]);
+  if (!viewer) return and(shown, eq(msg.senderId, room.creator_id));
   if (seesAllMessages(room, viewer)) return shown;
   return and(shown, or(eq(msg.senderId, viewer.id), eq(msg.senderId, room.creator_id)));
 }
@@ -184,7 +185,7 @@ export async function dbNowMs(): Promise<number> {
 
 export async function listMessages(
   room: RoomRow,
-  viewer: Viewer,
+  viewer: Viewer | null,
   deleteWindowMs: number,
   options: { limit?: number; since?: Date } = {},
 ): Promise<MessageRow[]> {
@@ -206,10 +207,12 @@ export async function listMessages(
       created_at: bubbleMessages.createdAt,
       deleted_at: bubbleMessages.deletedAt,
       // 내가 보낸 메시지이고 삭제 가능 시간이 남아 있는지 DB에서 계산한다.
-      can_delete: sql<boolean>`(${bubbleMessages.senderId} = ${viewer.id}
+      can_delete: viewer
+        ? sql<boolean>`(${bubbleMessages.senderId} = ${viewer.id}
         and ${bubbleMessages.deletedAt} is null
         and ${bubbleMessages.screenStatus} = 'published'
-        and ${within(bubbleMessages.createdAt, deleteWindowMs)})`,
+        and ${within(bubbleMessages.createdAt, deleteWindowMs)})`
+        : sql<boolean>`false`,
       reply_id: replyMsg.id,
       reply_sender_name: replyUser.name,
       reply_body: sql<string | null>`case when ${replyMsg.deletedAt} is null

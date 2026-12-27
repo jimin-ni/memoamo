@@ -41,8 +41,8 @@ export function setupPanels(ctx) {
   }
   function openPhone() {
     // 오른쪽 아래 채팅 창이 있는 화면(opts.openChat): 휴대폰 화면을 띄우지 않고 채팅 창을 바로 편다.
-    // 로그인 전이면 로그인 팝업을 띄운다 (opts.askSignIn)
-    if (opts.openChat) { if (!opts.signedIn && opts.askSignIn) opts.askSignIn(); else opts.openChat(); return; }
+    // 로그인 전에도 편다. 로그인 팝업은 채팅 창에서 글을 보내려 할 때 뜬다 (chat-dock.tsx)
+    if (opts.openChat) { opts.openChat(); return; }
     const feedEl = $('phone-feed'); feedEl.replaceChildren();
     const bb = el('div', 'bubble');
     bb.appendChild(el('small', null, tr('크리에이터와 1:1 대화', '1:1 chat with the creator')));
