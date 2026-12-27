@@ -1,4 +1,4 @@
-// 방 화면이 엔진에 넘기는 값을 DB 스냅샷에서 만든다. /room/[roomId] 와 온보딩 컨셉 C(/onboarding/c)가 같은 방을 띄우려고 함께 쓴다.
+// 방 화면이 엔진에 넘기는 값을 DB 스냅샷에서 만든다. /room/[roomId] 와 첫 화면의 온보딩(/, /home)이 같은 방을 띄우려고 함께 쓴다.
 import {
   getOpenBubbleRoomId,
   listChangedRoomSlugs,
@@ -134,7 +134,7 @@ function toOwnerData(snapshot: HeapRoomSnapshot, reels: Awaited<ReturnType<typeo
 }
 
 // 방 하나를 띄우는 데 필요한 값. 없는 방이면 null.
-// withOwner: 방 주인이 보면 꾸미기용 값(owner)까지 읽는다. 꾸미기를 열지 않는 화면(온보딩 컨셉 B)은 false.
+// withOwner: 방 주인이 보면 꾸미기용 값(owner)까지 읽는다. 꾸미기를 열지 않는 화면은 false.
 export async function loadRoomView(
   roomId: string,
   viewer: Viewer | null,

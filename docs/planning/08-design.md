@@ -210,9 +210,9 @@ Figma "Components" 프레임에 있는 컴포넌트와 코드 위치입니다. �
 
 | Figma | 변형 / 속성 | 코드 | 규격 |
 |---|---|---|---|
-| `FeatureCard` | `Status`, `Title`, `Desc`, `Owner` | `src/app/features/page.tsx`, `src/lib/features.ts` | 폭 309, 여백 24, 상태 배지(`key/mist`), 구분선 위에 담당 표시. 카드는 버블 채팅, 힙 미니룸, 임시 트리 보기 3개. 정적 페이지로 가는 카드(`staticPage`)는 `Link` 대신 `<a>`로 엶 |
-| `OnboardingBlock` | `Status`, `Title`, `Desc` | `src/app/page.tsx`, `src/lib/onboarding.ts` | `FeatureCard`에서 담당 줄을 뺀 모양. 언제나 링크(`/onboarding/[id]`). 상태 배지는 지금 모두 "준비 중". [미정] Figma에 아직 없음 |
-| `RoomCard` | `Color` 4종, `Initial`, `Name`, `Owner`, `Blurb` | `src/components/heap-funnel/room-card.tsx` | 폭 315, 위 16:9 그라데이션에 첫 글자 48px(흰색 90%), 아래 12 여백 |
+| `FeatureCard` | `Status`, `Title`, `Desc`, `Owner` | `src/app/features/page.tsx`, `src/lib/features.ts` | 폭 309, 여백 24, 상태 배지(`key/mist`), 구분선 위에 담당 표시. 카드는 버블 채팅, 힙 미니룸, 임시 트리 보기 3개. 정적 페이지로 가는 카드(`staticPage`)는 `Link` 대신 `<a>`로 엶. 2026-12-28 코드 삭제 (#231) |
+| `OnboardingBlock` | `Status`, `Title`, `Desc` | `src/app/page.tsx`, `src/lib/onboarding.ts` | `FeatureCard`에서 담당 줄을 뺀 모양. 언제나 링크(`/onboarding/[id]`). 상태 배지는 지금 모두 "준비 중". [미정] Figma에 아직 없음. 2026-12-28 코드 삭제 (#231) |
+| `RoomCard` | `Color` 4종, `Initial`, `Name`, `Owner`, `Blurb` | `src/components/heap-funnel/room-card.tsx` | 폭 315, 위 16:9 그라데이션에 첫 글자 48px(흰색 90%), 아래 12 여백. 2026-12-28 코드 삭제 (#231) |
 | `ChatListRow` | `Trailing` = Join / Status, `Title`, `Sub` | `src/app/bubble/page.tsx` | 높이 68, 좌우 20, 아바타 44. 참여 전 구독자에게는 Join, 그 밖에는 "열림/닫힘" |
 | `ChatTabs` | `Active` = Subscribers / Creators | `src/components/bubble/chat-tabs.tsx` | 크리에이터에게만 보임. 선택 탭은 `key/brown`, 나머지는 `key/mist` |
 | `ChatHeader` | `CloseButton` = true / false, `Title`, `Sub` | `src/components/bubble/room-chat.tsx`, `room-controls.tsx` | 640×64, 바탕 `talk/bg`, 뒤로 가기 표시, 방 주인에게만 "대화방 닫기" |
@@ -254,6 +254,8 @@ Figma "Components" 프레임에 있는 컴포넌트와 코드 위치입니다. �
 ## 6. 화면과 접근 규칙
 
 아래 표는 2026-11-14 전제 변경 뒤의 **목표 상태**입니다. 변경 전 화면은 §6-1에 남겨 둡니다.
+
+[결정] 2026-12-28 사이트 안에서 들어갈 길이 없는 `/features`, `/plan`, `/rooms`, `/onboarding/*`, `/settings`, `/mypage` 페이지를 지웠습니다 (#231). 설정, 마이페이지, 다른 방 보기는 방 위의 창으로 엽니다. 아래 표와 설명의 해당 줄은 기록입니다.
 
 | 라우트 | 화면 | 로그인 전 | 구독자 (`public`) | 크리에이터 (`creator`) |
 |---|---|---|---|---|

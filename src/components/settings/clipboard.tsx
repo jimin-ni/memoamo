@@ -1,20 +1,16 @@
 "use client";
 
-// 설정(/settings)과 마이페이지(/mypage)의 틀: 기울어진 필름 판 위에 종이를 집게로 집어 둔 모습 (Figma "6차").
+// 설정과 마이페이지 창의 틀: 기울어진 필름 판 위에 종이를 집게로 집어 둔 모습 (Figma "6차").
 // 방 화면의 방명록과 방 이동 창도 같은 틀(클래스)을 쓰고 배경 그림만 다르다 (heap-room.tsx, heap/paper-sheet.css).
 // 배경은 세 겹 그림이다 (public/settings/film, paper, clip). 종이(916 × 1234)는 화면 가운데에 놓이고, 글은 종이 위 916 × 1098 칸 안에 들어가고,
-// 넘치면 스크롤한다 (스크롤바는 숨긴다). 종이 바깥을 누르거나 Esc 를 누르면 홈(/home)으로 간다.
+// 넘치면 스크롤한다 (스크롤바는 숨긴다). 종이 바깥을 누르거나 Esc 를 누르면 닫는다.
 // 단추 규칙: 흰 바탕은 고르지 않은 것, 갈색 바탕(.on)은 지금 상태다.
 import "./clipboard.css";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 
-const HOME_HREF = "/home";
-
-// onClose: 있으면 방 위에 띄운 것이다 (room-tour.tsx). 배경을 비워 방이 보이게 하고, 닫을 때 이것을 부른다.
+// 방 위에 띄운다 (room-tour.tsx). 배경을 비워 방이 보이게 하고, 닫을 때 onClose 를 부른다.
 //   방 엔진은 window 에서 키를 받으므로(이동, Esc) 띄워 둔 동안은 키를 먼저 잡아 엔진에 넘기지 않는다.
 //   안의 링크를 누르면 그 주소로 가면서 닫는다.
-// 없으면 /settings, /mypage 주소로 바로 들어온 것이다. 닫으면 홈으로 간다.
 export function Clipboard({
   title,
   closeLabel,
@@ -25,33 +21,29 @@ export function Clipboard({
   title: string;
   closeLabel: string;
   className?: string;
-  onClose?: () => void;
+  onClose: () => void;
   children: ReactNode;
 }) {
-  const router = useRouter();
-  const overlay = onClose !== undefined;
-  const close = useCallback(() => (onClose ? onClose() : router.push(HOME_HREF)), [onClose, router]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // 틀 위에 안내창(dialog)이 떠 있으면 키는 그 창이 받는다 (예: 탈퇴 안내창의 Esc 는 그 창만 닫는다)
       if (document.querySelector("dialog[open]")) return;
-      if (e.key === "Escape") close();
-      if (overlay) e.stopPropagation();
+      if (e.key === "Escape") onClose();
+      e.stopPropagation();
     };
     // capture: 엔진의 window keydown 보다 먼저 받는다
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [close, overlay]);
+  }, [onClose]);
 
   return (
     <div
-      className={`cb-root${overlay ? " cb-overlay" : ""} ${className}`}
-      role={overlay ? "dialog" : undefined}
-      aria-modal={overlay || undefined}
-      aria-label={overlay ? title : undefined}
+      className={`cb-root cb-overlay ${className}`}
+      role="dialog"
+      aria-modal
+      aria-label={title}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-        else if (overlay && (e.target as HTMLElement).closest("a")) onClose();
+        if (e.target === e.currentTarget || (e.target as HTMLElement).closest("a")) onClose();
       }}
     >
       <div className="cb-stage">
@@ -67,7 +59,7 @@ export function Clipboard({
             {children}
           </div>
         </section>
-        <button type="button" className="cb-close" onClick={close}>
+        <button type="button" className="cb-close" onClick={onClose}>
           {closeLabel}
         </button>
       </div>

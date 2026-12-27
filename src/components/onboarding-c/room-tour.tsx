@@ -3,7 +3,7 @@
 // 방 안 둘러보기: 안내 팝업, 둘러보기 진행 점, 오른쪽 위 메뉴 단추(홈, 로그인·마이페이지, 설정), 로그인 아이콘을 누르면 로그인 팝업.
 // 안내 팝업("Welcome in.")은 화면 가운데에 떴다가, 누르거나 3초가 지나면 아래로 내려간다.
 // [임시] 2026-11-29 안내 팝업은 SHOW_GUIDE 로 꺼 두었다. 되살리려면 true 로 바꾼다.
-// 온보딩 컨셉 B와 C가 함께 쓴다. 둘러보기는 엔진의 모드(heap:mode)와 열린 창(overlay 의 hidden)을 읽어서 센다. 엔진은 고치지 않는다.
+// 둘러보기는 엔진의 모드(heap:mode)와 열린 창(overlay 의 hidden)을 읽어서 센다. 엔진은 고치지 않는다.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MODE_SPOT, NAV_AFTER, PANEL_IDS, PANEL_SPOT, SPOTS, spotsFor, type SpotId } from "./story";

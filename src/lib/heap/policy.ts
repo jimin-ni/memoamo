@@ -109,7 +109,7 @@ export const HEAP_POLICY = {
   snapshotPiecesMax: 200,
 } as const;
 
-// 크리에이터 깔때기(방 만들기, 방 목록, 영상 가져오기) 규칙. 위와 마찬가지로 1차 값이다.
+// 크리에이터 깔때기(방 만들기, 영상 가져오기) 규칙. 위와 마찬가지로 1차 값이다.
 export const HEAP_FUNNEL_POLICY = {
   // 방 주소(슬러그). 글자 수는 db/migrations/0007의 check(2~40자)보다 좁다. 규칙 본문은 slug.ts.
   slugMinChars: 3,
@@ -118,14 +118,6 @@ export const HEAP_FUNNEL_POLICY = {
   roomNameMaxChars: 40,
   // 방 만들기를 시도할 수 있는 횟수(사용자당, 10분 동안). 슬러그를 하나씩 찔러 보는 일을 막는다.
   claimAttemptsPer10Min: 10,
-
-  // /rooms의 추천 방. 이 slug 목록을 바꾸면 된다. 없는 방은 건너뛴다.
-  featuredSlugs: ["lovesoo", "david", "sample"],
-  roomsFollowedMax: 30,
-  roomsFeaturedMax: 12,
-  roomsSearchMax: 24,
-  // 검색어는 공백을 다듬은 뒤 이 길이로 자른다 (코드포인트).
-  roomsSearchQueryMaxChars: 40,
 
   // 영상 가져오기 상한. 크리에이터 한 명이 방에 둘 수 있는 영상 수다 (채널이 여럿이어도 합산).
   // 쇼츠와 롱폼을 가리지 않는 한 풀이다. 차면 새 영상은 넣지 않고 오래된 영상도 밀어내지 않는다 (2026-12-03 윤 결정).

@@ -1,4 +1,4 @@
-/* 설정·마이페이지: 책상 위에 펼친 O링 수첩 (book.tsx). .sb-root 아래에만 적용한다.
+/* 방 안의 앨범: 책상 위에 펼친 O링 수첩 (book.tsx). .sb-root 아래에만 적용한다.
    (.oc-root 의 스크롤 틀, .ob-root 의 종이 색·결 변수와 책상(.ob-desk)을 함께 쓴다) */
 .sb-root {
   --gap: clamp(16px, 3.4vw, 56px);
