@@ -2,7 +2,7 @@ import { loadDock } from "@/lib/bubble/dock";
 import { getViewer } from "@/lib/session";
 
 // 미니룸 채팅 창의 처음 값: ?room=<미니룸 slug>. 이후 메시지는 /api/bubble/rooms/[roomId]/messages 로 폴링한다.
-// 로그아웃해도 부른다 (방 주인 이름과 대화방이 열렸는지만 돌려준다).
+// 로그아웃해도 부른다 (방 주인 이름과 방 주인이 쓴 글만 돌려준다).
 export async function GET(request: Request) {
   const slug = new URL(request.url).searchParams.get("room") ?? "";
   if (!slug) return Response.json({ error: "잘못된 요청이에요." }, { status: 400 });
