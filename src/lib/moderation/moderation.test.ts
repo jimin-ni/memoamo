@@ -116,13 +116,13 @@ describe("threats", () => {
 });
 
 describe("self-harm patterns", () => {
-  it.each(["I want to die", "i don't want to live", "gonna end my life", "killing myself", "죽고 싶어", "살기 싫다"])(
+  it.each(["I want to die", "i don't want to live", "gonna end my life", "killing myself", "죽고 싶어", "죽고 싶나 봐", "살기 싫다"])(
     "잡는다: %s",
     (text) => {
       expect(findSelfHarm(normalize(text).text)).toBe(true);
     },
   );
-  it.each(["you want to die?", "I'm gonna kill you", "너 죽고 싶냐", "자살 예방 상담", "love my life"])(
+  it.each(["you want to die?", "I'm gonna kill you", "너 죽고 싶냐", "죽고 싶지 않으면 꺼져", "살기 싫으면 계속 해봐", "자살 예방 상담", "love my life"])(
     "잡지 않는다: %s",
     (text) => {
       expect(findSelfHarm(normalize(text).text)).toBe(false);

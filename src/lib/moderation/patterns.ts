@@ -33,10 +33,11 @@ const SELF_HARM_PATTERNS: RegExp[] = [
   /\bend(?:ing)? my (?:own )?life\b/,
   /\bi (?:really |just )*(?:want to|wanna) die\b/,
   /\bi (?:really |just )*(?:do not|don ?t) (?:want to|wanna) (?:live|be alive)\b/,
-  /죽고 ?싶(?!냐|니|나|으면)/,
+  // 상대에게 하는 말(죽고 싶냐, 죽고 싶지 않으면, 살기 싫으면)은 뺀다.
+  /죽고 ?싶(?!냐|니|나(?! ?[봐보])|으면|지 ?않(?:으면|거든))/,
   /자살 ?(?:하고 ?싶|할래|할 ?거|하려고|생각)/,
   /자해 ?(?:하고 ?싶|했|할래|할 ?거|하려고)/,
-  /살기 ?싫/,
+  /살기 ?싫(?!냐|니|나(?! ?[봐보])|으면|거든)/,
 ];
 
 export function findSelfHarm(normalizedText: string): boolean {
