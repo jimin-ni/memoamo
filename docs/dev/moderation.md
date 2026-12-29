@@ -26,10 +26,11 @@
 | `moderation/policy.ts` | 모든 숫자와 문구: OpenAI 모델·시간 제한·상한·차단기, 카테고리 기준값, 경고 3회, 도배 방지, 관리자 연락처 | |
 | `moderation/normalize.ts` | 소문자, 전각→반각, 구분자 제거, 반복 축약, 숫자·기호 치환 → `{text, tokens, squeezedTokens, compact}` | `moderation.test.ts` |
 | `moderation/lexicon.ts` | 사전 구조 만들기(`buildLexicon`)와 비교(`matchLexicon`) | 〃 |
+| `moderation/evasion.ts` | 우회 표기: 기호로 쪼갠 단어, `*`·`#`로 가린 단어, 여러 메시지로 나눠 보낸 단어 | `evasion.test.ts` |
 | `moderation/patterns.ts` | 코드에 둔 욕설·위협 regex | 〃 |
 | `moderation/contact.ts` | 연락처(전화, 이메일, 메신저 ID)와 링크 수 | 〃 |
 | `moderation/openai.ts` | OpenAI Moderation `fetch`. 사용자당 상한, 장애 차단기(프로세스 메모리) | 〃 |
-| `moderation/screen.ts` | **판정 함수 하나** `screen(input, deps)`. 싼 것부터: 사전 → regex → 연락처 → OpenAI → 결정. 함께 걸렸을 때의 우선순위는 3-1-1 | 〃, `eval.live.test.ts` |
+| `moderation/screen.ts` | **판정 함수 하나** `screen(input, deps)`. 싼 것부터: 사전 → regex → 우회 표기 → 연락처 → OpenAI → 결정. 함께 걸렸을 때의 우선순위는 3-1-1 | 〃, `eval.live.test.ts` |
 
 - 이 파일들은 `server-only`, `@/` 별칭, DB를 쓰지 않습니다. 그래서 Render Workflow도 그대로 import합니다. 이 성질을 깨면 Workflow 빌드가 깨집니다.
 
@@ -87,7 +88,8 @@ sequenceDiagram
   A->>A: 글자 수, 전송 간격·개수 (bubble/policy.ts)
   A->>R: chatPreScreenBlock (같은 글 반복, 위반 직후 대기)
   A->>S: screenText
-  S->>S: 정규화 → 사전 → regex → 연락처
+  A->>R: recentChatTexts (60초 안의 내 공개 글)
+  S->>S: 정규화 → 사전 → regex → 우회 표기 → 연락처
   S->>O: (앞에서 안 걸렸을 때만) Moderation
   O-->>S: 카테고리 점수 / 실패면 통과
   S-->>A: ScreenResult
@@ -109,6 +111,20 @@ sequenceDiagram
 
 - 사전에 걸린 글을 OpenAI에 보내지 않는 이유: 개인정보 처리방침이 "금지어 목록에 걸리지 않은 글"만 보낸다고 적고 있습니다.
 - 닉네임과 방명록 이름은 연락처에 걸리면 OpenAI를 부르지 않습니다.
+
+### 3-1-2. 우회 표기 (`evasion.ts`)
+
+| 종류 | 예 (시험용 단어) | 비교 방법 | 근거 이름 |
+|---|---|---|---|
+| 기호로 쪼갬 | `bad;word` | 띄어쓰기 없이 이어진 조각을 붙여 사전과 비교 | `evasion:joined:*` |
+| 글자를 가림 | `b*dword` | `*`, `#` 하나를 글자 하나로 보고 사전과 비교 | `evasion:masked:*` |
+| 나눠 보냄 | `bad` 전송, `word` 전송 | 60초(`splitWindowMs`) 안에 같은 방에 쓴 내 공개 글의 끝 단어와 새 글의 첫 단어를 이어 비교. 채팅만 | `evasion:split:*` |
+
+- 결과는 `hold_review`(숨김, 경고 없음, 검토 목록)입니다. 자해 문장 틀이 함께 있으면 `hold_self_harm`, 연락처가 함께 있으면 `contact`입니다. OpenAI에는 보내지 않습니다.
+- 닉네임은 `publish`만 통과하므로 우회 표기도 거절됩니다.
+- 띄어쓰기 언어(영어 등)의 단어만 봅니다. 한국어는 `moderation-korean.md`에서 다룹니다.
+- 오탐 방지: `he'll` 같은 축약형과 링크는 빼고, 나눠 보낸 두 글이 모두 여러 단어면 이어 보지 않습니다.
+- 한계: 한 메시지 안에서 띄어쓰기로만 나눈 표기(`bad word`)와, 먼저 공개된 앞 조각은 처리하지 않습니다.
 
 ### 3-2. 판정 결과 → 저장 계획 (`planScreen`)
 

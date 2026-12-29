@@ -82,6 +82,24 @@ export async function chatPreScreenBlock(userId: string, normalizedHash: string)
   return preScreenBlock("chat", userId, normalizedHash);
 }
 
+// 같은 사람이 같은 방에 방금 쓴 공개 글 (최신 먼저). 나눠 보낸 단어를 찾을 때 쓴다.
+export async function recentChatTexts(userId: string, roomId: string): Promise<string[]> {
+  const rows = await db
+    .select({ body: bubbleMessages.body })
+    .from(bubbleMessages)
+    .where(
+      and(
+        eq(bubbleMessages.senderId, userId),
+        eq(bubbleMessages.roomId, roomId),
+        eq(bubbleMessages.screenStatus, "published"),
+        isNull(bubbleMessages.deletedAt),
+        sql`${bubbleMessages.createdAt} > now() - ${P.splitWindowMs}::int * interval '1 millisecond'`,
+      ),
+    )
+    .orderBy(desc(bubbleMessages.createdAt));
+  return rows.map((r) => r.body);
+}
+
 // 같은 글 반복(표면마다 그 표면의 내 글)과 위반 직후 대기(표면마다)
 export async function preScreenBlock(surface: PostSurface, userId: string, normalizedHash: string): Promise<PreScreenBlock> {
   const since = (col: typeof bubbleMessages.createdAt | typeof heapNotes.createdAt | typeof heapGuestbook.createdAt) =>

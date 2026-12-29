@@ -43,8 +43,9 @@ const DEBUG = process.env.NODE_ENV === "development" || process.env.MODERATION_D
 const STAGE_LABEL: Record<TraceStep["stage"], string> = {
   lexicon: "1 사전",
   regex: "2 regex",
-  contact: "3 연락처",
-  openai: "4 OpenAI",
+  evasion: "3 우회 표기",
+  contact: "4 연락처",
+  openai: "5 OpenAI",
   decision: "결과",
 };
 

@@ -17,6 +17,8 @@ export type Lexicon = {
   // 한국어 보조 사전: 공백을 지운 글에서 부분 일치
   substrings: LexiconTerm[];
   allow: Set<string>;
+  // 가장 긴 단어에 어미와 늘인 글자 여유를 더한 길이. 조각을 이어 붙일 때 이보다 길면 멈춘다.
+  maxWordLength: number;
 };
 
 export const EMPTY_LEXICON: Lexicon = {
@@ -25,12 +27,13 @@ export const EMPTY_LEXICON: Lexicon = {
   phrases: [],
   substrings: [],
   allow: new Set(),
+  maxWordLength: 0,
 };
 
 const SUBSTRING_LANGS = new Set(["ko", "ja", "zh"]);
 
 export function buildLexicon(terms: LexiconTerm[], allowlist: string[], version: string): Lexicon {
-  const lex: Lexicon = { version, words: new Map(), phrases: [], substrings: [], allow: new Set() };
+  const lex: Lexicon = { version, words: new Map(), phrases: [], substrings: [], allow: new Set(), maxWordLength: 0 };
   for (const a of allowlist) lex.allow.add(a.normalize("NFKC").toLowerCase().trim());
   for (const t of terms) {
     const term = t.term.normalize("NFKC").toLowerCase().trim();
@@ -43,13 +46,14 @@ export function buildLexicon(terms: LexiconTerm[], allowlist: string[], version:
     if (tokens.length === 1) lex.words.set(tokens[0], { ...t, term: tokens[0] });
     else if (tokens.length > 1) lex.phrases.push({ tokens, term: { ...t, term } });
   }
+  lex.maxWordLength = Math.max(0, ...[...lex.words.keys()].map((w) => w.length)) * 2 + 3;
   return lex;
 }
 
 // 3글자 이하 짧은 단어는 정확히 같을 때만, 그보다 길면 흔한 어미(s, es, ed, ing, er)까지 본다.
-const SUFFIXES = ["s", "es", "ed", "ing", "er", "ers", "y"];
+export const SUFFIXES = ["s", "es", "ed", "ing", "er", "ers", "y"];
 
-function lookupWord(lex: Lexicon, token: string): LexiconTerm | null {
+export function lookupWord(lex: Lexicon, token: string): LexiconTerm | null {
   if (lex.allow.has(token)) return null;
   const exact = lex.words.get(token);
   if (exact) return exact;

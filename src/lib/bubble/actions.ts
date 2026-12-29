@@ -16,7 +16,7 @@ import {
 import { getViewer } from "@/lib/session";
 import { countLinks } from "@/lib/moderation/contact";
 import { MODERATION_POLICY, MODERATION_TEXT } from "@/lib/moderation/policy";
-import { chatPreScreenBlock, getWriteBlock, saveChatMessage, type SaveNotice } from "@/lib/moderation/repo";
+import { chatPreScreenBlock, getWriteBlock, recentChatTexts, saveChatMessage, type SaveNotice } from "@/lib/moderation/repo";
 import { hashNormalized } from "@/lib/moderation/screen";
 import { screenText } from "@/lib/moderation/server";
 import { startRecheck } from "@/lib/workflows";
@@ -122,7 +122,8 @@ export async function sendMessageAction(
   }
 
   // 먼저 판정하고 그다음 저장한다. 위반 글은 다른 사람에게 한 번도 보이지 않는다.
-  const result = await screenText({ text: check.body, surface: "chat", authorId: viewer.id });
+  const recentTexts = privileged ? [] : await recentChatTexts(viewer.id, room.id);
+  const result = await screenText({ text: check.body, surface: "chat", authorId: viewer.id, recentTexts });
   const { notice: saved, recheckId } = await saveChatMessage({
     roomId: room.id,
     roomOwnerId: room.creator_id,
