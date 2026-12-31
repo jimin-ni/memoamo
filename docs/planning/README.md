@@ -21,6 +21,7 @@ MEMOAMO(가제 CMMS, Creator Message Management System)의 기획 문서 모음�
 | [16-render-workflows.md](./16-render-workflows.md) | Render Workflows 적용 기준 문서: AI 스크리닝 사후 재판정(버블), DB 쓰기 계정, 개발 순서, 시연 |
 | [17-render-devops.md](./17-render-devops.md) | Render 활용과 운영: 구성, 배포, 모니터링, 복원력, 유지보수, 확장 계획 (DevOps 보너스 대응) |
 | [18-terms-of-service-draft.md](./18-terms-of-service-draft.md) | 서비스 이용약관 초안 (정본은 `src/lib/legal/terms.json`, 화면 `/terms`) |
+| [19-chat-e2e-requirements.md](./19-chat-e2e-requirements.md) | 실시간 채팅 테스트 자동화 요구사항: Playwright 시나리오, 임시 DB, Render 기능과의 역할, 구현 순서 |
 
 ## 표기 규칙
 

@@ -43,7 +43,7 @@
 | AI (개발 보조) | Claude API (`claude-opus-5-5`) | [결정] (2026-11-26) | 코드 점검 에이전트와 PR 리뷰. 서비스 기능이 아니라 개발 도구. 15 문서 |
 | CI (PR 리뷰) | GitHub Actions + alibaba/open-code-review | [결정] (2026-11-26) | PR마다 줄 단위 AI 리뷰 댓글. 저장소의 첫 GitHub Actions. 15 문서 |
 | 외부 데이터 | YouTube Data API v3 | [결정] | 힙 채널 가져오기 스크립트(`npm run heap:channels`)에서만 사용 |
-| 테스트 | Vitest (단위), Playwright (E2E) | Vitest [결정], Playwright [가설] | Vitest는 `npm test`로 사용 중(모더레이션 등). E2E는 저장소 밖의 Playwright 스크립트로 수동 검증만 함 |
+| 테스트 | Vitest (단위), Playwright (E2E) | Vitest [결정], Playwright [결정] | Vitest는 `npm test`로 사용 중(모더레이션 등). E2E는 저장소 밖의 Playwright 스크립트로 수동 검증만 함. 자동화 계획은 19 문서 |
 | 배포 | Render (웹 서비스 + PostgreSQL), GitHub 연동 자동 배포 | [결정] | 기존 팀 결정 사항. 웹 서비스는 Render 무료 플랜으로 배포됨 (1-2절) |
 | 백그라운드 작업 | Render Workflows | [결정] (2026-11-26) | Render 트랙 조건. 개발 보조 에이전트(15 문서), AI 스크리닝 사후 재판정(12 문서 21장) (5절) |
 | 도메인 | .xyz | [결정] | 기존 팀 결정 사항 |
