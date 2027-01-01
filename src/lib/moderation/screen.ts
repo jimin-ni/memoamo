@@ -2,6 +2,7 @@
 // DB에 쓰지 않고 결과만 돌려준다. 방 주인인지, 연락처가 처음인지는 결과를 받은 repo 계층이 정한다.
 import { createHash } from "node:crypto";
 import { findContact, maskContact } from "./contact";
+import { findEvasion, findSplit } from "./evasion";
 import { matchLexicon, type Lexicon } from "./lexicon";
 import { normalize } from "./normalize";
 import type { Moderate, OpenAIModeration } from "./openai";
@@ -14,6 +15,8 @@ export type ScreenInput = {
   text: string; // 원문
   surface: Surface;
   authorId: string;
+  // 같은 사람이 같은 방에 방금 쓴 공개 글 (최신 먼저). 나눠 보낸 단어를 찾을 때만 쓴다.
+  recentTexts?: string[];
 };
 
 export type ScreenOutcome =
@@ -45,7 +48,7 @@ export type ScreenDeps = {
 };
 
 export type TraceStep =
-  | { stage: "lexicon" | "regex" | "contact"; hit: string | null }
+  | { stage: "lexicon" | "regex" | "evasion" | "contact"; hit: string | null }
   | { stage: "openai"; status: OpenAIStatus; ms: number; flagged?: string[] }
   | { stage: "decision"; outcome: ScreenOutcome; reasons: string[] };
 
@@ -132,9 +135,22 @@ export async function screen(input: ScreenInput, deps: ScreenDeps): Promise<Scre
   }
   if (patternHit) return done(early("block", patternHit));
 
+  const evasion = findEvasion(deps.lexicon, input.text) ?? findSplit(deps.lexicon, input.text, input.recentTexts ?? []);
+  const evasionHit = evasion ? `evasion:${evasion.kind}:${evasion.term.lang}:${evasion.term.tag}` : null;
+  trace({ stage: "evasion", hit: evasionHit });
+
   const contact = findContact(input.text);
   const contactHit = contact ? `regex:contact:${contact}` : null;
   trace({ stage: "contact", hit: contactHit });
+
+  // 우회 표기는 우연히 이어진 정상 문장일 수 있어 경고 없이 검토로 보낸다. 금지어에 걸린 글이라 OpenAI에는 보내지 않는다.
+  if (evasionHit) {
+    if (findSelfHarm(n.text)) {
+      return done({ ...early("hold_self_harm", "regex:self_harm"), reasons: ["regex:self_harm", evasionHit] });
+    }
+    if (contactHit) return done({ ...early("contact", contactHit), reasons: [contactHit, evasionHit] });
+    return done(early("hold_review", evasionHit));
+  }
   // 채팅과 쪽지는 연락처가 있어도 위협·자해를 확인한다. 닉네임과 방명록 이름은 여기서 끝낸다.
   if (contactHit && input.surface !== "chat" && input.surface !== "note") return done(early("contact", contactHit));
 

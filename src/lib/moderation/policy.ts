@@ -8,6 +8,8 @@ export const MODERATION_POLICY = {
 
   // 같은 글 반복: 정규화한 글이 이 시간 안의 내 글과 같으면 판정 없이 거절한다.
   repeatWindowMs: 10 * 60 * 1000,
+  // 나눠 보낸 단어("fu" → "ck")를 찾을 때 이 시간 안의 내 글을 이어 본다. 전송 간격(10초)보다 길어야 한다.
+  splitWindowMs: 60 * 1000,
   // 위반 판정 뒤 이 시간 동안 같은 표면에 쓸 수 없다.
   cooldownAfterViolationMs: 60 * 1000,
   // 구독자 글 하나에 넣을 수 있는 링크 수
@@ -55,7 +57,7 @@ export const MODERATION_POLICY = {
   lexiconReloadMs: 5 * 60 * 1000,
 
   // 판정 기록에 남기는 버전. 기준을 바꾸면 올린다.
-  versions: { patterns: "2026-12-28.1", thresholds: "2026-11-20.2" },
+  versions: { patterns: "2026-12-29.1", thresholds: "2026-11-20.2" },
 } as const;
 
 // 로그인 화면 "관리자 문의" 받는 주소. 값은 환경 변수에 두고, 없으면 버튼을 숨긴다.
