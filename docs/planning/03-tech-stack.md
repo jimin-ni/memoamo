@@ -106,7 +106,7 @@ Next.js의 기본 서버는 WebSocket 연결을 직접 다루지 않으므로, �
   - 쓰기는 지금처럼 Server Action입니다(#17). 쓰기와 같은 트랜잭션에서 `pg_notify`를 호출해 커밋된 변경만 알립니다. 호출은 `repo` 계층에 둡니다.
   - 채널은 `realtime` 하나, 내용은 `{topic, id}`만 담습니다(`NOTIFY` 8KB 제한). 서버 인스턴스마다 `LISTEN` 연결 1개로 받아 프로세스 안에서 나눠 줍니다.
   - 알림을 받으면 지금의 `?since=` 조회를 그대로 실행해 보냅니다. 보이는 범위 규칙이 기존 코드 그대로 지켜집니다.
-  - 공통 모듈 `src/lib/realtime`을 버블, 방의 변경 알림, 시참 큐, 리더보드가 함께 씁니다. SSE가 안 되면 폴링으로 돌아갑니다.
+  - 공통 모듈 `src/lib/realtime`을 버블과 방의 변경 알림이 함께 씁니다. SSE가 안 되면 폴링으로 돌아갑니다.
   - 확장: 인스턴스가 늘거나 `NOTIFY`가 한계에 오면 같은 모듈 뒤에서 Render Key Value(Redis) pub/sub으로 바꿉니다.
   - 고르지 않은 이유: Socket.IO는 커스텀 서버와 sticky session이 필요하고 양방향이 필요 없음. 관리형 서비스는 메시지 수 비용, 외부 의존, 사람마다 채널을 나눠야 하는 문제.
 - 순서: 로컬 구현 → 브랜치 통합 뒤 폴링 상태로 Render 배포 → 배포 환경 확인(프록시 버퍼링 `X-Accel-Buffering: no`, heartbeat, 인스턴스당 연결 수, DB 연결 수 한도)은 나중에 합니다.
@@ -131,25 +131,26 @@ Next.js의 기본 서버는 WebSocket 연결을 직접 다루지 않으므로, �
 | `bubble_rooms`, `bubble_members`, `bubble_messages` | `db/migrations/0002_bubble_rooms.sql` | 크리에이터 1 : 구독자 다수 대화방. 위 초안의 rooms, room_members, messages에 해당 |
 | `creator_profiles` | `db/migrations/0003_creator_profiles.sql` | `persona`는 JSON이 아닌 1000자 이내 문자열. `verified`, `persona_version`은 아직 없음. 본인과 AI 미리보기만 읽음 |
 | `creator_chats`, `creator_chat_members`, `creator_chat_messages` | `db/migrations/0004_creator_talk.sql` | 크리에이터 톡. **2026-11-14 기능 제거**로 더 쓰지 않음 (02 문서 1-1절) |
-| `sicham_*` (6개) | `db/migrations/0005_sicham.sql` | 시참(팀원 담당, #25). 공유 DB에 적용됨, 파일은 팀원 브랜치 |
-| `creator_avatars` | `db/migrations/0006_creator_avatars.sql` | 크리에이터 프로필 사진. **2026-11-14 기능 제거**로 더 쓰지 않음 (02 문서 1-1절) |
+| `sicham_*` (6개) | `db/migrations/0005_sicham.sql` | 시참(#25). **2026-11-13 기능 폐기**로 더 쓰지 않음. 공유 DB에 테이블만 남음 (02 문서 1-1절) |
+| `creator_avatars` | `db/migrations/0006_creator_avatars.sql` | 크리에이터 프로필 사진. 2026-11-14에 빼기로 했지만 `/creator`와 채팅 창이 아직 씀 (02 문서 3-3절) |
 | `heap_*` | `db/migrations/0007_heap_rooms.sql` | 힙 미니룸(방, 배치, 조각). 09 문서 |
 | `bubble_migrations` | `scripts/db-migrate.mjs` | 적용한 마이그레이션 기록 |
 
 - 테이블 정의는 SQL 마이그레이션이 기준이고, `src/lib/schema.ts`의 Drizzle 정의를 같이 맞춥니다.
 - subscriptions, reaction_logs는 아직 만들지 않았습니다.
 - 마이그레이션 번호는 공유 DB라 팀이 함께 씁니다. 새 번호를 쓰기 전에 이슈로 알리고(#25), 다음 번호는 `0008`입니다.
-- [미정] (2026-11-14) 쓰지 않게 된 `creator_chats`·`creator_chat_members`·`creator_chat_messages`·`creator_avatars`를 마이그레이션으로 지울지, 그대로 둘지. 공유 DB라 지우면 팀원 모두가 같은 마이그레이션을 돌려야 합니다. 제출까지 남은 기간을 생각하면 그대로 두고 코드에서만 떼는 쪽이 안전합니다 [가설].
+- [미정] (2026-11-14) 쓰지 않게 된 `creator_chats`·`creator_chat_members`·`creator_chat_messages`·`creator_avatars`와 `sicham_*`를 마이그레이션으로 지울지, 그대로 둘지. `creator_avatars`는 아직 쓰는 코드가 있습니다. 공유 DB라 지우면 팀원 모두가 같은 마이그레이션을 돌려야 합니다. 제출까지 남은 기간을 생각하면 그대로 두고 코드에서만 떼는 쪽이 안전합니다 [가설].
 
 ## 4. 주요 API와 이벤트 [가설]
 
 현재 구현 [사실] (2026-11-12)
 - 쓰기는 Server Actions: 방 열기, 참여, 메시지 전송, 메시지 삭제, 방 닫기(`src/lib/bubble/actions.ts`), 성격 저장(`src/lib/creator/actions.ts`), 방 꾸미기와 조각(`src/lib/heap/actions.ts`, `funnel-actions.ts`)
 - 실시간 읽기: `GET /api/bubble/rooms/[roomId]/messages?since=`, `GET /api/heap/rooms/[roomId]/changes`
-- AI 미리보기: `POST /api/bubble/preview` (방 주인이 아닌 사람만)
+- AI 미리보기: `POST /api/bubble/preview` (보류 중이라 404)
 - 크리에이터 전환: `POST /api/signup/creator` (방이 있는 `public`만, 2026-11-30 다시 씀)
 - 인증: `/api/auth/*` (Better Auth)
-- 제거 (2026-11-14, 02 문서 1-1절): 크리에이터 톡(`talk-actions.ts`, `GET /api/bubble/talk/[chatId]/messages`), 프로필 사진(`GET /api/creator/avatar/[userId]`), 역할 전환(`POST /api/signup/creator`)
+- 막아 둠: 크리에이터 톡(`talk-actions.ts`, `GET /api/bubble/talk/[chatId]/messages`), AI 미리보기. `FEATURE_ON`이 `false` (02 문서 3-2, 3-3절)
+- 빼기로 했지만 아직 동작: 프로필 사진(`GET /api/creator/avatar/[userId]`) (02 문서 3-3절)
 
 초안
 
@@ -167,7 +168,6 @@ Render 트랙은 Render Workflows를 사용해야 대상이 됩니다.
 - [가설] 이후 서비스 쪽 비동기 작업 후보:
 - 구독 만료 처리
 - 일일 메시지 요약과 우선순위 집계
-- 2번 기능을 도입하면 리더보드 정산
 
 ## 6. 운영과 DevOps (보너스 +10 대응)
 

@@ -32,8 +32,8 @@
 | 역할 | 저장 방식 | 비고 |
 |---|---|---|
 | subscriber | users.role | 기본 역할 |
-| creator | users.role + creator_profiles.verified | 역할은 creator, 인증 승인 전에는 기능 제한 |
-| admin | users.role | 크리에이터 인증 승인, 신고 처리 |
+| creator | users.role | 인증 승인 절차는 2026-11-14에 뺌 (02 문서 1-1절) |
+| admin | users.role | 신고 처리 |
 
 - 저장 항목: 이메일, 닉네임, 역할, 가입 시각. 실명과 전화번호는 저장하지 않습니다.
 - [결정] 2026-11-23 닉네임은 10자 이하입니다. 한글 한 글자, 이모지 한 개를 1자로 셉니다. 새로 정하거나 바꾸는 닉네임에만 적용하고, 이미 10자를 넘는 기존 계정은 그대로 둡니다. AI 스크리닝을 통과해야 쓸 수 있습니다(12-ai-screening 3-1). 규칙 값은 `src/lib/nickname.ts`에 있습니다.

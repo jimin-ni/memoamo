@@ -21,7 +21,7 @@
 | 워크플로 | 실행 시점 | 내용 | 도입 시점 |
 |---|---|---|---|
 | `ocr-review.yml` | PR 생성·커밋 추가 | open-code-review로 줄 단위 AI 리뷰 댓글. 머지를 막지 않음 | [계획] `jimins-claude/feature-render-workflows`, 팀 동의 #125 (15 문서 7-5) |
-| `ci.yml` | 브랜치 push, PR 생성 | 의존성 설치, 린트, 타입 체크, 테스트, 빌드 | [미정] 아직 없음 |
+| `ci.yml` | PR, `main` push | 의존성 설치, 타입 검사, 린트, 테스트, workflows 타입 검사. 빌드는 없음 | [사실] 사용 중 (2026-12-05, #205) |
 | 배포 | main 병합 | Render 자동 배포 (Render GitHub 연동). GitHub Actions 아님 | [사실] 사용 중 (웹 서비스) |
 | `dependabot.yml` | 주기적 | 의존성 업데이트 PR 생성 | 선택 |
 

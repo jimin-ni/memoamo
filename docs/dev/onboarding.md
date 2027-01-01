@@ -63,19 +63,17 @@ Esc(컨셉 C): 온보딩 중 언제든 누르면 온보딩을 끝냅니다. 방 
 - 앨범 자리는 책장 맨 윗칸 왼쪽 끝의 빈칸이다 (책장 지역 좌표 x -0.665).
 - 둘러보기 수는 엔진을 읽기만 해서 센다: `heap:mode`(sit, watch, sort)와 창의 `hidden` 속성.
 - `/room/[roomId]/page.tsx`의 변환 함수를 `src/lib/heap/room-view.ts`로 옮겼다. 결과는 같다.
-- 새 라우트는 `/onboarding/b`, `/onboarding/c`, `/plan`이다.
+- 당시 새 라우트는 `/onboarding/b`, `/onboarding/c`, `/plan`이었다 (2026-12-28 삭제).
 - DB와 마이그레이션은 바뀌지 않았다. 새 npm 의존성은 없다.
 
 ## 로컬에서 보기
 
 ```
-git fetch origin
-git switch jimins-claude/feature-onboarding-b
 npm install
 npm run dev
 ```
 
-- `http://localhost:3000/onboarding/b`, `http://localhost:3000/onboarding/c`
+- `http://localhost:3000/` (첫 화면), `http://localhost:3000/home` (온보딩이 끝난 방)
 - 공유 DB의 2번 방을 읽으므로 `.env.local`의 `DATABASE_URL`이 있어야 합니다. 마이그레이션은 필요 없습니다.
 - 로그인은 하지 않아도 됩니다. 로그인 팝업까지 보려면 기존 테스트 계정으로 로그인하세요.
 

@@ -23,7 +23,7 @@
 | 0002 | `0002_bubble_rooms.sql` | `bubble_rooms`, `bubble_members`, `bubble_messages` |
 | 0003 | `0003_creator_profiles.sql` | `creator_profiles.persona` |
 | 0004 | `0004_creator_talk.sql` | 크리에이터 톡 표 (`creator_chats` 등, 지금은 `FEATURE_ON`으로 막힘) |
-| 0005 | `0005_sicham.sql` | 시참 (팀원 담당) |
+| 0005 | `0005_sicham.sql` | 시참 (2026-11-13 폐기, 테이블만 남음) |
 | 0006 | `0006_creator_avatars.sql` | `creator_avatars` |
 | 0007 | `0007_heap_rooms.sql` | 힙 미니룸 표 |
 | 0008 | `0008_heap_notes_audit.sql` | 힙 보안 감사 후속, 실패 시도 제한, X 플랫폼, 방문 통계, 쪽지 |

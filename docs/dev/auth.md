@@ -9,7 +9,7 @@
 | 값 | 표시 이름 | 설명 |
 |---|---|---|
 | `public` | 구독자 | 가입 시 기본 역할 |
-| `creator` | 크리에이터 | 가입 화면에서 "예"를 고르면 가입 후 서버 API로 전환. 프로필 사진 등록, 크리에이터 톡 사용. 인증 승인 기능은 추후 추가 |
+| `creator` | 크리에이터 | 방이 있는 `public`이 마이페이지에서 전환 (아래 "크리에이터 전환"). 대화방 열기, 프로필 사진 등록 |
 | `admin` | 관리자 | 사용자 목록 조회 등 관리 API 허용. 가입 화면이나 API로는 설정할 수 없음 |
 
 - 역할 정의: `src/lib/access.ts`
@@ -40,9 +40,9 @@
 | `/` | 로그아웃 | 로그인 안내 |
 | `/` | 로그인 | 닉네임, 역할, 이메일, 기능 화면 링크 |
 | (팝업) | 공통 | 이메일과 비밀번호 로그인, 가입은 방 안의 로그인 팝업(`onboarding-c/login-popup.tsx`)으로만 한다. `/login`, `/signup` 페이지는 2026-12-09에 없앰 |
-| `/creator` | 크리에이터 | 대화방 열기, 프로필 사진, 성격 저장 (`docs/dev/bubble.md`) |
-| `/bubble`, `/bubble/[roomId]` | 로그인 필요 | 버블 대화방 목록과 대화 화면. 크리에이터에게는 "구독자"/"크리에이터 톡" 탭 |
-| `/bubble/talk`, `/bubble/talk/[chatId]` | 크리에이터 | 크리에이터 톡 목록·검색과 대화 화면. 다른 역할은 `/bubble`로 이동 (PR #27) |
+| `/creator` | 크리에이터 | 대화방 열기, 프로필 사진. 성격 저장은 보류로 숨김 (`docs/dev/bubble.md`) |
+| `/bubble`, `/bubble/[roomId]` | 로그인 필요 | 버블 대화방 목록과 대화 화면. "크리에이터 톡" 탭은 보류로 숨김 |
+| `/bubble/talk`, `/bubble/talk/[chatId]` | 크리에이터 | 크리에이터 톡. 보류로 막혀 있음 (`FEATURE_ON.creatorTalk`, 2026-11-18) |
 
 ## 확인한 동작
 
@@ -64,6 +64,5 @@
 
 ## 다음 단계
 
-- 크리에이터 인증 승인 화면 (관리자 전용)
 - 인증 화면 디자인 다듬기
 - 배포 환경 변수: `BETTER_AUTH_URL`과 `BETTER_AUTH_SECRET`은 Render 대시보드의 Environment 탭에 둡니다. 로컬은 `.env.local`에 둡니다 (`docs/planning/03-tech-stack.md` 1-2절)

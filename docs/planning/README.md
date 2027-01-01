@@ -52,7 +52,7 @@ MEMOAMO(가제 CMMS, Creator Message Management System)의 기획 문서 모음�
 | [furniture-ids-table.md](../dev/furniture-ids-table.md) | 가구 id 표 (`.csv` 같은 내용) | 09 |
 | [presence.md](../dev/presence.md) | 함께 있기 (Cloudflare Workers) | 03 |
 | [room-fx.md](../dev/room-fx.md) | 방 효과(셰이더) 시험 | 09 |
-| [minigame.md](../dev/minigame.md), [sicham.md](../dev/sicham.md) | 팀원 기능 2·3번 개발 메모 | 02 |
+| [minigame.md](../dev/minigame.md), [sicham.md](../dev/sicham.md) | (폐기) 미니게임, 시참 도구 개발 기록 | 02 |
 
 ## 현재 상태
 
